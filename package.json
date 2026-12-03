@@ -19,7 +19,8 @@
     "test": "vitest run",
     "lint:colors": "node scripts/lint-colors.mjs",
     "setup:creem": "tsx scripts/setup-creem.ts",
-    "demo:reset": "node scripts/demo-reset.mjs"
+    "demo:reset": "node scripts/demo-reset.mjs",
+    "roadmap": "node scripts/roadmap.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

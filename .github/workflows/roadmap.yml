@@ -1,0 +1,25 @@
+# Keeps the README roadmap in sync with GitHub issues (the source of truth for tasks).
+# Docs-only commits don't redeploy Railway (watch paths exclude *.md).
+name: Roadmap
+on:
+  issues: { types: [opened, edited, closed, reopened, labeled, unlabeled, assigned, unassigned, deleted] }
+  workflow_dispatch:
+concurrency: { group: roadmap, cancel-in-progress: false }
+permissions: { contents: write, issues: read }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/roadmap.mjs
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Commit if changed
+        run: |
+          git diff --quiet README.md && exit 0
+          git config user.name "mod-roadmap[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "docs: sync roadmap from issues"
+          git pull --rebase origin main && git push

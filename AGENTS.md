@@ -18,6 +18,35 @@ A user asks an app for a feature in plain words. MOD resolves the request, check
 - **Secrets:** never print, log or commit keys. They live in `.env.local` (git-ignored) and in Railway variables. `data/` is git-ignored too.
 - **Honest labels:** anything cached, curated, skipped or replayed says so (stage labels, `SourceRef.mode`).
 
+## Working together
+
+Several people and agents work on this repo at once. **GitHub Issues are the single source of truth for tasks**; the README roadmap is generated from them automatically.
+
+1. **Pick a task:** `gh issue list --label P0` (then P1). Pick one that isn't labelled `in-progress` or `needs-human`.
+2. **Claim it before you start:**
+   ```bash
+   gh issue edit <n> --add-label in-progress --add-assignee @me
+   gh issue comment <n> --body "Claimed by <name/agent>. Plan: … Touching: <files>"
+   ```
+   If someone already claimed it, pick another, or comment and coordinate.
+3. **Stay in sync:**
+   - `git pull --rebase` before you start and before every push. The roadmap bot also commits README changes to `main`.
+   - Keep commits small, and reference the issue: `Rate-limit builds (#1)`.
+   - Two agents must never edit the same files at once. Say which files you're touching in your claim comment.
+   - Changes to `packages/contract` need the lead (comment on the issue first).
+4. **Branches:** for a change under about 1 hour that only touches your claimed files, push to `main` once checks pass locally. For anything bigger or risky, use a branch `<name>/<issue>-<slug>` and a PR (template: `.github/pull_request_template.md`). CI must be green.
+5. **Before pushing:** `npm run typecheck && npm test && npm run lint:colors`. CI runs the same checks plus `npm run build` on every push and PR.
+6. **Finish:**
+   - Close the issue with a handoff comment: what changed, how you verified it (live URL, commands), and anything left over. Open new issues for leftovers.
+   - Close with `gh issue close <n> --comment "…"`, or put `Closes #n` in the PR.
+   - Update this file if you changed behaviour, routes or rules.
+7. **Stuck or blocked:** add the `blocked` label and a comment saying what you're waiting on. Things only a person can do (accounts, real devices, decisions) get `needs-human`.
+8. **New work you discover:** open an issue (template *Task*), labelled with a priority and an area. Don't silently expand your current task.
+
+Labels: `P0` (before 18:00 submission) · `P1` · `P2` · `in-progress` · `blocked` · `needs-human` · `area:engine|hosts|kit|contract|deploy|demo`.
+
+Pushing to `main` redeploys Railway automatically (code paths only; docs-only commits are ignored). If you break the live demo, fix it or revert at once and say so on the issue.
+
 ## Architecture
 
 ```
@@ -127,6 +156,8 @@ No engine change is needed. A made-up "Tunes" app was resolved correctly from it
 - `railway.json` is "config as code" (deprecated by Railway, works until 2027).
 
 ## Status (3 Dec, ~13:00 EET)
+
+> The live task list is [GitHub Issues](https://github.com/FrankPonce/mod/issues) and the README roadmap. This section is a snapshot for orientation.
 
 **Done and verified live:**
 - dark mode (invent + inherit)

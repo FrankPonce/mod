@@ -1,0 +1,18 @@
+name: Task
+description: A unit of work for a person or an agent
+labels: []
+body:
+  - type: textarea
+    id: why
+    attributes: { label: Why, description: "What problem or demo moment does this serve?" }
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes: { label: Done when, description: "Checklist that proves it works (include how to verify).", value: "- [ ] \n- [ ] " }
+    validations: { required: true }
+  - type: dropdown
+    id: priority
+    attributes: { label: Priority, options: ["P0: before submission", "P1: wanted for the demo", "P2: later"] }
+  - type: input
+    id: area
+    attributes: { label: Area, description: "engine / hosts / kit / contract / deploy / demo" }
