@@ -15,7 +15,7 @@ for (const k of ["ANTHROPIC_API_KEY", "KEENABLE_API_KEY", "VERDA_INFERENCE_API_K
 
 export const env = {
   root,
-  port: Number(process.env.ENGINE_PORT ?? 4000),
+  port: Number(process.env.PORT ?? process.env.ENGINE_PORT ?? 4000), // PORT is set by hosting platforms
   sandboxPort: Number(process.env.SANDBOX_PORT ?? 4001),
   dataDir: resolve(root, "data"),
   has: {

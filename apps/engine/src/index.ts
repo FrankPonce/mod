@@ -8,7 +8,10 @@ import { ask, buildFromIntent, inherit } from "./pipeline.ts";
 import { registerHost } from "./hosts.ts";
 import { listMessages, sendMessage } from "./messages.ts";
 import { assetPath } from "./assets.ts";
-import { resetDemo } from "./demo.ts";
+import { resetDemo, ensureActors } from "./demo.ts";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { existsSync } from "node:fs";
+import { resolve, relative } from "node:path";
 import { authFailedProviders } from "./adapters/llm.ts";
 import { readFileSync } from "node:fs";
 import { installsFor } from "./registry.ts";
@@ -97,9 +100,15 @@ app.get("/api/ledger", (c) =>
   c.json(db.prepare("select actor_id, kind, amount, creem_tx_id, reference, created_at from credit_events where epoch = ? order by created_at desc limit 50").all(currentEpoch())));
 
 // Demo toggles (token-protected once ADMIN_TOKEN is set).
-app.post("/api/admin/ai", async (c) => {
+// Admin endpoints: token required when set; in production they refuse entirely without one.
+const adminDenied = (c: { req: { header: (k: string) => string | undefined } }) => {
   const token = process.env.ADMIN_TOKEN;
-  if (token && c.req.header("x-admin-token") !== token) return c.json({ error: "forbidden" }, 403);
+  if (!token) return process.env.NODE_ENV === "production";
+  return c.req.header("x-admin-token") !== token;
+};
+
+app.post("/api/admin/ai", async (c) => {
+  if (adminDenied(c)) return c.json({ error: "forbidden" }, 403);
   const { enabled } = (await c.req.json()) as { enabled: boolean };
   setAiEnabled(enabled);
   publish({ type: "ai.toggle", enabled });
@@ -107,11 +116,21 @@ app.post("/api/admin/ai", async (c) => {
 });
 
 app.post("/api/admin/reset", async (c) => {
-  const token = process.env.ADMIN_TOKEN;
-  if (token && c.req.header("x-admin-token") !== token) return c.json({ error: "forbidden" }, 403);
+  if (adminDenied(c)) return c.json({ error: "forbidden" }, 403);
   const body = (await c.req.json().catch(() => ({}))) as { keepRegistry?: boolean };
   try { return c.json(await resetDemo(body)); } catch (e) { return c.json({ error: (e as Error).message }, 500); }
 });
+
+// Production: the built apps are served from the same origin as the API and SSE (one origin, §37 R1).
+const dist = resolve(env.root, "apps/hosts/dist");
+if (existsSync(dist)) {
+  const root = relative(process.cwd(), dist).split("\\").join("/");
+  app.use("/assets/*", serveStatic({ root }));
+  app.use("/favicon.svg", serveStatic({ root }));
+  app.get("*", serveStatic({ root, path: "index.html" })); // client routes: /demo, /purr, /palabra
+}
+
+await ensureActors().catch((e) => console.error(`[engine] CREEM actors not ready: ${(e as Error).message}`));
 
 serve({ fetch: app.fetch, port: env.port }, (info) => {
   console.log(`[engine] listening on http://localhost:${info.port} · epoch ${currentEpoch()} · keys: ${Object.entries(env.has).map(([k, v]) => `${k}=${v ? "set" : "missing"}`).join(" ")}`);
