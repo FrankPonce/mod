@@ -28,8 +28,14 @@ export async function runSettingBuild(b: Build) {
     const id = b.decision.knowns.find((k) => k.name === "setting")?.value;
     if (!id) throw new Error("no setting chosen");
     publishEvent({ type: "build.stage", buildId: b.buildId, actor: b.actor, state: "publishing", label: `Switching on: ${b.decision.summary}` });
+    // A short, human title (shown in inherit offers and the marketplace): the user's own words when short, else the
+    // summary without asides, cut at a word boundary.
+    const req = b.decision.knowns.find((k) => k.name === "request")?.value?.trim();
+    const base = req && req.length <= 44 ? req : b.decision.summary.replace(/\s*\([^)]*\)/g, "");
+    const cut = base.length <= 44 ? base : base.slice(0, 44).replace(/\s+\S*$/, "");
+    const title = cut.charAt(0).toUpperCase() + cut.slice(1).replace(/[\s,.;:—-]+$/, "");
     const manifest: ModManifest = {
-      schema: CONTRACT_VERSION, kind: "setting", capabilityKey: b.decision.capabilityKey, title: b.decision.summary.slice(0, 48),
+      schema: CONTRACT_VERSION, kind: "setting", capabilityKey: b.decision.capabilityKey, title,
       description: b.decision.summary.slice(0, 240), icon: "settings-2",
       requires: { contracts: [], slots: [], kitPrimitives: [], capabilities: [], dataScopes: [] },
       contributions: [], config: { settings: { [id]: JSON.parse(b.decision.knowns.find((k) => k.name === "settingParams")?.value ?? "true") } }, sources: [],

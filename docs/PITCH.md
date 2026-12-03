@@ -1,89 +1,94 @@
 # MOD — 3-minute pitch script (build-up → QR payoff)
 
-**Spoken: ~410 words** (≈2:45 at a calm pace). The arc runs one surprise after another, each bigger than the last, and the judges' own phones are the finale:
-**tiny feature → someone inherits it → a whole different app → "look like Instagram" → it's on YOUR phone.**
+**Spoken: ~380 words** (≈2:35 at a calm pace, leaving room for four live builds of 2–5 s each). One surprise after another, each bigger than the last, ending on the judges' own phones:
+**a tiny feature → someone inherits it → a different app → "look like Instagram" → it's on YOUR phone.**
 
 **Setup**
-- Screen: the demo console (`/demo`) showing Leo and Mia in Messages and Sam in Mochi. The deck (`/deck`) is only for the title, market and QR slides.
+- Screen: the demo console (`/demo`) with Leo and Mia in Messages and Sam switched to **Mochi** (⇄ chip). Use the deck (`/deck`) only for the title, market and QR slides.
 - Before going on:
-  - Reset the marketplace and give Leo, Mia and Sam credits. Everyone who scans the Mia QR later shares Mia's account.
+  - Reset the marketplace and give Leo, Mia and Sam credits. Every judge who scans the Mia QR shares Mia's account.
   - Pre-build Leo's cat stickers as insurance.
   - `/api/health` must be green, with `lastError` null.
   - Scan the Mia QR once on a spare phone to test the venue Wi-Fi.
-  - Don't pre-build the Instagram look or the Mochi outfit. Their first build is the live moment.
+- **Rehearse once, then reset:** heart → Mia's same request shows *Get it* (inherit) → "make Mochi a cat" → "a pirate outfit" → "look like Instagram DMs". Don't pre-build any of them on the final run; the first build is the live moment.
+- Say prices only as the quote shows them. Don't recite numbers from memory.
 
-Lines in **bold** are the ones to land. Keep everything in brackets off the mic.
+Lines in **bold** are the ones to land. Keep everything in brackets off the mic. *Italics* = what gets typed.
 
 ---
 
-## 0:00–0:20 · Hook: the problem everyone has felt
+## 0:00–0:20 · Hook
 
-> Think of an app you use every day. There's one thing you wish it did. A dark mode. A button. A sticker.
-> You can't build it. The developers have ten thousand requests ahead of yours. **So you wait. Forever.**
-> We asked a simple question: **what if you could just ask the app?**
+> Every app you use is missing one thing you'd use every day. A dark mode. A button. A sticker.
+> You can't build it. The developers have ten thousand requests ahead of yours.
+> **So you wait. Forever.**
+> We built the alternative: **you just ask the app.**
 
-## 0:20–0:55 · Beat 1: a tiny feature, built live
+## 0:20–0:50 · Beat 1: a tiny feature, built live
 
-[Console. Leo's phone.]
+[Console, Leo's phone. Tap ✨.]
 
-> This is Leo, in a real chat app. He types: *"double-tap a message to send a heart."*
+> This is Leo, in a real chat app. *"Double-tap a message to send a heart."*
 
-[Quote appears → Build.]
+[The quote appears. Tap Build.]
 
-> MOD understands interfaces. **It knows a double-tap is a gesture on a message, not a new screen.** We taught it twenty-nine interaction patterns from HCI practice.
-> It builds the feature, checks it, and installs it. **CREEM** charged Leo 40 credits up front, and **refunds him automatically if anything fails.**
+> MOD reads the app like a designer would. **A double-tap is a gesture on a message, not a new screen,** and it knows twenty-nine patterns like that, from HCI practice.
+> **CREEM** charges Leo before any work starts, and **refunds him automatically if the build fails.**
 
-[Leo double-taps; the heart lands on Mia's phone.]
+[Leo double-taps Mia's message. The heart pops on both phones.]
 
-## 0:55–1:15 · Beat 2: the economics click
+> Seconds, not a sprint.
 
-> Now Mia wants the same thing.
+## 0:50–1:10 · Beat 2: the economics click
 
-[Mia asks → instant.]
+> Now Mia wants it too.
 
-> **One second. No AI.** She inherited it, and **Leo just earned 20% of what she paid.** The app's developer earned 10%, for a feature they never wrote. That's one CREEM transaction.
+[Mia types the same request. The sheet says *Get it*.]
 
-## 1:15–1:45 · Beat 3: same engine, a totally different app
+> **No build. No AI. One second.** She inherited Leo's feature, **and Leo just got paid.** Twenty percent to the creator, ten to the app's developer, for a feature they never wrote. **One CREEM transaction.**
 
-[Switch to Sam's Mochi phone.]
+## 1:10–1:40 · Beat 3: a completely different app
 
-> Same engine, a virtual pet game. Sam types: *"make Mochi a cat… in a pirate outfit."*
+[Sam's phone, Mochi.]
 
-[Two quick builds, about 5 s each.]
+> Same engine, a virtual-pet game. *"Make Mochi a cat."*
 
-> MOD knows the pet's anatomy: what the pet *is* versus what it *wears*.
+[Mochi becomes a cat.]
 
-[Mochi becomes a cat, then the hat, eyepatch and shirt appear.]
+> It changed what the pet **is**. *"Now a pirate outfit."*
 
-> **The game never shipped any of this. A player asked for it.** For small studios that's **DLC on autopilot**: skins, add-ons and mini-games, made by players, and the studio earns on every one.
+[Hat, eyepatch and shirt appear, fitted to the new body.]
 
-## 1:45–2:05 · Beat 4: the wow
+> …and that's what it **wears**. **The game never shipped any of this. A player asked for it.**
+> For a small studio, this is **DLC on autopilot**: skins, add-ons and mini-games, made by players, and **the studio earns on every one.**
+
+## 1:40–2:00 · Beat 4: the wow
 
 [Back to Leo.]
 
-> One more. Leo types: *"make the app look like Instagram DMs."*
-> **Keenable** goes and reads how Instagram is designed: its colours, its gradient, its shapes…
+> One more. *"Make the app look like Instagram DMs."*
+> **Keenable** goes out and reads how Instagram is actually designed: its colours, its gradient, its shapes…
 
-[The look applies: black background, blue-to-purple gradient bubbles.]
+[Black background, blue-to-purple gradient bubbles.]
 
-> …and maps it onto this app. **Nobody coded an Instagram theme.** Say WhatsApp or Discord and it does the same.
+> …and maps it onto this app. **Nobody coded an Instagram theme.** Say WhatsApp, say Discord: same engine, different research.
 
-## 2:05–2:35 · Why it matters: market and novelty
+## 2:00–2:35 · Why it matters
 
-> People spent **$167 billion on in-app purchases last year**. Games alone are close to **$190 billion**, with 1.6 billion paying players. Roblox pays its creators **over a billion dollars a year**, but only inside Roblox.
-> **MOD is a creator economy for every app, where the features are made on demand.** App builders make new apps. Plugin stores need humans to write every plugin. **Nobody lets you add features to the apps you already use, verified, with everyone paid.**
-> And because features are saved, not regenerated, **the more people use MOD, the less AI it needs.**
+> People spent **$167 billion on in-app purchases last year**. Games are close to **$190 billion**. Roblox pays its creators **over a billion dollars a year**, but only inside Roblox.
+> **MOD is a creator economy for every app, with features made on demand.** App builders make *new* apps. Plugin stores need a human to write every plugin. **Nobody lets you add features to the apps you already use, verified, with everyone paid.**
+> And because features are saved, not regenerated, **the more people use MOD, the less AI it needs.** Our margins grow with every inherit.
 
 ## 2:35–3:00 · The payoff: it's on YOUR phone
 
-[Deck: the QR slide (Leo, Mia, Mochi).]
+[Deck: the QR slide.]
 
-> You've watched it. Now it's yours. **Scan this: you're Mia.** Full screen, on your own phone.
+> You've watched it. **Now it's yours. Scan this: you're Mia.**
 
-[Leo sends "hi Mia 👋" and it lands on the judges' phones. Leo double-taps their reply ❤️.]
+[Leo sends "hi Mia 👋" and it lands on every judge's phone. Leo double-taps a reply ❤️.]
 
-> Ask it for anything. Run out of credits, and CREEM checkout opens right inside the app.
-> **Every app, infinitely moddable. This is MOD.**
+> Ask it for anything. Out of credits? CREEM checkout opens right inside the app.
+> **Invent once. Inherit everywhere. This is MOD.**
 
 ---
 
