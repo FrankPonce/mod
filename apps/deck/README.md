@@ -1,6 +1,6 @@
 # MOD pitch deck (`@mod/deck`)
 
-An animated web presentation in MOD's brand: 10 slides, about 3 minutes, on a 1920×1080 stage that scales to any screen.
+An animated web presentation in MOD's brand. It follows docs/PITCH.md: 7 slides (about 3 minutes, with the QR codes as the finale) plus 4 appendix slides for Q&A, on a 1920×1080 stage that scales to any screen.
 
 ```bash
 npm run dev -w @mod/deck     # http://localhost:5182/deck/

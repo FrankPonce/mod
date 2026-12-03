@@ -242,3 +242,23 @@ body {
 }
 /* capture mode (?capture): no transitions, for screenshots */
 .capture .slide, .capture .fx, .capture .glow, .capture .progress span { transition: none !important; }
+
+/* ---------------------------------------------------------------- reference looks (slide "Look like Instagram")
+   Values are the palettes MOD's lookalike research produced for each reference app. */
+:root {
+  --ref-ig-bg: #000000; --ref-ig-out-1: #3797F0; --ref-ig-out-2: #7644FF;
+  --ref-wa-out: #DCF8C6; --ref-wa-accent: #25D366;
+  --ref-dc-bg: #313338; --ref-dc-accent: #5865F2;
+}
+.look {
+  height: 330px; border-radius: 30px; padding: 54px 26px 24px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 12px; font-size: 22px; line-height: 1.25;
+  box-shadow: 0 40px 80px -36px var(--mod-bg), 0 0 0 1.5px var(--mod-border);
+}
+.look::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34px; background: var(--look-bar); }
+.look > div { max-width: 78%; padding: 12px 18px; border-radius: 22px; }
+.look-in { align-self: flex-start; background: var(--look-in); color: var(--look-in-ink); }
+.look-out { align-self: flex-end; background: var(--look-out); color: var(--look-out-ink); }
+.look-ig { background: var(--ref-ig-bg); --look-bar: var(--ref-ig-bg); --look-in: color-mix(in oklch, var(--brand-chrome-1) 16%, var(--ref-ig-bg)); --look-in-ink: var(--brand-chrome-1); --look-out: linear-gradient(90deg, var(--ref-ig-out-1), var(--ref-ig-out-2)); --look-out-ink: var(--brand-chrome-1); }
+.look-wa { background: var(--mod-paper); --look-bar: var(--ref-wa-accent); --look-in: var(--brand-chrome-1); --look-in-ink: var(--mod-ink); --look-out: var(--ref-wa-out); --look-out-ink: var(--mod-ink); }
+.look-dc { background: var(--ref-dc-bg); --look-bar: color-mix(in oklch, var(--ref-dc-bg) 80%, var(--mod-ink)); --look-in: color-mix(in oklch, var(--brand-chrome-1) 10%, var(--ref-dc-bg)); --look-in-ink: var(--brand-chrome-1); --look-out: var(--ref-dc-accent); --look-out-ink: var(--brand-chrome-1); }
