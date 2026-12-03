@@ -13,7 +13,7 @@ import { runModuleBuild } from "./manufacture.ts";
 import { matchPack } from "./assets.ts";
 import { subjectOf, findBackground } from "./artwork.ts";
 import { PATTERNS, PATTERN_CATALOG, matchPattern, applyPattern } from "./patterns.ts";
-import { DESIGN_GLOSSARY, PLAN_RULES, COMPONENT_LIBRARY, HCI_PRINCIPLES, COMPONENTS } from "./design.ts";
+import { DESIGN_GLOSSARY, PLAN_RULES, COMPONENT_LIBRARY, HCI_PRINCIPLES, COMPONENTS, ARCHETYPES, ARCHETYPE_GUIDE } from "./design.ts";
 import { accentFromHex } from "@mod/sdk/theme";
 import { settingDecision, runSettingBuild, runContentBuild } from "./surfaces.ts";
 import { runRefineBuild } from "./refine.ts";
@@ -46,6 +46,8 @@ export function resolveLocal(text: string): IntentDecision {
 // ---------- model resolver (SPEC §6.4, §13) ----------
 const RESOLVER_SYSTEM = `You are MOD's planner. A user asks the app they are in for a change, in their own words. You understand UI design terminology and the app's own anatomy, and you return a structured decision plus a plan. You never write code.
 ${DESIGN_GLOSSARY}
+
+${ARCHETYPE_GUIDE}
 
 ${COMPONENT_LIBRARY}
 
@@ -106,6 +108,8 @@ export const Plan = z.object({
   }),
   assetSubject: z.string().max(60).nullable(),
   component: z.enum(COMPONENTS.map((c) => c.id) as [string, ...string[]]).nullable(),
+  /** What kind of interaction a module is (decides placement). */
+  archetype: z.enum(Object.keys(ARCHETYPES) as [string, ...string[]]).nullable(),
   placementReason: z.string().max(200).nullable(),
   /** The slot (from the app's offered slots) where the module's entry point goes, e.g. composer.actions for "send X" in a chat. */
   slot: z.string().nullable(),
@@ -201,7 +205,12 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     const c = COMPONENTS.find((x) => x.id === plan!.component);
     if (c) decision.assumptions = [`🧩 ${c.name}${plan.placementReason ? `: ${plan.placementReason}` : ""}`, ...decision.assumptions.slice(0, 3)];
     decision.knowns.push({ name: "component", value: plan.component, source: "inferred" });
-    if (plan.slot && card?.slots.includes(plan.slot as never)) decision.knowns.push({ name: "slot", value: plan.slot, source: "inferred" });
+    // Placement follows the archetype (first slot of its kind the app offers); the planner's own slot is the fallback.
+    const arche = plan.archetype ? ARCHETYPES[plan.archetype as keyof typeof ARCHETYPES] : null;
+    const derived = arche?.slots.find((s) => card?.slots.includes(s as never));
+    const slot = derived ?? (plan.slot && card?.slots.includes(plan.slot as never) ? plan.slot : null);
+    if (slot) decision.knowns.push({ name: "slot", value: slot, source: "inferred" });
+    if (plan.archetype) decision.knowns.push({ name: "archetype", value: plan.archetype, source: "inferred" });
   }
   if (pattern) {
     decision = applyPattern(decision, pattern, card?.slots ?? []);
@@ -342,8 +351,8 @@ async function runThemeBuild(b: { buildId: string; actor: string; host: string; 
     }
     stage(b.buildId, b.actor, "publishing", "Publishing to the MOD registry…", timings.manufacture);
     const manifest: ModManifest = {
-      schema: CONTRACT_VERSION, kind: "theme", capabilityKey: b.decision.capabilityKey.startsWith("theme.") ? b.decision.capabilityKey : "theme.dark", title: `Dark mode · ${recipe.name}`.slice(0, 48),
-      description: "Deterministic dark palette for any app with token roles; WCAG contrast auto-fixed.", icon: "moon",
+      schema: CONTRACT_VERSION, kind: "theme", capabilityKey: b.decision.capabilityKey.startsWith("theme.") ? b.decision.capabilityKey : "theme.dark", title: (planned?.appearance.mode === "dark" || !planned ? `${recipe.name}` : recipe.name).slice(0, 48),
+      description: (b.decision.knowns.find((k) => k.name === "request")?.value ?? b.decision.summary).slice(0, 240), icon: "palette",
       requires: { contracts: ["tokens.roles.v1"], slots: ["header.actions", "theme.tokens"], kitPrimitives: [], capabilities: [], dataScopes: [] },
       contributions: [{ template: "themeToggle", slot: "header.actions" }, { template: "themeRecipe", slot: "theme.tokens" }],
       config: { recipe, recipeMode, background, mode: planned?.appearance.mode ?? null,

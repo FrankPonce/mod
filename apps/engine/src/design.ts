@@ -57,3 +57,50 @@ export const PLAN_RULES = `Choose exactly one route:
 
 export const COMPONENT_LIBRARY = `COMPONENT LIBRARY
 ${COMPONENTS.map((c) => `- ${c.id} — ${c.name}: ${c.what} Use for: ${c.use}. Avoid for: ${c.avoid}. Placement: ${c.place}.`).join("\n")}`;
+
+/** Interaction archetypes: what KIND of thing a feature is decides where it lives (slot preference order).
+ *  The planner names the archetype; the engine derives the slot from the app's offered slots. */
+export const ARCHETYPES = {
+  // ---- Modes & preferences ----
+  toggle: { what: "an on/off mode or quick binary switch used often (dark mode, mute, focus mode, compact view, show/hide something)", slots: ["header.actions", "settings.section"], why: "frequent + binary: one tap, visible state in the top bar (visibility of system status)" },
+  "mode-selector": { what: "choosing ONE of several modes/themes/views (theme picker, view switcher list/grid, language)", slots: ["header.actions", "settings.section"], why: "3+ options outgrow a toggle: a menu/segmented control from one trigger (recognition over recall)" },
+  preference: { what: "a set-and-forget setting (notification sounds, default deck, units, reminder time)", slots: ["settings.section", "header.actions"], why: "rarely changed: keep it in settings, out of the main flow (minimalist design)" },
+  accessibility: { what: "readability/accessibility adjustments (bigger text, high contrast, reduced motion, dyslexia-friendly font)", slots: ["settings.section", "header.actions"], why: "personal + persistent; prefer the appearance layer when it's purely visual" },
+  // ---- Composing (messaging) ----
+  attachment: { what: "something you ADD TO A MESSAGE you are composing: location, stickers, emoji, GIFs, photos, files, polls, contacts, voice notes", slots: ["composer.actions", "composer.tray"], why: "proximity to the input; content flows into the conversation via the app's send action" },
+  "input-assist": { what: "help while typing: quick replies, templates, snippets, translate-as-you-type, autocomplete, tone rewrite, formatting toolbar", slots: ["composer.tray", "composer.actions"], why: "assist at the point of input without leaving the keyboard (flexibility and efficiency)" },
+  capture: { what: "capturing input from the device to send or use: camera, scan, dictation/voice-to-text, drawing", slots: ["composer.actions", "header.actions"], why: "capture belongs where its output goes; ask permission only on tap" },
+  // ---- Acting on content ----
+  "message-action": { what: "something you do to ONE existing message or item: react, pin, translate this, copy, reply, star, report", slots: ["card.actions", "header.actions"], why: "act on the object itself (direct manipulation); a gesture or inline action, never a separate screen" },
+  "bulk-action": { what: "acting on many items at once: select all, mark all read, export, clear history", slots: ["header.actions", "settings.section"], why: "infrequent and consequential: behind a menu with confirmation (error prevention)" },
+  "create-new": { what: "creating a new item in the app (new deck, new note, new chat, new event)", slots: ["header.actions", "screen"], why: "primary creation action: prominent but out of the content's way" },
+  "undo-history": { what: "undo, version history, recently deleted, activity log", slots: ["header.actions", "settings.section"], why: "user control and freedom: always reachable, rarely in the way" },
+  // ---- Finding & organising ----
+  search: { what: "searching the app's content (find a message, find a word)", slots: ["header.actions", "screen"], why: "search lives top-right and expands into its own focused view" },
+  "filter-sort": { what: "narrowing or ordering a list (filter decks, sort by date, show unread)", slots: ["header.actions", "inline.card"], why: "controls sit next to the list they affect, state visible as chips" },
+  organize: { what: "folders, tags, labels, favourites, collections", slots: ["header.actions", "screen", "nav.tab"], why: "organisation is a destination when large, a tool when small" },
+  // ---- Destinations ----
+  destination: { what: "a whole new area you navigate to and return to: a practice mode, a section, a library", slots: ["nav.tab", "screen"], why: "top-level destinations belong in navigation (3-5 tabs max)" },
+  dashboard: { what: "stats, progress, insights, streaks, analytics", slots: ["nav.tab", "screen", "inline.card"], why: "overview first, details on demand (progressive disclosure)" },
+  "game-practice": { what: "an interactive learning/game loop: quiz, drills, flashcard game, challenge", slots: ["nav.tab", "screen"], why: "focused full-screen flow with clear start, progress and summary" },
+  feed: { what: "a stream of items (news, activity feed, inspiration)", slots: ["nav.tab", "screen"], why: "scannable destination; infinite content doesn't fit in a panel" },
+  "map-location": { what: "a map or location-based view (nearby places, a route)", slots: ["screen", "nav.tab", "header.actions"], why: "maps need room: full screen or a sheet" },
+  calendar: { what: "schedules, calendars, plans, agendas", slots: ["screen", "nav.tab", "header.actions"], why: "time views need width and a stable place to return to" },
+  // ---- Tools & utilities ----
+  tool: { what: "an occasional utility you open, use and close: timer, converter, calculator, dictionary, notes", slots: ["header.actions", "screen"], why: "out of the way until needed, one tap to open a sheet, returns you where you were" },
+  "picker-gallery": { what: "choosing a visual from many (background menu, wallpaper picker, avatar picker, sticker browser outside a chat)", slots: ["header.actions", "screen"], why: "a gallery in a sheet from one trigger; apply immediately with undo" },
+  "share-export": { what: "sharing or exporting outside the item (share card, export deck, invite a friend)", slots: ["card.actions", "header.actions"], why: "share sits on the thing being shared" },
+  "help-onboarding": { what: "help, tips, tutorials, what's new, guided tours", slots: ["header.actions", "settings.section"], why: "available but non-intrusive; contextual when possible" },
+  // ---- Information in place ----
+  display: { what: "glanceable live or summary information shown in place: weather, bus arrivals, countdown, scores, a quote of the day", slots: ["inline.card", "header.actions", "screen"], why: "glanceable info near related content; one headline value" },
+  "status-indicator": { what: "a small persistent status: online/offline, streak flame, sync state, unread count", slots: ["header.actions", "inline.card"], why: "peripheral awareness without interrupting (visibility of system status)" },
+  "media-player": { what: "playing audio/video/music (pronunciation player, music, podcasts)", slots: ["inline.card", "screen", "nav.tab"], why: "playback controls stay reachable while the user keeps working" },
+  "summary-digest": { what: "summaries of content: chat summary, daily digest, recap", slots: ["inline.card", "header.actions", "screen"], why: "insert where the content is, collapsible" },
+  // ---- Notifications ----
+  "notification-rule": { what: "when and how the app alerts you (notify me when X, reminders, quiet hours)", slots: ["settings.section", "header.actions"], why: "configuration of interruptions belongs with preferences; respect user control" },
+} as const;
+export type Archetype = keyof typeof ARCHETYPES;
+
+export const ARCHETYPE_GUIDE = `INTERACTION ARCHETYPES (decide this FIRST for every module; it decides placement):
+${Object.entries(ARCHETYPES).map(([k, v]) => `- ${k}: ${v.what} → ${v.slots.join(" > ")} (${v.why})`).join("\n")}
+Rules of thumb: not everything is a toggle (only binary modes are); 3+ choices = a selector, not a toggle. Things you attach to a chat message go next to the message box, never in the header. Actions on one item live on that item. New areas are tabs; occasional tools open from a header button into a sheet. Set-and-forget preferences go to settings. Gestures on the app's own UI are app settings, not modules.`;

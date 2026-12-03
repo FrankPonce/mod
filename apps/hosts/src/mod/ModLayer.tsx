@@ -1,7 +1,7 @@
 // Host-side MOD layer (slice 1): Ask sheet, progressive placeholder, installed theme mod + toggle.
 // Moves into @mod/sdk once stable. Colours only via token roles.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Loader2, Moon, Sparkles, Sun, X } from "lucide-react";
+import { Loader2, Moon, Palette as PaletteIcon, Sparkles, Sun, X } from "lucide-react";
 import type { HostCard, IntentDecision, ModManifest, Quote, ThemeRecipe, TokenRole } from "@mod/contract";
 import { accentFromHex, darkPalette, DEFAULT_RECIPE, lightAccent, ROLE_VARS, type Palette } from "@mod/sdk/theme";
 import { backgroundCss, safeHex, safeImageUrl, withAppearanceActions, type Look } from "@mod/sdk";
@@ -25,6 +25,7 @@ type Ctx = {
   /** A mod screen opened from a header button, shown as a sheet by the MOD layer (works in any app). */
   openScreen: (digest: string | null) => void;
   appearanceAct: ActionHandler;
+  themes: Install[]; activeThemeDigest: string | null; chooseTheme: (digest: string | null) => void;
 };
 const ModCtx = createContext<Ctx | null>(null);
 export const useMod = () => useContext(ModCtx)!;
@@ -147,7 +148,18 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
   }), [actor, host, refresh]);
 
   // The most recently installed theme wins (e.g. a custom "dark + orange + flowers" over a plain dark mode).
-  const themeMod = [...installs].reverse().find((i) => i.manifest.kind === "theme");
+  const themes = installs.filter((i) => i.manifest.kind === "theme");
+  const activeKey = `mod.activeTheme.${actor}.${host}`;
+  const [activeTheme, setActiveTheme] = useState<string | null>(() => localStorage.getItem(activeKey));
+  // Active theme: the user's pick ("none" = app default), else the newest one.
+  const themeMod = activeTheme === "none" ? undefined : themes.find((t) => t.digest === activeTheme) ?? [...themes].reverse()[0];
+  const chooseTheme = (digest: string | null) => {
+    localStorage.setItem(activeKey, digest ?? "none");
+    setActiveTheme(digest ?? "none");
+    const m = digest ? themes.find((t) => t.digest === digest) : null;
+    const mode = digest ? ((m?.manifest.config as { mode?: "light" | "dark" | null })?.mode ?? "dark") : "light";
+    setTheme(mode); localStorage.setItem(`mod.theme.${actor}.${host}`, mode);
+  };
   // A theme installed just now applies its own mode (only if it asked for one) and clears older user choices it replaces.
   useEffect(() => {
     const m = justInstalled ? installs.find((i) => i.digest === justInstalled && i.manifest.kind === "theme") : null;
@@ -219,7 +231,7 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
 
   const ctx: Ctx = { actor, host, installs, balance, pending, stage, openAsk: () => setAskOpen(true), theme, toggleTheme, card, data, toast,
     justInstalled, clearJustInstalled: () => setJustInstalled(null), actRef, threadRef, gift, clearGift: () => setGift(null),
-    refresh, setJustInstalled, openScreen: setScreen, appearanceAct };
+    refresh, setJustInstalled, openScreen: setScreen, appearanceAct, themes, activeThemeDigest: themeMod?.digest ?? null, chooseTheme };
   const screenInstall = installs.find((i) => i.digest === screen);
   return (
     <ModCtx.Provider value={ctx}>
@@ -241,8 +253,9 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
 
 /** Header actions slot: placeholder while building, then the installed contributions. */
 export function HeaderActions() {
-  const { installs, pending, theme, toggleTheme, openAsk, openScreen, justInstalled, clearJustInstalled } = useMod();
+  const { installs, pending, theme, toggleTheme, openAsk, openScreen, justInstalled, clearJustInstalled, themes, activeThemeDigest, chooseTheme } = useMod();
   const hasTheme = installs.some((i) => i.manifest.kind === "theme");
+  const [picker, setPicker] = useState(false);
   const buttons = useSlot("header.actions").filter((b) => b.contribution.template === "button");
   // A header mod installed just now opens its screen once.
   useEffect(() => {
@@ -259,7 +272,28 @@ export function HeaderActions() {
           <ModIcon name={b.contribution.icon} size={18} />
         </button>
       ))}
-      {hasTheme && (
+      {themes.length >= 2 && (
+        // 2+ themes: a binary toggle no longer fits the user's model, so it becomes a theme selector.
+        <div className="relative">
+          <button aria-label="Choose a theme" aria-haspopup="menu" aria-expanded={picker} onClick={() => setPicker((v) => !v)}
+            className="grid h-9 w-9 place-items-center rounded-full bg-surface2 text-ink transition active:scale-95">
+            <PaletteIcon size={18} />
+          </button>
+          {picker && (
+            <div role="menu" className="mod-pop absolute right-0 top-11 z-50 w-60 overflow-hidden rounded-mod border border-line bg-surface p-1 shadow-xl">
+              {[{ digest: null as string | null, title: "Default", sub: "The app's own look" }, ...themes.map((t) => ({ digest: t.digest as string | null, title: t.manifest.title, sub: t.manifest.description }))].map((o) => (
+                <button key={o.digest ?? "default"} role="menuitemradio" aria-checked={activeThemeDigest === o.digest}
+                  onClick={() => { chooseTheme(o.digest); setPicker(false); }}
+                  className={`flex w-full items-start gap-2 rounded-[10px] px-3 py-2 text-left text-sm hover:bg-surface2 ${activeThemeDigest === o.digest ? "bg-surface2" : ""}`}>
+                  <span className="mt-0.5 w-4 text-accent">{activeThemeDigest === o.digest ? "✓" : ""}</span>
+                  <span className="min-w-0"><span className="block truncate font-medium">{o.title}</span><span className="block truncate text-xs text-muted">{o.sub}</span></span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {hasTheme && themes.length < 2 && (
         <button
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           onClick={(e) => toggleTheme(e.clientX, e.clientY)}
