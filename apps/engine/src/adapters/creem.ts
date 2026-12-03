@@ -10,7 +10,7 @@ function log(op: string, ms: number, ok: boolean) {
   db.prepare("insert into call_log(adapter, op, ms, ok, mode, at) values('creem', ?, ?, ?, 'live', datetime('now'))").run(op, ms, ok ? 1 : 0);
 }
 
-async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const t0 = performance.now();
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -33,6 +33,11 @@ type ActorMap = { epoch: number; actors: Record<string, { customerId: string; ac
 function actorMap(): ActorMap | null {
   const f = resolve(env.dataDir, "creem-actors.json");
   return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as ActorMap) : null;
+}
+export function customerOf(actor: string): string {
+  const c = actorMap()?.actors[actor]?.customerId;
+  if (!c) throw new Error(`no CREEM customer for actor '${actor}'`);
+  return c;
 }
 export function accountOf(actor: string): string {
   const a = actorMap()?.actors[actor]?.accountId;

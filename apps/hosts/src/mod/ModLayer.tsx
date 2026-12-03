@@ -48,6 +48,29 @@ function readLightPalette(): Palette {
   return out;
 }
 
+// ---------- Top-up (CREEM test checkout in a new tab; verified when the user comes back) ----------
+const PENDING = "mod.topup.pending";
+export async function startTopup(actor: string, host: string, size: 1000 | 3000) {
+  const r = await json<{ url?: string; checkoutId?: string; error?: string }>("/api/topup", { actor, size, returnUrl: `${location.origin}/${host}?as=${actor}&topup=1` });
+  if (r.error || !r.url) throw new Error(r.error ?? "checkout failed");
+  localStorage.setItem(PENDING, JSON.stringify({ actor, checkoutId: r.checkoutId, at: Date.now() }));
+  window.open(r.url, "_blank", "noopener");
+}
+async function checkPendingTopup(actor: string, onDone: (granted: number, balance: number) => void) {
+  const fromUrl = new URLSearchParams(location.search).get("checkout_id");
+  let pending: { actor: string; checkoutId: string; at: number } | null = null;
+  try { pending = JSON.parse(localStorage.getItem(PENDING) ?? "null"); } catch { pending = null; }
+  const checkoutId = fromUrl ?? (pending?.actor === actor ? pending.checkoutId : null);
+  if (!checkoutId) return;
+  if (pending && Date.now() - pending.at > 3_600_000) { localStorage.removeItem(PENDING); return; }
+  const r = await json<{ status?: string; granted?: number; balance?: number; error?: string }>("/api/topup/verify", { actor, checkoutId });
+  if (r.status === "done") {
+    localStorage.removeItem(PENDING);
+    if (r.granted) onDone(r.granted, r.balance ?? 0);
+    if (fromUrl) history.replaceState(null, "", location.pathname + location.search.replace(/[?&](checkout_id|topup|order_id|customer_id|product_id|request_id|signature)=[^&]*/g, "").replace(/^&/, "?"));
+  }
+}
+
 export function ModProvider({ actor, card: inputCard, data, children }: { actor: string; card: HostCard; data: DataProvider; children: ReactNode }) {
   const card = useMemo(() => withAppearanceActions(inputCard), [inputCard]);
   const host = card.hostId;
@@ -94,6 +117,12 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
   const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem(`mod.theme.${actor}.${host}`) as "dark") ?? "light");
   const light = useRef<Palette | null>(null);
 
+  useEffect(() => {
+    const check = () => void checkPendingTopup(actor, (granted, bal) => { setBalance(bal); toast(`+${granted.toLocaleString()} credits added 🎉`); });
+    check();
+    addEventListener("focus", check);
+    return () => removeEventListener("focus", check);
+  }, [actor]); // eslint-disable-line react-hooks/exhaustive-deps
   const refresh = useCallback(async () => {
     setInstalls(await json<Install[]>(`/api/installs?actor=${actor}&host=${host}`));
     const c = await json<{ balance?: number }>(`/api/credits/${actor}`);
@@ -264,6 +293,7 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
   const [res, setRes] = useState<AskResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [shortBy, setShortBy] = useState(false);
   const [picks, setPicks] = useState<Record<string, string[]>>({});
   const toggle = (qid: string, v: string, multi: boolean) => setPicks((p) => {
     const cur = p[qid] ?? [];
@@ -290,7 +320,7 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
     const r = await json<{ needsTopUp?: boolean; error?: string; price?: number; balance?: number }>("/api/builds", { intentId: res.intentId, answers: picks });
     setBusy(false);
     if (r.error) { setNote(r.error); onSketch(null); return; }
-    if (r.needsTopUp) { setNote(`Needs ${r.price} credits — you have ${r.balance}. Top up coming next.`); onSketch(null); return; }
+    if (r.needsTopUp) { setNote(`This needs ${r.price} credits and you have ${r.balance}. Top up to continue:`); setShortBy(true); onSketch(null); return; }
     const c = res.decision.predictedContributions[0];
     if (c) onSketch({ label: c.label, slot: c.slot, icon: c.icon }); // placeholder where the mod will land
     onClose();
@@ -314,6 +344,7 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
           <div className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={16} className="text-accent" /> Ask MOD for a feature</div>
           <div className="flex items-center gap-3 text-xs text-muted">
             <span>{balance ?? "…"} credits</span>
+            <button type="button" onClick={() => setShortBy(true)} className="font-medium text-accent">Top up</button>
             <button aria-label="Close" onClick={() => { onSketch(null); onClose(); }}><X size={18} /></button>
           </div>
         </div>
@@ -373,6 +404,18 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
           </div>
         )}
         {note && <p className="mt-2 text-xs text-danger">{note}</p>}
+        {shortBy && (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {([1000, 3000] as const).map((size) => (
+              <button key={size} type="button" disabled={busy}
+                onClick={async () => { setBusy(true); try { await startTopup(actor, host, size); setNote("Checkout opened in a new tab (test card 4111 1111 1111 1111, any future date and CVC). Your credits appear here when you come back."); } catch (e) { setNote((e as Error).message); } finally { setBusy(false); } }}
+                className="rounded-mod border border-line bg-surface2 px-3 py-2.5 text-left transition active:scale-[0.98] disabled:opacity-60">
+                <div className="text-sm font-semibold">{size.toLocaleString()} credits</div>
+                <div className="text-xs text-muted">{size === 1000 ? "€10" : "€25 · best value"} · CREEM test mode</div>
+              </button>
+            ))}
+          </div>
+        )}
         {!res && (
           <button type="button" className="mt-3 w-full text-center text-[11px] text-muted underline-offset-2 hover:underline"
             onClick={async () => {

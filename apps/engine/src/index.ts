@@ -10,6 +10,7 @@ import { listMessages, sendMessage } from "./messages.ts";
 import { assetPath, mimeOf } from "./assets.ts";
 import { resetDemo, ensureActors, retractBuild } from "./demo.ts";
 import { netGet } from "./net.ts";
+import { createTopup, verifyTopup } from "./topup.ts";
 import { take, rulesFor, clientIp } from "./ratelimit.ts";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync } from "node:fs";
@@ -112,6 +113,15 @@ app.post("/api/installs/reset", async (c) => {
   if (!actor || !host) return c.json({ error: "actor and host required" }, 400);
   const r = db.prepare("update installs set removed_at = datetime('now') where epoch = ? and actor_id = ? and host_id = ? and removed_at is null").run(currentEpoch(), actor, host);
   return c.json({ removed: Number(r.changes) });
+});
+// Top-up with a CREEM test checkout; verified on return (see topup.ts).
+app.post("/api/topup", async (c) => {
+  const { actor, size, returnUrl } = (await c.req.json()) as { actor: string; size: number; returnUrl: string };
+  try { return c.json(await createTopup(actor, size, returnUrl)); } catch (e) { return c.json({ error: (e as Error).message.slice(0, 300) }, 400); }
+});
+app.post("/api/topup/verify", async (c) => {
+  const { actor, checkoutId } = (await c.req.json()) as { actor: string; checkoutId: string };
+  try { return c.json(await verifyTopup(actor, checkoutId)); } catch (e) { return c.json({ error: (e as Error).message.slice(0, 300) }, 400); }
 });
 app.get("/api/installs", (c) => c.json(installsFor(c.req.query("actor") ?? "", c.req.query("host") ?? "")));
 app.get("/api/credits/:actor", async (c) => {
