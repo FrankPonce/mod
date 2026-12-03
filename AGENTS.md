@@ -126,6 +126,8 @@ The `net.connector` capability lets the resolver ask for live data. Then `webres
 4. Codegen gets `<web_sources>` with the samples.
 5. `requires.net` = the researched hosts plus any https host the code references.
 
+**Live check before publishing** (`rendercheck.ts`): the module runs once in a `node:vm` + linkedom DOM, with real responses from its allowed hosts. The check waits until requests settle (up to 15 s), then the rendered text must contain at least 2 values that came from the data and aren't written in the code. If not, the model gets one repair turn with the rendered text; if it still fails, the build fails and refunds. Calibrated: the good bus and weather cards pass; a placeholder card ("— — —") fails.
+
 The module CSP still blocks direct network calls (`connect-src 'none'`); only `https:` images are allowed. Verified: a Miami bus card (Miami-Dade realtime ArcGIS) and Helsinki weather (Open-Meteo), built in 10–19 s with nothing app-specific in the code. If no source is found, the build fails and refunds.
 
 Header-button mods open their screen in a sheet provided by the MOD layer, so any app gets screens without a nav bar.
