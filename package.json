@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "concurrently -n engine,hosts -c blue,magenta \"npm run dev -w @mod/engine\" \"npm run dev -w @mod/hosts\"",
