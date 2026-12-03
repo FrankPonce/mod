@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-// The pitch follows docs/PITCH.md: 7 slides (~3 minutes) + a Q&A appendix. Every claim matches README.md / AGENTS.md / docs/brand (test-mode credits, estimates labelled).
+// The pitch follows docs/PITCH.md: 9 slides (~3 minutes, bold cut) + a Q&A appendix. Every claim matches README.md / AGENTS.md / docs/brand (test-mode credits, estimates labelled).
 import type { CSSProperties } from "react";
 import { Count, R, useStep, type Slide } from "./deck";
 import { Eyebrow, Icon, Phone, QR, Sparkle, shot } from "./bits";
@@ -7,72 +7,132 @@ import { Eyebrow, Icon, Phone, QR, Sparkle, shot } from "./bits";
 const LIVE = "https://modengine-production.up.railway.app";
 const z = (n: number) => ({ ["--z" as string]: n }) as CSSProperties;
 
-/* ------------------------------------------------------------------ 1 · hook */
-const REQUESTS = [
-  "a dark mode",
-  "double-tap to send a heart",
-  "cat stickers",
-  "when's the next bus?",
-  "make Mochi a cat",
-  "make it look like Instagram DMs",
-  "make it bigger",
-];
-function Hook() {
-  const row = [...REQUESTS, ...REQUESTS];
+/* ------------------------------------------------------------------ 1 · 2007: the App Store */
+function AppStore() {
   return (
-    <div className="relative h-full">
-      <R s={0} fx="fade"><Eyebrow>NS27 Arctic Express · Keenable × CREEM track</Eyebrow></R>
-      <h1 className="display" style={{ fontSize: 128, marginTop: 50 }}>
-        <R s={0} d={120} fx="blur" as="span" className="chrome block">Every app is</R>
-        <R s={0} d={260} fx="blur" as="span" className="chrome block">missing one thing.</R>
-      </h1>
-      <R s={1} fx="fade" className="absolute overflow-hidden" style={{ left: -130, right: -130, top: 400, maskImage: "linear-gradient(90deg, transparent, black 12%, black 88%, transparent)" }}>
-        <div className="marquee flex w-max gap-6">
-          {row.map((r, i) => (
-            <span key={i} className="card flex items-center gap-3 whitespace-nowrap" style={{ padding: "16px 28px", fontSize: 28, borderRadius: 999 }}>
-              <Sparkle size={20} className="text-lime" /> “{r}”
-            </span>
+    <div className="flex h-full flex-col">
+      <R s={0}><Eyebrow>NS27 Arctic Express · Keenable × CREEM track</Eyebrow></R>
+      <div className="flex flex-1 flex-col justify-center">
+        <R s={0} d={120} fx="blur" className="display" style={{ fontSize: 210, lineHeight: 0.9 }}><span className="chrome">2007</span></R>
+        <R s={0} d={300} fx="blur" style={{ fontSize: 60, fontWeight: 700, marginTop: 30, lineHeight: 1.2 }}>
+          The iPhone launched with <span className="text-spark">NO App Store.</span>
+        </R>
+        <R s={1} className="text-muted" style={{ fontSize: 40, marginTop: 60 }}>A year later, there was one. It became…</R>
+        <R s={2} className="flex items-end gap-8" style={{ marginTop: 18 }}>
+          <span className="display holo-text" style={{ fontSize: 150, lineHeight: 0.9, textTransform: "none", paddingBottom: 6 }}>a TRILLION-dollar economy.</span>
+        </R>
+      </div>
+      <R s={2} d={400} fx="fade" className="mono text-muted" style={{ fontSize: 17, letterSpacing: ".06em" }}>
+        Apple's App Store ecosystem facilitated ≈ $1.1 trillion in billings and sales in 2022 (Analysis Group, 2023).
+      </R>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 2 · the eras of software: the last wall */
+const ERAS = [
+  { t: "Software in a box", d: "you bought it, it never changed" },
+  { t: "It updated itself", d: "the maker changed it for you" },
+  { t: "You picked apps from a store", d: "you chose which software" },
+];
+function Eras() {
+  const step = useStep();
+  const falls = step >= 2;
+  return (
+    <div className="flex h-full flex-col">
+      <R s={0}><Eyebrow>Every era moved power closer to you</Eyebrow></R>
+      <div className="relative" style={{ marginTop: 90 }}>
+        <svg className="absolute" style={{ left: 0, top: 44, width: "100%", height: 8, overflow: "visible" }} viewBox="0 0 1660 8" preserveAspectRatio="none" aria-hidden>
+          <path d="M48 4H893" pathLength={1} className={`fx fx-draw ${step >= 0 ? "in" : ""}`} stroke="var(--brand-indigo-bright)" strokeWidth={4} strokeDasharray="1" fill="none" style={{ ["--d" as string]: "200ms" }} />
+          <path d="M893 4H1315" pathLength={1} className={`fx fx-draw ${falls ? "in" : ""}`} stroke="var(--brand-holo-lime)" strokeWidth={4} strokeDasharray="1" fill="none" />
+        </svg>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 30 }}>
+          {ERAS.map((e, i) => (
+            <R key={e.t} s={0} d={250 + i * 220} fx="pop">
+              <div className="flex items-center justify-center" style={{ width: 96, height: 96, borderRadius: 30, background: "var(--mod-surface2)", border: "2px solid var(--brand-indigo-bright)", position: "relative", zIndex: 1 }}>
+                <span className="display text-indigo" style={{ fontSize: 34 }}>{i + 1}</span>
+              </div>
+              <div style={{ fontSize: 34, fontWeight: 700, marginTop: 26, lineHeight: 1.2 }}>{e.t}</div>
+              <div className="text-muted" style={{ fontSize: 24, marginTop: 10 }}>{e.d}</div>
+            </R>
           ))}
+          <R s={0} d={950} fx="pop">
+            <div className="flex items-center justify-center" style={{
+              width: 96, height: 96, borderRadius: 30, position: "relative", zIndex: 1,
+              background: falls ? "var(--brand-holo-lime)" : "var(--mod-surface2)",
+              border: `2px ${falls ? "solid" : "dashed"} ${falls ? "var(--brand-holo-lime)" : "var(--mod-border)"}`,
+              color: falls ? "var(--mod-ink)" : "var(--mod-text-muted)",
+              transition: "background .6s var(--ease), border-color .6s var(--ease), color .6s var(--ease)",
+            }}>
+              {falls ? <Sparkle size={44} /> : <span className="display" style={{ fontSize: 34 }}>?</span>}
+            </div>
+            <div style={{ fontSize: 34, fontWeight: 700, marginTop: 26, lineHeight: 1.2, opacity: falls ? 1 : 0.35, transition: "opacity .6s var(--ease)" }}>You shape the app itself</div>
+            <div className="text-muted" style={{ fontSize: 24, marginTop: 10, opacity: falls ? 1 : 0.35, transition: "opacity .6s var(--ease)" }}>you change the software</div>
+            <R s={2} d={300} fx="stamp" style={{ marginTop: 18, ["--rot" as string]: "-5deg" }}><span className="sticker lime" style={{ fontSize: 22 }}>New: MOD</span></R>
+          </R>
         </div>
-      </R>
-      <R s={1} d={250} className="text-muted" style={{ position: "absolute", top: 515, fontSize: 34, lineHeight: 1.35, maxWidth: 1300 }}>
-        You can't build it. The developers have ten thousand requests ahead of yours. <span className="text-spark" style={{ fontWeight: 700 }}>So you wait. Forever.</span>
-      </R>
-      <div className="absolute flex items-end justify-between" style={{ left: 0, right: 0, bottom: 10 }}>
-        <R s={2} fx="blur" className="display holo-text" style={{ fontSize: 80, lineHeight: 1.05, textTransform: "none", letterSpacing: "-0.01em", maxWidth: 1250, paddingBottom: 8 }}>
-          What if you could just ask the app?
-        </R>
-        <R s={2} fx="pop" d={350}>
-          <img src={`${import.meta.env.BASE_URL}mod-wordmark-on-dark.svg`} alt="MOD" style={{ height: 84 }} />
-          <div className="mono text-muted" style={{ fontSize: 16, letterSpacing: ".12em", marginTop: 10 }}>MODULES ON DEMAND</div>
-        </R>
+      </div>
+      <div className="flex flex-1 flex-col justify-end" style={{ paddingBottom: 20 }}>
+        <R s={1} fx="blur" className="display chrome" style={{ fontSize: 70, lineHeight: 1.05 }}>But you still can't change the app ITSELF.</R>
+        <R s={2} fx="blur" className="display holo-text" style={{ fontSize: 70, lineHeight: 1.05, marginTop: 18, paddingBottom: 6 }}>That's the last wall. Today, it falls.</R>
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ 2 · beat 1: a tiny feature, built live */
+/* ------------------------------------------------------------------ 3 · why now: the agentic web */
+function Thesis() {
+  return (
+    <div className="flex h-full flex-col">
+      <R s={0}><Eyebrow>Why now · the web just went agentic</Eyebrow></R>
+      <R s={0} d={150} style={{ marginTop: 40, fontSize: 46, fontWeight: 700 }}>Today's agents…</R>
+      <div className="flex gap-5" style={{ marginTop: 22 }}>
+        {[["search", "look something up"], ["check", "book a table"]].map(([ic, t], i) => (
+          <R key={t} s={0} d={300 + i * 150} fx="pop" className="card flex items-center gap-4" style={{ padding: "18px 28px", fontSize: 32, borderRadius: 999 }}>
+            <span className="text-cyan"><Icon name={ic as "search"} size={34} /></span>{t}
+          </R>
+        ))}
+        <R s={1} fx="pop" className="flex items-center gap-4" style={{ padding: "18px 28px", fontSize: 32, fontWeight: 700, borderRadius: 999, background: "var(--brand-spark)", color: "var(--mod-ink)" }}>
+          Why stop there, when AI can CODE?
+        </R>
+      </div>
+      <div className="flex flex-1 flex-col justify-center">
+        <R s={2} fx="blur" className="display chrome" style={{ fontSize: 112 }}>AI isn't the product.</R>
+        <R s={2} d={300} fx="blur" className="display holo-text" style={{ fontSize: 112, marginTop: 8, paddingBottom: 6 }}>AI is the developer.</R>
+      </div>
+      <R s={2} d={600} className="flex items-end justify-between" style={{ paddingBottom: 10 }}>
+        <div style={{ fontSize: 32, lineHeight: 1.4, maxWidth: 1200 }}>
+          It writes you a <b>feature</b>, inside the app you already use.<br />
+          <b className="text-cyan">Keenable</b> is its eyes on the web. <b className="text-lime">CREEM</b> is its wallet.
+        </div>
+        <img src={`${import.meta.env.BASE_URL}mod-wordmark-on-dark.svg`} alt="MOD" style={{ height: 72 }} />
+      </R>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 4 · beat 1: a feature, born in seconds */
 function Heart() {
   return (
     <div className="grid h-full items-center" style={{ gridTemplateColumns: "1fr 520px", gap: 90 }}>
       <div>
-        <R s={0}><Eyebrow n="01">A tiny feature, built live</Eyebrow></R>
-        <R s={0} d={150} fx="pop" className="flex" style={{ marginTop: 36 }}>
-          <div className="bubble" style={{ fontSize: 42, lineHeight: 1.2 }}>
-            <span className="mono text-cyan" style={{ fontSize: 18, letterSpacing: ".12em", display: "block", marginBottom: 8 }}>LEO ASKS ✨</span>
+        <R s={0}><Eyebrow n="01">A feature, born in seconds</Eyebrow></R>
+        <R s={0} d={100} fx="blur" className="display chrome" style={{ fontSize: 62, marginTop: 22, lineHeight: 1.02 }}>
+          Not a sprint. Not a roadmap. <span className="holo-text">Seconds.</span>
+        </R>
+        <R s={0} d={250} fx="pop" className="flex" style={{ marginTop: 34 }}>
+          <div className="bubble" style={{ fontSize: 38, lineHeight: 1.2 }}>
+            <span className="mono text-cyan" style={{ fontSize: 17, letterSpacing: ".12em", display: "block", marginBottom: 8 }}>LEO ASKS ✨</span>
             “double-tap a message to send a heart”
           </div>
         </R>
-        <R s={1} style={{ marginTop: 48 }}>
-          <h2 className="display chrome" style={{ fontSize: 60 }}>MOD understands interfaces.</h2>
-          <div className="flex items-center gap-8" style={{ marginTop: 22 }}>
-            <span className="display holo-text" style={{ fontSize: 132, lineHeight: 0.9 }}><Count s={1} to={29} /></span>
-            <span className="text-muted" style={{ fontSize: 30, lineHeight: 1.35 }}>interaction patterns from HCI practice. It knows a double-tap is <b className="text-ink">a gesture on a message</b>, not a new screen.</span>
-          </div>
+        <R s={1} className="flex items-center gap-8" style={{ marginTop: 36 }}>
+          <span className="display holo-text" style={{ fontSize: 124, lineHeight: 0.9 }}><Count s={1} to={29} /></span>
+          <span className="text-muted" style={{ fontSize: 29, lineHeight: 1.35 }}>It understands interfaces: <b className="text-ink">a double-tap is a gesture, not a new screen.</b> Twenty-nine patterns like that, straight from HCI.</span>
         </R>
-        <R s={2} className="card flex items-center gap-6" style={{ marginTop: 40, padding: "24px 30px" }}>
-          <span className="text-lime"><Icon name="coin" size={52} /></span>
-          <span style={{ fontSize: 30, lineHeight: 1.35 }}><b>CREEM</b> charged Leo 40 credits up front, <span className="text-lime" style={{ fontWeight: 700 }}>and refunds him automatically if anything fails.</span></span>
+        <R s={2} className="card flex items-center gap-6" style={{ marginTop: 34, padding: "22px 30px" }}>
+          <span className="text-lime"><Icon name="coin" size={50} /></span>
+          <span style={{ fontSize: 29, lineHeight: 1.35 }}><b>CREEM</b> charges Leo before anything runs, <span className="text-lime" style={{ fontWeight: 700 }}>and refunds automatically if it fails.</span></span>
         </R>
       </div>
       <div className="relative">
@@ -89,7 +149,7 @@ function Heart() {
   );
 }
 
-/* ------------------------------------------------------------------ 3 · beat 2: the economics click */
+/* ------------------------------------------------------------------ 5 · beat 2: the money moment */
 function Inherit() {
   return (
     <div className="grid h-full items-center" style={{ gridTemplateColumns: "520px 1fr", gap: 100 }}>
@@ -99,18 +159,18 @@ function Inherit() {
             <Phone src="heart.png" alt="Mia's chat with the heart reaction working on her phone too" width={430} />
           </div>
         </R>
-        <R s={1} d={200} fx="stamp" className="absolute" style={{ right: -40, top: 640, ["--rot" as string]: "8deg" }}>
+        <R s={0} d={500} fx="stamp" className="absolute" style={{ right: -40, top: 640, ["--rot" as string]: "8deg" }}>
           <span className="sticker lime" style={{ fontSize: 30 }}>0 AI calls</span>
         </R>
       </div>
       <div>
-        <R s={0}><Eyebrow n="02">The economics click</Eyebrow></R>
-        <R s={0} d={100} fx="blur"><h2 className="display chrome" style={{ fontSize: 84, marginTop: 26 }}>Now Mia wants it too.</h2></R>
-        <R s={1} className="flex items-end gap-8" style={{ marginTop: 40 }}>
-          <span className="display holo-text" style={{ fontSize: 170, lineHeight: 0.85, textTransform: "none" }}>~<Count s={1} to={1} dur={600} /> s</span>
-          <span style={{ fontSize: 36, lineHeight: 1.3, paddingBottom: 12 }}><b>No AI.</b> She inherited it.</span>
+        <R s={0}><Eyebrow n="02">The money moment · Mia wants it too</Eyebrow></R>
+        <R s={0} d={100} fx="blur" className="display chrome" style={{ fontSize: 88, marginTop: 26, lineHeight: 1 }}>No build. No AI.</R>
+        <R s={0} d={300} fx="blur" className="display holo-text" style={{ fontSize: 88, marginTop: 6, lineHeight: 1, paddingBottom: 6 }}>One second.</R>
+        <R s={1} style={{ fontSize: 38, marginTop: 40, lineHeight: 1.3 }}>
+          She inherited Leo's feature, <b className="text-lime">and Leo just got paid.</b>
         </R>
-        <R s={2} style={{ marginTop: 50 }}>
+        <R s={2} style={{ marginTop: 44 }}>
           <div className="mono text-muted" style={{ fontSize: 19, letterSpacing: ".12em" }}>WHAT MIA PAID · ONE CREEM TRANSACTION</div>
           <div className="flex overflow-hidden" style={{ marginTop: 16, height: 84, borderRadius: 20, fontSize: 26, fontWeight: 700 }}>
             <R s={2} fx="growx" d={150} className="flex items-center justify-center" style={{ width: "20%", background: "var(--brand-holo-lime)", color: "var(--mod-ink)" }}>20%</R>
@@ -118,41 +178,36 @@ function Inherit() {
             <R s={2} fx="growx" d={650} className="flex items-center justify-center" style={{ width: "70%", background: "var(--mod-surface2)" }}>MOD</R>
           </div>
           <div className="flex" style={{ fontSize: 30, marginTop: 18, gap: 40 }}>
-            <span><b className="text-lime">Leo</b> just earned 20%</span>
-            <span><b className="text-cyan">The app developer</b> earned 10%</span>
+            <span><b className="text-lime">Creator</b> 20%</span>
+            <span><b className="text-cyan">App developer</b> 10%, for a feature they never wrote</span>
           </div>
-          <div className="text-muted" style={{ fontSize: 25, marginTop: 12 }}>…for a feature they never wrote.</div>
         </R>
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ 4 · beat 3: same engine, a totally different app */
+/* ------------------------------------------------------------------ 6 · beat 3: any app, even a game */
 function Mochi() {
   return (
     <div className="grid h-full items-center" style={{ gridTemplateColumns: "880px 1fr", gap: 70 }}>
       <div>
-        <R s={0}><Eyebrow n="03">Same engine, a different app · Mochi</Eyebrow></R>
-        <R s={0} d={150} fx="pop" className="flex" style={{ marginTop: 36 }}>
-          <div className="bubble" style={{ fontSize: 40, lineHeight: 1.2, background: "var(--brand-holo-pink)", color: "var(--mod-ink)", boxShadow: "0 24px 60px -24px var(--brand-holo-pink)" }}>
-            <span className="mono" style={{ fontSize: 17, letterSpacing: ".12em", display: "block", marginBottom: 8 }}>SAM ASKS ✨</span>
-            “make Mochi a cat… in a pirate outfit”
-          </div>
-        </R>
-        <R s={1} style={{ marginTop: 44 }}>
-          <div style={{ fontSize: 34, lineHeight: 1.35, fontWeight: 700 }}>MOD knows the pet's anatomy.</div>
-          <div className="flex gap-4" style={{ marginTop: 18 }}>
-            <span className="card" style={{ padding: "16px 24px", fontSize: 24 }}><span className="mono text-cyan" style={{ fontSize: 18 }}>WHAT IT IS</span><br />redraws the pet itself</span>
-            <span className="card" style={{ padding: "16px 24px", fontSize: 24 }}><span className="mono text-pink" style={{ fontSize: 18 }}>WHAT IT WEARS</span><br />clothes that fit on top</span>
-          </div>
-        </R>
-        <R s={2} style={{ marginTop: 44 }}>
-          <div className="display chrome" style={{ fontSize: 46, lineHeight: 1.05 }}>The game never shipped this. A player asked for it.</div>
-          <div className="flex items-center gap-5" style={{ marginTop: 24 }}>
-            <span className="sticker spark whitespace-nowrap" style={{ fontSize: 26 }}>DLC on autopilot</span>
-            <span className="text-muted" style={{ fontSize: 24, lineHeight: 1.35 }}>skins, add-ons and mini-games made by players, for small studios that earn on every one</span>
-          </div>
+        <R s={0}><Eyebrow n="03">Any app, even a game · Mochi</Eyebrow></R>
+        <div className="flex flex-col items-start gap-4" style={{ marginTop: 34 }}>
+          <R s={0} d={150} fx="pop" className="bubble" style={{ fontSize: 36, lineHeight: 1.2, background: "var(--brand-holo-pink)", color: "var(--mod-ink)", boxShadow: "0 24px 60px -24px var(--brand-holo-pink)" }}>
+            <span className="mono" style={{ fontSize: 16, letterSpacing: ".12em", display: "block", marginBottom: 6 }}>SAM ASKS ✨</span>
+            “make Mochi a cat”
+            <span className="mono" style={{ fontSize: 16, letterSpacing: ".12em", display: "block", marginTop: 8, opacity: 0.75 }}>WHAT IT IS</span>
+          </R>
+          <R s={1} fx="pop" className="bubble" style={{ fontSize: 36, lineHeight: 1.2, background: "var(--brand-holo-pink)", color: "var(--mod-ink)", boxShadow: "0 24px 60px -24px var(--brand-holo-pink)" }}>
+            “now a pirate outfit”
+            <span className="mono" style={{ fontSize: 16, letterSpacing: ".12em", display: "block", marginTop: 8, opacity: 0.75 }}>WHAT IT WEARS · FITTED TO THE NEW BODY</span>
+          </R>
+        </div>
+        <R s={2} fx="blur" className="display chrome" style={{ fontSize: 44, lineHeight: 1.04, marginTop: 46 }}>The game never shipped this. A player asked for it.</R>
+        <R s={2} d={300} className="flex items-center gap-5" style={{ marginTop: 26 }}>
+          <span className="sticker spark whitespace-nowrap" style={{ fontSize: 26 }}>DLC on autopilot</span>
+          <span className="text-muted" style={{ fontSize: 24, lineHeight: 1.35 }}>skins, add-ons and mini-games made by players, and <b className="text-ink">the studio earns on every one</b></span>
         </R>
       </div>
       <div className="relative" style={{ height: 820 }}>
@@ -172,7 +227,7 @@ function Mochi() {
   );
 }
 
-/* ------------------------------------------------------------------ 5 · beat 4: "look like Instagram DMs" */
+/* ------------------------------------------------------------------ 7 · beat 4: "look like Instagram DMs" */
 const LOOKS = [
   { name: "Instagram DMs", ask: true, cls: "look-ig", chips: ["#000000", "#3797F0 → #7644FF"] },
   { name: "WhatsApp", ask: false, cls: "look-wa", chips: ["#DCF8C6 bubbles", "#25D366 accent"] },
@@ -190,7 +245,7 @@ function Look() {
           </div>
         </R>
         <R s={1} className="text-muted" style={{ fontSize: 29, lineHeight: 1.4, maxWidth: 640, paddingBottom: 6 }}>
-          <b className="text-cyan">Keenable</b> reads the reference's real design pages, then MOD maps its colours and gradient onto this app.
+          <b className="text-cyan">Keenable</b> reads how Instagram is actually designed, and MOD rebuilds this app in its image.
         </R>
       </div>
       <div className="grid flex-1 items-center" style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: 40, marginTop: 30 }}>
@@ -214,22 +269,22 @@ function Look() {
       </div>
       <R s={2} d={500} className="flex items-center justify-between" style={{ marginTop: 10 }}>
         <span className="display chrome" style={{ fontSize: 44 }}>Nobody coded an Instagram theme.</span>
-        <span className="text-muted" style={{ fontSize: 24 }}>Same code, any reference. Palettes as researched; swatches drawn here.</span>
+        <span className="text-muted" style={{ fontSize: 24, textAlign: "right" }}>Same engine, different research.<br /><span style={{ fontSize: 18 }}>Palettes as researched; swatches drawn here.</span></span>
       </R>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ 6 · why it matters: market + novelty */
+/* ------------------------------------------------------------------ 8 · why this is huge */
 const STATS = [
-  { big: <><Count s={0} to={167} prefix="$" />B</>, label: "spent on in-app purchases in 2025", src: "Sensor Tower" },
-  { big: <>~<Count s={0} to={190} prefix="$" />B</>, label: "games alone, with 1.6B paying players", src: "Newzoo" },
-  { big: <><Count s={0} to={1} prefix="$" />B+</>, label: "a year to Roblox creators… but only inside Roblox", src: "Roblox filings" },
+  { big: <><Count s={0} to={167} prefix="$" />B</>, label: "spent in apps last year", src: "Sensor Tower, 2025" },
+  { big: <>~<Count s={0} to={190} prefix="$" />B</>, label: "games alone, with 1.6B paying players", src: "Newzoo, 2025" },
+  { big: <><Count s={0} to={1} prefix="$" />B+</>, label: "a year to Roblox creators, and that's ONE app", src: "Roblox filings" },
 ];
 function Why() {
   return (
     <div className="flex h-full flex-col">
-      <R s={0}><Eyebrow n="05">Why it matters</Eyebrow></R>
+      <R s={0}><Eyebrow n="05">Why this is huge</Eyebrow></R>
       <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: 40, marginTop: 40 }}>
         {STATS.map((st, i) => (
           <R key={i} s={0} d={150 + i * 180} fx="pop" className="card" style={{ padding: "34px 34px 28px" }}>
@@ -239,21 +294,24 @@ function Why() {
           </R>
         ))}
       </div>
-      <R s={1} fx="blur" style={{ marginTop: 56 }}>
-        <div className="display chrome" style={{ fontSize: 60, lineHeight: 1.05 }}>A creator economy for every app, where features are made on demand.</div>
-        <div className="text-muted" style={{ fontSize: 27, marginTop: 20, lineHeight: 1.4 }}>
-          App builders make new apps. Plugin stores need humans to write every plugin. <b className="text-ink">Nobody lets you add verified features to the apps you already use, with everyone paid.</b>
-        </div>
+      <R s={1} style={{ marginTop: 50 }}>
+        <div style={{ fontSize: 32, fontWeight: 700 }}>MOD is that creator economy for every app.</div>
+        <div className="display chrome" style={{ fontSize: 66, lineHeight: 1.04, marginTop: 16 }}>Software isn't shipped once anymore. <span className="holo-text">It's grown.</span></div>
       </R>
-      <R s={2} className="flex items-center gap-5" style={{ marginTop: 34 }}>
-        <Sparkle size={34} className="text-lime twinkle" />
-        <span className="display holo-text" style={{ fontSize: 44, textTransform: "none", letterSpacing: "-0.01em" }}>The more people use MOD, the less AI it needs.</span>
+      <R s={2} className="flex items-end justify-between" style={{ marginTop: 34, gap: 40 }}>
+        <div style={{ fontSize: 30, lineHeight: 1.35 }}>
+          <span className="text-muted">Plugin stores need a human to write every plugin.</span><br />
+          <b>Nobody lets you change the apps you already use. <span className="text-spark">Until now.</span></b>
+        </div>
+        <div className="flex items-center gap-3 text-lime" style={{ fontSize: 26, fontWeight: 700, whiteSpace: "nowrap", paddingBottom: 4 }}>
+          <Sparkle size={26} className="twinkle" /> The more people use MOD, the less AI it needs.
+        </div>
       </R>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ 7 · finale: it's on YOUR phone */
+/* ------------------------------------------------------------------ 9 · finale: it's on YOUR phone */
 const TRY = [
   { who: "Leo", app: "Messages", url: `${LIVE}/purr?as=leo&qr=1`, tone: "var(--brand-holo-cyan)", you: false },
   { who: "Mia", app: "Messages · you", url: `${LIVE}/purr?as=mia&qr=1`, tone: "var(--brand-holo-pink)", you: true },
@@ -265,7 +323,7 @@ function Finale() {
       <R s={0} fx="blur"><div className="display chrome whitespace-nowrap" style={{ fontSize: 64 }}>You've watched it. Now it's yours.</div></R>
       <div className="flex flex-1 items-center justify-between" style={{ gap: 40 }}>
         <R s={0} d={200} style={{ maxWidth: 470 }}>
-          <div className="display" style={{ fontSize: 50, lineHeight: 1.05, letterSpacing: 0 }}>Scan this:<br /><span className="text-pink">you're Mia.</span></div>
+          <div className="display" style={{ fontSize: 50, lineHeight: 1.05, letterSpacing: 0 }}>Scan this.<br /><span className="text-pink">You're Mia.</span></div>
           <div className="text-muted" style={{ fontSize: 25, lineHeight: 1.45, marginTop: 20 }}>
             Full screen, on your own phone. Ask it for anything. Run out of credits, and CREEM checkout opens right inside the app.
           </div>
@@ -275,9 +333,9 @@ function Finale() {
           {TRY.map((t, i) => (
             <R key={t.who} s={0} fx="pop" d={300 + i * 150} className="relative text-center">
               <div className="depth" style={z(6 + i * 4)}>
-                <div style={{ padding: t.you ? 12 : 8, borderRadius: 30, background: t.tone }}><QR text={t.url} size={t.you ? 380 : 300} /></div>
+                <div style={{ padding: t.you ? 12 : 8, borderRadius: 30, background: t.tone }}><QR text={t.url} size={t.you ? 360 : 290} /></div>
               </div>
-              <div className="display" style={{ fontSize: t.you ? 36 : 28, marginTop: 18, letterSpacing: 0 }}>{t.who}</div>
+              <div className="display" style={{ fontSize: t.you ? 36 : 28, marginTop: 16, letterSpacing: 0 }}>{t.who}</div>
               <div className="mono text-muted" style={{ fontSize: 17, marginTop: 6, letterSpacing: ".1em", textTransform: "uppercase" }}>{t.app}</div>
               {t.you && (
                 <R s={0} d={900} fx="stamp" className="absolute" style={{ right: -26, top: -26, ["--rot" as string]: "10deg" }}>
@@ -288,9 +346,15 @@ function Finale() {
           ))}
         </div>
       </div>
-      <R s={1} fx="blur" className="flex items-center justify-between">
-        <span className="display holo-text" style={{ fontSize: 62, paddingBottom: 6 }}>Every app, infinitely moddable.</span>
-        <img src={`${import.meta.env.BASE_URL}mod-wordmark-on-dark.svg`} alt="MOD" style={{ height: 64 }} />
+      <R s={1} fx="blur" className="flex items-end justify-between">
+        <div>
+          <div className="display chrome" style={{ fontSize: 44, lineHeight: 1.05 }}>The App Store let you choose your apps.</div>
+          <div className="display holo-text" style={{ fontSize: 44, lineHeight: 1.05, marginTop: 6, paddingBottom: 6 }}>MOD lets you shape them.</div>
+        </div>
+        <div className="text-right">
+          <img src={`${import.meta.env.BASE_URL}mod-wordmark-on-dark.svg`} alt="MOD" style={{ height: 58, marginLeft: "auto" }} />
+          <div className="mono text-muted" style={{ fontSize: 17, marginTop: 10, letterSpacing: ".08em" }}>INVENT ONCE. INHERIT EVERYWHERE.</div>
+        </div>
       </R>
     </div>
   );
@@ -485,20 +549,24 @@ function Live() {
 
 /* ------------------------------------------------------------------ close: three phones to scan */
 export const SLIDES: Slide[] = [
-  { id: "hook", title: "The problem", steps: 3, render: Hook, sky: { g1: [18, 12], g2: [88, 22], g3: [60, 100], floor: 0.6 },
-    notes: "Think of an app you use every day. There's one thing you wish it did. You can't build it; the developers have ten thousand requests ahead of yours. So you wait. Forever. (step) We asked a simple question: what if you could just ask the app? 0:00–0:20" },
-  { id: "heart", title: "A tiny feature, built live", steps: 3, render: Heart, sky: { g1: [30, 30], g2: [75, 10], g3: [85, 90], floor: 0.25 },
-    notes: "[Console, Leo's phone.] Leo types: double-tap a message to send a heart. MOD understands interfaces: it knows a double-tap is a gesture on a message, not a new screen. 29 interaction patterns from HCI. CREEM charged Leo 40 credits up front and refunds automatically if anything fails. [Leo double-taps; heart lands on Mia.] 0:20–0:55" },
-  { id: "inherit", title: "The economics click", steps: 3, render: Inherit, sky: { g1: [70, 30], g2: [20, 10], g3: [40, 100], floor: 0.3 },
-    notes: "Now Mia wants the same thing. [Mia asks → instant.] One second. No AI. She inherited it, and Leo just earned 20% of what she paid. The app's developer earned 10%, for a feature they never wrote. One CREEM transaction. 0:55–1:15" },
-  { id: "mochi", title: "Same engine, a different app", steps: 3, render: Mochi, sky: { g1: [75, 25], g2: [20, 15], g3: [45, 105], floor: 0.3 },
-    notes: "[Sam's Mochi phone.] Same engine, a virtual pet game. Sam types: make Mochi a cat… in a pirate outfit. MOD knows the pet's anatomy: what the pet is versus what it wears. The game never shipped any of this. A player asked for it. For small studios: DLC on autopilot. 1:15–1:45" },
+  { id: "appstore", title: "2007", steps: 3, render: AppStore, sky: { g1: [18, 12], g2: [88, 22], g3: [60, 100], floor: 0.6 },
+    notes: "In 2007, the iPhone launched with NO App Store. Steve Jobs said you didn't NEED one. (step) A year later, there was one. (step) It became a TRILLION-dollar economy. [beat]" },
+  { id: "eras", title: "The last wall", steps: 3, render: Eras, sky: { g1: [70, 20], g2: [15, 60], g3: [50, 110], floor: 0.4 },
+    notes: "Every era of software moved power one step closer to YOU. Box → it updated itself → you picked apps from a store. (step) But one thing never changed: you still can't change the app ITSELF. (step) That's the last wall. Today, it falls." },
+  { id: "thesis", title: "AI is the developer", steps: 3, render: Thesis, sky: { g1: [40, 10], g2: [85, 40], g3: [10, 90], floor: 0.5 },
+    notes: "Why now? The web just went AGENTIC. But today's agents book a table, or LOOK something up. (step) Why stop there, when we ALL know how well AI can CODE? (step) In MOD, AI isn't the PRODUCT. AI is the DEVELOPER. It writes you a FEATURE, inside the app you already use. Keenable is its EYES on the web. CREEM is its WALLET. (0:00–0:35)" },
+  { id: "heart", title: "A feature, born in seconds", steps: 3, render: Heart, sky: { g1: [30, 30], g2: [75, 10], g3: [85, 90], floor: 0.25 },
+    notes: "[Console, Leo's phone, tap ✨.] Leo types: double-tap a message to send a heart. [Build.] It UNDERSTANDS interfaces: a double-tap is a GESTURE, not a new screen. Twenty-nine patterns like that, straight from HCI. CREEM charges Leo BEFORE anything runs, and refunds AUTOMATICALLY if it fails. [Heart pops on both phones.] Not a sprint. Not a roadmap. SECONDS. (0:35–0:55)" },
+  { id: "inherit", title: "The money moment", steps: 3, render: Inherit, sky: { g1: [70, 30], g2: [20, 10], g3: [40, 100], floor: 0.3 },
+    notes: "Mia wants it too. [Mia types the same; the sheet says Get it.] No build. No AI. ONE second. She inherited Leo's feature, and Leo just got PAID. Twenty percent to the creator. Ten percent to the app's developer, for a feature they NEVER wrote. ONE CREEM transaction. (0:55–1:15)" },
+  { id: "mochi", title: "Any app, even a game", steps: 3, render: Mochi, sky: { g1: [75, 25], g2: [20, 15], g3: [45, 105], floor: 0.3 },
+    notes: "[Sam's phone, Mochi.] Same engine, a TOTALLY different app. 'Make Mochi a cat.' It changed what the pet IS. (step) 'Now a pirate outfit.' And that's what it WEARS. (step) The game NEVER shipped this. A PLAYER asked for it. For every small studio, that's DLC on AUTOPILOT, and the studio earns on EVERY one. (1:15–1:45)" },
   { id: "look", title: "Look like Instagram", steps: 3, render: Look, sky: { g1: [50, 0], g2: [10, 40], g3: [90, 60], floor: 0.2 },
-    notes: "[Back to Leo.] One more: make the app look like Instagram DMs. Keenable reads how Instagram is designed, its colours, gradient, shapes, and maps it onto this app. Nobody coded an Instagram theme. Say WhatsApp or Discord and it does the same. 1:45–2:05" },
-  { id: "why", title: "Why it matters", steps: 3, render: Why, sky: { g1: [10, 20], g2: [60, 0], g3: [95, 80], floor: 0.35 },
-    notes: "$167B on in-app purchases last year. Games alone close to $190B, 1.6B paying players. Roblox pays creators over a billion a year, but only inside Roblox. MOD is a creator economy for every app, where features are made on demand. And because features are saved, not regenerated, the more people use MOD, the less AI it needs. 2:05–2:35" },
+    notes: "[Back to Leo.] One more: make the app look like Instagram DMs. Keenable goes and READS how Instagram is actually designed… and rebuilds this app in its image. NOBODY coded an Instagram theme. Say WhatsApp, say Discord: same engine, different research. (1:45–2:05)" },
+  { id: "why", title: "Why this is huge", steps: 3, render: Why, sky: { g1: [10, 20], g2: [60, 0], g3: [95, 80], floor: 0.35 },
+    notes: "$167 BILLION spent in apps last year. Games alone, close to $190 BILLION. Roblox pays its creators over a BILLION a year, and that's ONE app. (step) MOD is that creator economy for EVERY app. Software isn't shipped once anymore. It's GROWN, by the people who use it. (step) Plugin stores need a HUMAN to write every plugin. NOBODY lets you change the apps you ALREADY use, verified, with everyone paid. Until now. And the more people use MOD, the LESS AI it needs. (2:05–2:35)" },
   { id: "finale", title: "It's on your phone", steps: 2, render: Finale, sky: { g1: [20, 15], g2: [80, 30], g3: [50, 100], floor: 0.7 },
-    notes: "You've watched it. Now it's yours. Scan this: you're Mia. [Leo sends 'hi Mia 👋'; double-taps their reply.] Ask it for anything. Run out of credits, and CREEM checkout opens right inside the app. (step) Every app, infinitely moddable. This is MOD. 2:35–3:00" },
+    notes: "You've watched it. Now it's YOURS. Scan this. You're Mia. [Leo sends 'hi Mia 👋'; double-taps a reply ❤️.] Ask it for ANYTHING. (step) The App Store let you CHOOSE your apps. MOD lets you SHAPE them. Invent ONCE. Inherit EVERYWHERE. This is MOD. (2:35–3:00)" },
   // Appendix for Q&A
   { id: "how", title: "Appendix · How it works", steps: 4, render: How, sky: { g1: [10, 20], g2: [60, 0], g3: [95, 80], floor: 0.35 },
     notes: "Q&A: planner (29 archetypes, component library, app anatomy) → Keenable research → sandboxed generation with live checks → CREEM debit / automatic refund." },
