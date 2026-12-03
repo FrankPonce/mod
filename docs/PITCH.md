@@ -1,7 +1,8 @@
-# MOD — 3-minute pitch script (build-up → QR payoff)
+# MOD — 3-minute pitch script (bold cut)
 
-**Spoken: ~380 words** (≈2:35 at a calm pace, leaving room for four live builds of 2–5 s each). One surprise after another, each bigger than the last, ending on the judges' own phones:
-**a tiny feature → someone inherits it → a different app → "look like Instagram" → it's on YOUR phone.**
+**Spoken: ~460 words** (≈2:50 at a brisk ~165 wpm; the builds take 2–5 s each and you talk over them). The arc: **every era of software moved power to the user → the agentic web is why the last wall falls now → watch it fall, three times → it's on YOUR phone.**
+
+**How to read it:** WORDS IN CAPS = hit them hard. **Bold** = a line that must land. *Italics* = what gets typed. Keep everything in [brackets] off the mic. Short sentences, then a beat of silence.
 
 **Setup**
 - Screen: the demo console (`/demo`) with Leo and Mia in Messages and Sam switched to **Mochi** (⇄ chip). Use the deck (`/deck`) only for the title, market and QR slides.
@@ -10,85 +11,90 @@
   - Pre-build Leo's cat stickers as insurance.
   - `/api/health` must be green, with `lastError` null.
   - Scan the Mia QR once on a spare phone to test the venue Wi-Fi.
-- **Rehearse once, then reset:** heart → Mia's same request shows *Get it* (inherit) → "make Mochi a cat" → "a pirate outfit" → "look like Instagram DMs". Don't pre-build any of them on the final run; the first build is the live moment.
-- Say prices only as the quote shows them. Don't recite numbers from memory.
-
-Lines in **bold** are the ones to land. Keep everything in brackets off the mic. *Italics* = what gets typed.
+- **Rehearse once, then reset:** heart → Mia's same request shows *Get it* → "make Mochi a cat" → "now a pirate outfit" → "look like Instagram DMs". Don't pre-build them on the final run.
+- Say prices only as the quote shows them.
 
 ---
 
-## 0:00–0:20 · Hook
+## 0:00–0:35 · Hook: the last wall, and why now
 
-> Every app you use is missing one thing you'd use every day. A dark mode. A button. A sticker.
-> You can't build it. The developers have ten thousand requests ahead of yours.
-> **So you wait. Forever.**
-> We built the alternative: **you just ask the app.**
+> In 2007, the iPhone launched with NO App Store. Steve Jobs said you didn't NEED one.
+> A year later, there was one. It became a TRILLION-dollar economy.
+> [beat]
+> Every era of software moved power one step closer to YOU. First you bought software in a box. Then it updated itself. Then you picked apps from a store.
+> But one thing never changed: **you still can't change the app ITSELF.**
+> **That's the last wall. Today, it falls.**
+> Why now? The web just went AGENTIC. But today's agents book a table, or LOOK something up. **Why stop there, when we ALL know how well AI can CODE?**
+> **In MOD, AI isn't the PRODUCT. AI is the DEVELOPER.**
+> It doesn't fetch you an answer. **It writes you a FEATURE**, inside the app you already use. Keenable is its EYES on the web. CREEM is its WALLET.
 
-## 0:20–0:50 · Beat 1: a tiny feature, built live
+## 0:35–0:55 · Beat 1: a feature, born in seconds
 
 [Console, Leo's phone. Tap ✨.]
 
-> This is Leo, in a real chat app. *"Double-tap a message to send a heart."*
+> Leo is in a real chat app. He types: *"Double-tap a message to send a heart."*
 
 [The quote appears. Tap Build.]
 
-> MOD reads the app like a designer would. **A double-tap is a gesture on a message, not a new screen,** and it knows twenty-nine patterns like that, from HCI practice.
-> **CREEM** charges Leo before any work starts, and **refunds him automatically if the build fails.**
+> And it doesn't just code. It UNDERSTANDS interfaces: **a double-tap is a GESTURE, not a new screen.** Twenty-nine patterns like that, straight from HCI.
+> **CREEM** charges Leo BEFORE anything runs, and refunds AUTOMATICALLY if it fails.
 
-[Leo double-taps Mia's message. The heart pops on both phones.]
+[Leo double-taps. The heart pops on both phones.]
 
-> Seconds, not a sprint.
+> **Not a sprint. Not a roadmap. SECONDS.**
 
-## 0:50–1:10 · Beat 2: the economics click
+## 0:55–1:15 · Beat 2: the money moment
 
-> Now Mia wants it too.
+> Mia wants it too.
 
 [Mia types the same request. The sheet says *Get it*.]
 
-> **No build. No AI. One second.** She inherited Leo's feature, **and Leo just got paid.** Twenty percent to the creator, ten to the app's developer, for a feature they never wrote. **One CREEM transaction.**
+> **No build. No AI. ONE second.** She inherited Leo's feature, **and Leo just got PAID.**
+> Twenty percent to the creator. Ten percent to the app's developer, for a feature they NEVER wrote. **ONE CREEM transaction.**
 
-## 1:10–1:40 · Beat 3: a completely different app
+## 1:15–1:45 · Beat 3: any app, even a game
 
 [Sam's phone, Mochi.]
 
-> Same engine, a virtual-pet game. *"Make Mochi a cat."*
+> Same engine, a TOTALLY different app: a virtual pet. *"Make Mochi a cat."*
 
 [Mochi becomes a cat.]
 
-> It changed what the pet **is**. *"Now a pirate outfit."*
+> It changed what the pet IS. *"Now a pirate outfit."*
 
 [Hat, eyepatch and shirt appear, fitted to the new body.]
 
-> …and that's what it **wears**. **The game never shipped any of this. A player asked for it.**
-> For a small studio, this is **DLC on autopilot**: skins, add-ons and mini-games, made by players, and **the studio earns on every one.**
+> And that's what it WEARS. **The game NEVER shipped this. A PLAYER asked for it.**
+> **For every small studio, that's DLC on AUTOPILOT**: skins, add-ons, mini-games, made by players, and **the studio earns on EVERY one.**
 
-## 1:40–2:00 · Beat 4: the wow
+## 1:45–2:05 · Beat 4: the wow
 
 [Back to Leo.]
 
 > One more. *"Make the app look like Instagram DMs."*
-> **Keenable** goes out and reads how Instagram is actually designed: its colours, its gradient, its shapes…
+> **Keenable** goes and READS how Instagram is actually designed…
 
 [Black background, blue-to-purple gradient bubbles.]
 
-> …and maps it onto this app. **Nobody coded an Instagram theme.** Say WhatsApp, say Discord: same engine, different research.
+> …and rebuilds this app in its image. **NOBODY coded an Instagram theme.** Say WhatsApp, say Discord: **same engine, different research.**
 
-## 2:00–2:35 · Why it matters
+## 2:05–2:35 · Why this is huge
 
-> People spent **$167 billion on in-app purchases last year**. Games are close to **$190 billion**. Roblox pays its creators **over a billion dollars a year**, but only inside Roblox.
-> **MOD is a creator economy for every app, with features made on demand.** App builders make *new* apps. Plugin stores need a human to write every plugin. **Nobody lets you add features to the apps you already use, verified, with everyone paid.**
-> And because features are saved, not regenerated, **the more people use MOD, the less AI it needs.** Our margins grow with every inherit.
+> **$167 BILLION** spent in apps last year. Games alone, close to **$190 BILLION.** Roblox pays its creators **over a BILLION dollars a year**, and that's ONE app.
+> **MOD is that creator economy for EVERY app.** Software isn't shipped once anymore. **It's GROWN, by the people who use it.**
+> Plugin stores need a HUMAN to write every plugin. **NOBODY lets you change the apps you ALREADY use, verified, with everyone paid. Until now.**
+> And features are SAVED, not regenerated: **the more people use MOD, the LESS AI it needs.**
 
 ## 2:35–3:00 · The payoff: it's on YOUR phone
 
 [Deck: the QR slide.]
 
-> You've watched it. **Now it's yours. Scan this: you're Mia.**
+> You've watched it. **Now it's YOURS.** Scan this. **You're Mia.**
 
 [Leo sends "hi Mia 👋" and it lands on every judge's phone. Leo double-taps a reply ❤️.]
 
-> Ask it for anything. Out of credits? CREEM checkout opens right inside the app.
-> **Invent once. Inherit everywhere. This is MOD.**
+> Ask it for ANYTHING. **The App Store let you CHOOSE your apps. MOD lets you SHAPE them.**
+> **Invent ONCE. Inherit EVERYWHERE. This is MOD.**
 
 ---
 
@@ -118,3 +124,5 @@ Lines in **bold** are the ones to land. Keep everything in brackets off the mic.
 - Roblox creator payouts above $1 B a year (≈ $1.5 B in fiscal 2025, per [Icon Era, citing Roblox filings](https://icon-era.com/statistics/roblox-in-game-cosmetics-revenue)). Check Roblox's own 10-K before quoting an exact figure.
 - Games: ~$188.8 B in 2025 (+3.4% YoY), 1.6 B paying players, forecast ~$206.5 B by 2028. Source: [Newzoo Global Games Market Report 2025, via GamesMarket](https://www.gamesmarket.global/newzoo-report-global-gaming-revenue-is-expected-to-reach-dollar1888-billion-in-2025-with-growth-set-to-continue-f4d9c4b86e8410e860dcca74905b3197/). A later revision of $201.6 B appears only in [one secondary source](https://www.shanethegamer.com/research/global-games-market/), so stick with "close to $190 B".
 - Fortnite creators keep ~74% of in-game item sales from Dec 2025. Source: [GameSpot](https://www.gamespot.com/articles/fortnite-creators-will-soon-be-able-to-sell-in-game-items-pay-for-visibility/1100-6534859/).
+- iPhone launched June 2007 without third-party native apps; at WWDC 2007 Steve Jobs pitched web apps instead. The App Store opened in July 2008.
+- "Trillion-dollar economy": Apple's App Store ecosystem facilitated about $1.1 trillion in billings and sales in 2022 (Analysis Group study commissioned by Apple, published May 2023). Say "trillion-dollar economy", not an exact figure.
