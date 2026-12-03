@@ -1,11 +1,12 @@
 /// <reference types="vite/client" />
 import {
-  ArrowRight, BadgeCheck, Bus, Coins, Gamepad2, Gift, Github, Layers, Mic, Play, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Sticker, Store, Users, Wand2, X, Zap,
+  ArrowRight, BadgeCheck, Bus, Coins, Gamepad2, Gift, Github, Layers, Mic, Play, Presentation, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Sticker, Store, Users, Wand2, X, Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMotion } from "./motion";
 
 const B = import.meta.env.BASE_URL; // asset base ("/site/" when the engine serves the site)
+const DECK = "https://modengine-production.up.railway.app/deck/";
 const DEMO = "https://modengine-production.up.railway.app/demo";
 const GITHUB = "https://github.com/FrankPonce/mod";
 
@@ -88,8 +89,9 @@ function Nav() {
           <a className="hover:text-ink" href="#sdk">SDK</a>
         </div>
         <div className="flex items-center gap-2">
-          <a href={GITHUB} className="hidden rounded-full border border-line p-2.5 text-muted hover:text-ink sm:inline-flex" aria-label="MOD on GitHub"><Github className="size-4" /></a>
-          <a href={DEMO} className="btn-spark inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">Live demo <ArrowRight className="size-4" /></a>
+          <a href={DECK} className="btn cut btn-ghost hidden items-center gap-1.5 px-4 py-3 text-[11px] [--c:9px] sm:inline-flex"><Presentation className="size-4" /> Deck</a>
+          <a href={GITHUB} className="cut btn-ghost hidden p-2.5 [--c:8px] sm:inline-flex" aria-label="MOD on GitHub"><Github className="size-4" /></a>
+          <a href={DEMO} className="btn cut btn-spark inline-flex items-center gap-1.5 px-4 py-3 text-[11px] [--c:9px]">Live demo <ArrowRight className="size-4" /></a>
         </div>
       </nav>
     </header>
@@ -118,13 +120,16 @@ function Hero() {
             Everyone who asks after you <strong className="text-ink">inherits it in under a second, with zero AI calls</strong>, and you earn on every one.
           </p>
           <div data-reveal="up" style={{ "--d": "370ms" } as React.CSSProperties} className="mt-8 flex flex-wrap gap-3">
-            <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold">
+            <a href={DEMO} className="btn cut btn-chrome inline-flex items-center gap-2 px-6 py-4">
               <Zap className="size-4" /> Try the live demo
             </a>
-            <button type="button" onClick={openPromo} className="btn-spark inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold">
+            <button type="button" onClick={openPromo} className="btn cut btn-spark inline-flex items-center gap-2 px-6 py-4">
               <Play className="size-4 fill-current" /> Watch the promo
             </button>
-            <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-6 py-3.5 font-semibold hover:border-indigo">
+            <a href={DECK} className="btn cut btn-ghost inline-flex items-center gap-2 px-6 py-4">
+              <Presentation className="size-4" /> Pitch deck
+            </a>
+            <a href={GITHUB} className="btn cut btn-ghost inline-flex items-center gap-2 px-6 py-4">
               <Github className="size-4" /> Read the code
             </a>
           </div>
@@ -316,7 +321,7 @@ function Marketplace() {
           <h2 data-reveal="up" className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
             <span className="chrome">The app store where </span><span className="holo-text">users write the apps.</span>
           </h2>
-          <a data-reveal="right" href={MARKET} className="btn-chrome inline-flex w-fit items-center gap-2 rounded-full px-6 py-3.5 font-bold"><Store className="size-4" /> Browse the marketplace</a>
+          <a data-reveal="right" href={MARKET} className="btn cut btn-chrome inline-flex w-fit items-center gap-2 px-6 py-4"><Store className="size-4" /> Browse the marketplace</a>
         </div>
         <p data-reveal="up" style={{ "--d": "75ms" } as React.CSSProperties} className="mt-5 max-w-2xl text-lg text-muted">Every feature anyone invents lands in a public registry the moment it passes verification. Browse what people asked for, see who made it and what it earned, and inherit it for a quarter of the price.</p>
 
@@ -377,7 +382,7 @@ function TryOnPhone() {
               <img src={`${import.meta.env.BASE_URL}qr/${l.id}.svg`} alt={`QR code that opens ${l.app} as ${l.who}`} width={176} height={176} loading="lazy" className="size-44 rounded-2xl bg-paper p-2" />
               <p className="mt-5 font-display text-lg font-extrabold uppercase">{l.who} · {l.app}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">{l.note}</p>
-              <a href={l.href} className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-4 py-2 text-sm font-semibold hover:border-indigo">
+              <a href={l.href} className="btn cut btn-ghost mt-4 inline-flex items-center gap-1.5 px-4 py-3 text-[11px] [--c:9px]">
                 <Smartphone className="size-4" /> Open as {l.who}
               </a>
             </li>
@@ -573,15 +578,16 @@ function Finale() {
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-lg text-muted">Three apps, one engine. Open the demo on a laptop, or scan a QR code and ask for something.</p>
         <div data-reveal="up" style={{ "--d": "100ms" } as React.CSSProperties} className="mt-8 flex flex-wrap justify-center gap-3">
-          <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-7 py-4 font-bold"><Zap className="size-4" /> Open the live demo</a>
-          <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-7 py-4 font-semibold hover:border-indigo"><Github className="size-4" /> FrankPonce/mod</a>
+          <a href={DEMO} className="btn cut btn-chrome inline-flex items-center gap-2 px-7 py-4"><Zap className="size-4" /> Open the live demo</a>
+          <a href={DECK} className="btn cut btn-ghost inline-flex items-center gap-2 px-7 py-4"><Presentation className="size-4" /> Pitch deck</a>
+          <a href={GITHUB} className="btn cut btn-ghost inline-flex items-center gap-2 px-7 py-4"><Github className="size-4" /> FrankPonce/mod</a>
         </div>
         <div className="mt-16">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted">Team</p>
           <ul data-stagger="54" className="mt-4 flex flex-wrap justify-center gap-3">
             {TEAM.map((t) => (
               <li key={t.name}>
-                <a href={t.href} className="inline-flex items-center gap-3 rounded-full border border-line bg-surface px-4 py-2 hover:border-indigo">
+                <a href={t.href} className="cut btn-ghost inline-flex items-center gap-3 px-4 py-2 [--c:10px]">
                   <span className="grid size-8 place-items-center rounded-full holo-fill font-display text-xs font-extrabold text-paper-ink">{t.name.split(" ").map((w) => w[0]).join("")}</span>
                   <span className="text-left text-sm"><span className="block font-semibold">{t.name}</span><span className="block text-muted">{t.role}</span></span>
                 </a>
@@ -630,7 +636,7 @@ function PromoDialog() {
       <div className="holo-border overflow-hidden rounded-[1.4rem] p-1.5">
         <video src={PROMO} poster={POSTER} controls playsInline preload="none" className="block aspect-video w-full rounded-[1rem] bg-bg" />
       </div>
-      <button type="button" onClick={(e) => close(e.currentTarget.closest("dialog")!)} className="absolute -top-12 right-0 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold hover:border-indigo">
+      <button type="button" onClick={(e) => close(e.currentTarget.closest("dialog")!)} className="btn cut btn-ghost absolute -top-12 right-0 inline-flex items-center gap-1.5 px-4 py-3 text-[11px] [--c:9px]">
         <X className="size-4" /> Close
       </button>
     </dialog>
@@ -644,7 +650,7 @@ function Promo() {
       <button type="button" onClick={openPromo} data-reveal="zoom" aria-label="Play the 2-minute MOD promo video" className="group holo-border relative block w-full overflow-hidden rounded-[2rem] p-1.5 text-left">
         <img src={POSTER} alt="" loading="lazy" decoding="async" width={1280} height={720} className="block aspect-video w-full rounded-[1.6rem] object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
         <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
-          <span className="btn-spark grid size-14 place-items-center rounded-full transition-transform duration-300 group-hover:scale-110 sm:size-24">
+          <span className="cut btn-spark grid size-14 place-items-center transition-transform duration-300 [--c:12px] group-hover:scale-110 sm:size-24 sm:[--c:20px]">
             <Play className="ml-1 size-6 fill-current sm:size-10" />
           </span>
         </span>

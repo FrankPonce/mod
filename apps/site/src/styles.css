@@ -143,3 +143,31 @@ body {
 .js-motion [data-reveal="blur"] { --ry: 0px; filter: blur(10px); }
 .js-motion [data-reveal].in { opacity: 1; filter: none; transform: none; will-change: auto; }
 [data-parallax] { will-change: translate; }
+
+/* Angular buttons: chamfered corners, bold display caps. --c sets the cut size. */
+.cut {
+  --c: 12px;
+  border-radius: 0;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+.cut:focus-visible { outline: 3px solid var(--brand-holo-cyan); outline-offset: -4px; border-radius: 0; }
+.btn {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: .78rem;
+  line-height: 1;
+  transition: transform .15s ease, background .2s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(.98); }
+/* Outline variant: the border is the element's own background showing around an inset layer. */
+.btn-ghost { position: relative; isolation: isolate; background: var(--mod-border); color: var(--mod-text); }
+.btn-ghost::before {
+  content: ""; position: absolute; inset: 1.5px; z-index: -1;
+  background: var(--mod-surface);
+  clip-path: polygon(calc(var(--c) - .6px) 0, 100% 0, 100% calc(100% - var(--c) + .6px), calc(100% - var(--c) + .6px) 100%, 0 100%, 0 calc(var(--c) - .6px));
+}
+.btn-ghost:hover { background: linear-gradient(120deg, var(--brand-holo-cyan), var(--brand-holo-pink), var(--brand-holo-lime)); }
+@media (prefers-reduced-motion: reduce) { .btn, .btn:hover, .btn:active { transform: none; } }
