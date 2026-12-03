@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import {
-  ArrowRight, BadgeCheck, Bus, Coins, Gift, Github, Layers, Mic, RefreshCw, Search, ShieldCheck, Sparkles, Sticker, Store, Users, Wand2, Zap,
+  ArrowRight, BadgeCheck, Bus, Coins, Gift, Github, Layers, Mic, Play, RefreshCw, Search, ShieldCheck, Sparkles, Sticker, Store, Users, Wand2, X, Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMotion } from "./motion";
@@ -120,6 +120,9 @@ function Hero() {
             <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold">
               <Zap className="size-4" /> Try the live demo
             </a>
+            <button type="button" onClick={openPromo} className="btn-spark inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold">
+              <Play className="size-4 fill-current" /> Watch the promo
+            </button>
             <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-6 py-3.5 font-semibold hover:border-indigo">
               <Github className="size-4" /> Read the code
             </a>
@@ -558,6 +561,55 @@ function Footer() {
   );
 }
 
+/* ---------- promo video ---------- */
+
+const PROMO = `${import.meta.env.BASE_URL}video/mod-promo.mp4`;
+const POSTER = `${import.meta.env.BASE_URL}video/mod-promo-poster.jpg`;
+
+function openPromo() {
+  const dialog = document.getElementById("promo-dialog") as HTMLDialogElement | null;
+  if (!dialog) return;
+  dialog.showModal();
+  dialog.querySelector("video")?.play().catch(() => {});
+}
+
+function PromoDialog() {
+  const close = (d: HTMLDialogElement) => { d.querySelector("video")?.pause(); d.close(); };
+  return (
+    <dialog
+      id="promo-dialog"
+      aria-label="MOD promo video"
+      onClose={(e) => e.currentTarget.querySelector("video")?.pause()}
+      onClick={(e) => { if (e.target === e.currentTarget) close(e.currentTarget); }}
+      className="m-auto w-[min(1100px,94vw)] max-w-none overflow-visible bg-transparent p-0 text-ink backdrop:bg-bg/85 backdrop:backdrop-blur-md"
+    >
+      <div className="holo-border overflow-hidden rounded-[1.4rem] p-1.5">
+        <video src={PROMO} poster={POSTER} controls playsInline preload="none" className="block aspect-video w-full rounded-[1rem] bg-bg" />
+      </div>
+      <button type="button" onClick={(e) => close(e.currentTarget.closest("dialog")!)} className="absolute -top-12 right-0 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold hover:border-indigo">
+        <X className="size-4" /> Close
+      </button>
+    </dialog>
+  );
+}
+
+function Promo() {
+  return (
+    <section id="promo" className="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16">
+      <Eyebrow>The 2-minute promo</Eyebrow>
+      <button type="button" onClick={openPromo} data-reveal="zoom" aria-label="Play the 2-minute MOD promo video" className="group holo-border relative block w-full overflow-hidden rounded-[2rem] p-1.5 text-left">
+        <img src={POSTER} alt="" loading="lazy" decoding="async" width={1280} height={720} className="block aspect-video w-full rounded-[1.6rem] object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+        <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
+          <span className="btn-spark grid size-14 place-items-center rounded-full transition-transform duration-300 group-hover:scale-110 sm:size-24">
+            <Play className="ml-1 size-6 fill-current sm:size-10" />
+          </span>
+        </span>
+        <span className="absolute bottom-3 left-3 sm:bottom-6 sm:left-6"><Badge tone="lime" className="-rotate-2">▶ Watch · 2:00 · sound on</Badge></span>
+      </button>
+    </section>
+  );
+}
+
 export default function App() {
   useMotion();
   return (
@@ -567,6 +619,7 @@ export default function App() {
       <main id="main">
         <Hero />
         <Ticker />
+        <Promo />
         <Stats />
         <Stories />
         <Marketplace />
@@ -577,6 +630,7 @@ export default function App() {
         <Finale />
       </main>
       <Footer />
+      <PromoDialog />
     </>
   );
 }
