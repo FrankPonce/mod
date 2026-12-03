@@ -14,6 +14,10 @@ Everyone who asks after you **inherits** it: the creator earns 20% and the app d
 
 Built at the NS27 Arctic Express Ground Hack (Main track: Keenable × CREEM), 3 December 2026.
 
+[![MOD promo video (2:00), click to play](apps/site/public/video/mod-promo-poster.jpg)](https://modengine-production.up.railway.app/site/video/mod-promo.mp4)
+
+▶ **[Watch the 2-minute promo](https://modengine-production.up.railway.app/site/video/mod-promo.mp4)** ([file in the repo](apps/site/public/video/mod-promo.mp4) · [how it was made](video/README.md)) · **[Pitch deck](https://modengine-production.up.railway.app/deck/)** ([source](apps/deck)) · **[Landing site](https://modengine-production.up.railway.app/)** ([source](apps/site)) · **[Pitch script](docs/PITCH.md)**
+
 | | |
 |---|---|
 | **Demo console** (3 live phones) | https://modengine-production.up.railway.app/demo |
