@@ -86,7 +86,7 @@ function contributionsFor(d: IntentDecision, label: string, icon: string, key: s
   // First predicted slot the app actually offers; otherwise a screen behind a header button.
   const offered = card?.slots ?? [];
   // The planner's explicit slot wins (it reasoned about placement), then predicted contributions, then defaults.
-  const planned = d.knowns.find((k) => k.name === "slot")?.value;
+  const planned = d.knowns.find((k) => k.name === "slot")?.value; // from the interaction archetype
   const slot = (planned && offered.includes(planned as never) ? planned : null) ?? d.predictedContributions.map((c) => c.slot).find((s) => offered.includes(s)) ?? (d.kind === "section" && offered.includes("nav.tab") ? "nav.tab" : "screen");
   const height = d.predictedContributions[0]?.heightHint ?? 320;
   if (d.kind === "card" && offered.includes("inline.card") && slot !== "header.actions") return [{ template: "frame", slot: "inline.card", entry: "index", heightHint: Math.min(height, 400) }];

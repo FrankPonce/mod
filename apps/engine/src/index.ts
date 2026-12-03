@@ -13,6 +13,7 @@ import { netGet } from "./net.ts";
 import { createTopup, verifyTopup } from "./topup.ts";
 import { listMarket } from "./market.ts";
 import { take, rulesFor, clientIp } from "./ratelimit.ts";
+import { tts, stt, hasSpeech } from "./adapters/elevenlabs.ts";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -30,7 +31,7 @@ app.get("/api/health", (c) =>
     version: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? "local",
     ai: aiEnabled(),
     // Booleans only, never values. A key that failed authentication shows as false.
-    keys: { ...env.has, anthropic: env.has.anthropic && !authFailedProviders().includes("claude"), verda: env.has.verda && !authFailedProviders().includes("verda") },
+    keys: { ...env.has, elevenlabs: hasSpeech(), anthropic: env.has.anthropic && !authFailedProviders().includes("claude"), verda: env.has.verda && !authFailedProviders().includes("verda") },
     sseListeners: listenerCount(),
   }),
 );
@@ -83,6 +84,22 @@ app.post("/api/threads/:id/messages/:mid/react", async (c) => {
   catch (e) { return c.json({ error: (e as Error).message }, 400); }
 });
 app.get("/api/threads/:id/reactions", (c) => c.json(reactionsFor(c.req.param("id"))));
+// Speech (ElevenLabs, server-side key): natural voices and accurate recognition for any app's mods.
+app.post("/api/speech/tts", async (c) => {
+  const wait = adminDenied(c) ? take(rulesFor("message", clientIp(c.req.header.bind(c.req)))) : null;
+  if (wait) return c.json({ error: "slow down" }, 429);
+  const { text, lang } = (await c.req.json()) as { text: string; lang?: string };
+  try { return c.body(new Uint8Array(await tts(String(text ?? ""), lang ?? "en")), 200, { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=86400" }); }
+  catch (e) { return c.json({ error: (e as Error).message }, 503); }
+});
+app.post("/api/speech/stt", async (c) => {
+  const wait = adminDenied(c) ? take(rulesFor("message", clientIp(c.req.header.bind(c.req)))) : null;
+  if (wait) return c.json({ error: "slow down" }, 429);
+  const buf = Buffer.from(await c.req.arrayBuffer());
+  if (buf.length < 500 || buf.length > 3_000_000) return c.json({ error: "audio too short or too long" }, 400);
+  try { return c.json(await stt(buf, c.req.header("content-type") ?? "audio/webm", c.req.query("lang") ?? "en")); }
+  catch (e) { return c.json({ error: (e as Error).message }, 503); }
+});
 app.get("/api/threads/:id/messages", (c) => c.json(listMessages(c.req.param("id"))));
 app.post("/api/threads/:id/messages", async (c) => {
   const b = (await c.req.json()) as { from: string; text: string; type?: string; payload?: Record<string, unknown>; moduleDigest?: string };

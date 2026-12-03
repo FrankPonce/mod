@@ -1,19 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Layers, Settings, Volume2 } from "lucide-react";
 import { subscribeEvents } from "../events.ts";
+import { speak } from "../mod/speech.ts";
 import { HeaderActions, ModScreen, StageBar, useContent, useMod, useSlot } from "../mod/ModLayer.tsx";
 import { ModIcon } from "../mod/ModFrame.tsx";
 import { DECKS, type Deck } from "./decks.ts";
 
-function speak(text: string) {
-  // Called only from click handlers (user activation, §37 R6).
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "es-ES";
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith("es"));
-  if (voice) u.voice = voice;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-}
+// Listen button: natural Spanish voice via the engine (ElevenLabs), browser voice as fallback.
+const speakEs = (text: string) => void speak(text, "es-ES");
 
 function DeckView({ deck, onBack }: { deck: Deck; onBack: () => void }) {
   const [i, setI] = useState(0);
@@ -35,7 +29,7 @@ function DeckView({ deck, onBack }: { deck: Deck; onBack: () => void }) {
         <button onClick={() => { setI((n) => Math.max(0, n - 1)); setFlipped(false); }} className="rounded-full px-4 py-2 text-sm text-muted">Back</button>
         <button
           aria-label="Listen"
-          onClick={() => speak(card.front_es)}
+          onClick={() => speakEs(card.front_es)}
           className="grid h-12 w-12 place-items-center rounded-full bg-accent text-on-accent transition active:scale-95"
         >
           <Volume2 size={20} />

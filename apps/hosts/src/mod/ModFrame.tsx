@@ -5,6 +5,7 @@ import { icons, Sparkles, type LucideProps } from "lucide-react";
 import type { ModManifest } from "@mod/contract";
 import { moduleDocument, type BridgeMethod } from "@mod/kit/runtime";
 import { ROLE_VARS } from "@mod/sdk/theme";
+import { listen, speak as say } from "./speech.ts";
 
 /** Host data provider: answers mod.data.get for a contract, filtered by the install's collection scope. */
 export type DataProvider = (contract: string, scope: Record<string, string[]>) => unknown;
@@ -23,40 +24,6 @@ const readTokens = () => {
   const cs = getComputedStyle(document.documentElement);
   return Object.fromEntries((Object.values(ROLE_VARS) as string[]).map((v) => [v, cs.getPropertyValue(v).trim()]));
 };
-
-function listen(lang: string): Promise<{ transcript: string; confidence: number; alternatives: string[] }> {
-  type SR = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string; confidence: number }>> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
-  const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
-  const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-  if (!Ctor) return Promise.reject(new Error("Speech recognition isn't available in this browser"));
-  return new Promise((resolve, reject) => {
-    const r = new Ctor();
-    let done = false;
-    r.lang = lang; r.interimResults = false; r.maxAlternatives = 3;
-    r.onresult = (e) => {
-      done = true;
-      const alts = Array.from(e.results[0] ?? []);
-      resolve({ transcript: alts[0]?.transcript ?? "", confidence: alts[0]?.confidence ?? 0, alternatives: alts.map((a) => a.transcript) });
-    };
-    r.onerror = (e) => { if (!done) { done = true; reject(new Error(e.error)); } };
-    r.onend = () => { if (!done) { done = true; reject(new Error("no-speech")); } };
-    r.start();
-    setTimeout(() => { try { r.stop(); } catch { /* already stopped */ } }, 8000);
-  });
-}
-
-function say(text: string, lang: string) {
-  return new Promise<void>((resolve) => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang;
-    const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith(lang.slice(0, 2)));
-    if (v) u.voice = v;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-  });
-}
 
 export function ModFrame({ manifest, digest, actor, locale, data, act, theme, onToast, fill }: {
   manifest: ModManifest; digest: string; actor: string; locale: string; data: DataProvider; act?: ActionHandler; theme: string;
