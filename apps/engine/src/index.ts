@@ -179,7 +179,9 @@ app.post("/api/admin/retract", async (c) => {
 });
 app.get("/api/admin/builds", (c) => {
   if (adminDenied(c)) return c.json({ error: "forbidden" }, 403);
-  return c.json(db.prepare("select b.id, b.actor_id, b.state, b.digest, b.reversal, b.created_at, a.capability_key from builds b left join artifacts a on a.digest = b.digest order by b.created_at desc limit 20").all());
+  const rows = db.prepare("select b.id, b.actor_id, b.kind, b.state, b.digest, b.reversal, b.error, b.created_at, b.updated_at, a.capability_key from builds b left join artifacts a on a.digest = b.digest order by b.created_at desc limit 20").all() as { id: string }[];
+  const calls = db.prepare("select adapter, op, ms, tokens_out, ok from call_log where build_id = ? order by id");
+  return c.json(rows.map((r) => ({ ...r, calls: calls.all(r.id) })));
 });
 
 // Admin top-up for testing (CREEM test mode).
