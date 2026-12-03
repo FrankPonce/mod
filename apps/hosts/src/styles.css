@@ -124,3 +124,11 @@ html[data-host="pet"] {
 html[data-mod-bg] .pet-root {
   --pet-room: linear-gradient(180deg, transparent 0 66%, color-mix(in oklab, var(--mod-bg) 30%, transparent) 66%), var(--mod-bg-image) center / cover no-repeat;
 }
+
+/* Reference-look gradient (e.g. Instagram DMs): outgoing messages share one screen-fixed gradient, so each bubble's
+   colour depends on where it sits, exactly like the reference. */
+html[data-mod-grad] .bg-out {
+  background-image: var(--mod-bubble-out-image);
+  background-attachment: fixed;
+  background-size: 100vw 100vh;
+}

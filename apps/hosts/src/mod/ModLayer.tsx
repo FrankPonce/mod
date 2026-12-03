@@ -195,6 +195,19 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
       if (hue != null) for (const [role, val] of Object.entries(lightAccent(hue, chroma)) as [TokenRole, string][]) root.style.setProperty(ROLE_VARS[role], val);
       root.style.colorScheme = "light";
     }
+    // Reference look ("make it look like Instagram DMs"): exact researched tokens for its own mode, plus an optional
+    // gradient on outgoing/primary surfaces. Only hex values reach CSS.
+    const ref = (themeMod?.manifest.config as { look?: { mode: "light" | "dark"; tokens: Partial<Record<TokenRole, string>>; bubbleOutGradient: string[] | null; gradientAngle: number | null } } | undefined)?.look;
+    delete root.dataset.modGrad; root.style.removeProperty("--mod-bubble-out-image");
+    const hexOk = (x: unknown): x is string => typeof x === "string" && /^#[0-9a-fA-F]{6}$/.test(x);
+    if (ref && ref.mode === theme) {
+      for (const [role, val] of Object.entries(ref.tokens ?? {}) as [TokenRole, string][]) if (hexOk(val) && ROLE_VARS[role]) root.style.setProperty(ROLE_VARS[role], val);
+      const stops = (ref.bubbleOutGradient ?? []).filter(hexOk);
+      if (stops.length >= 2) {
+        root.style.setProperty("--mod-bubble-out-image", `linear-gradient(${Math.round(ref.gradientAngle ?? 180)}deg, ${stops.join(", ")})`);
+        root.dataset.modGrad = "1";
+      }
+    }
   }, [theme, themeMod, look.accentHex]);
 
   // Design tokens from the active theme (any app): type scale, font family, corner radius, hidden regions.

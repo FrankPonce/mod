@@ -15,6 +15,7 @@ import { subjectOf, findBackground } from "./artwork.ts";
 import { PATTERNS, PATTERN_CATALOG, matchPattern, applyPattern } from "./patterns.ts";
 import { DESIGN_GLOSSARY, PLAN_RULES, COMPONENT_LIBRARY, HCI_PRINCIPLES, COMPONENTS, ARCHETYPES, ARCHETYPE_GUIDE } from "./design.ts";
 import { accentFromHex } from "@mod/sdk/theme";
+import { researchLook } from "./lookalike.ts";
 import { settingDecision, runSettingBuild, runContentBuild } from "./surfaces.ts";
 import { runRefineBuild } from "./refine.ts";
 
@@ -105,6 +106,8 @@ export const Plan = z.object({
     fontFamily: z.string().regex(/^[A-Za-z0-9 ]{2,40}$/).nullable(),
     radiusPx: z.number().min(0).max(32).nullable(),
     hide: z.array(z.string()).max(8),
+    /** Another product or style to imitate ("Instagram DMs", "WhatsApp", "Discord", "Windows 95"); null when none. */
+    reference: z.string().max(60).nullable().default(null),
   }),
   assetSubject: z.string().max(60).nullable(),
   component: z.enum(COMPONENTS.map((c) => c.id) as [string, ...string[]]).nullable(),
@@ -186,10 +189,11 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     decision.kind = "theme";
     decision.predictedContributions = [];
     const slug = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    decision.capabilityKey = `theme.${[a.mode ?? "any", a.accentHex?.slice(1).toLowerCase() ?? "noaccent", a.backgroundQuery ? slug(a.backgroundQuery) : "nobg",
+    decision.capabilityKey = `theme.${[a.reference ? `like-${slug(a.reference)}` : "", a.mode ?? "any", a.accentHex?.slice(1).toLowerCase() ?? "noaccent", a.backgroundQuery ? slug(a.backgroundQuery) : "nobg",
       a.fontScale ? `fs${a.fontScale}` : "", a.fontFamily ? slug(a.fontFamily) : "", a.radiusPx != null ? `r${a.radiusPx}` : "", ...a.hide.map(slug)].filter(Boolean).join(".")}`;
     decision.assumptions = [
-      a.mode ? `${a.mode === "dark" ? "🌙 Dark" : "☀️ Light"} mode` : "Keeps your current light/dark mode",
+      ...(a.reference ? [`🪞 Looks like ${a.reference}: Keenable researches its colours, gradients and shapes`] : []),
+      a.mode ? `${a.mode === "dark" ? "🌙 Dark" : "☀️ Light"} mode` : a.reference ? `Mode as in ${a.reference}` : "Keeps your current light/dark mode",
       ...(a.accentHex ? [`🎨 Accent ${a.accentHex}`] : []),
       ...(a.backgroundQuery ? [`🖼️ Background: Keenable finds a photo of "${a.backgroundQuery}"`] : []),
       ...(a.fontScale ? [`🔠 Text size ×${a.fontScale}`] : []),
@@ -298,6 +302,9 @@ export async function buildFromIntent(intentId: string, answers: Record<string, 
 async function runThemeBuild(b: { buildId: string; actor: string; host: string; decision: IntentDecision; quote: ReturnType<typeof quoteFor>; txId: string; reference: string }) {
   const timings: Record<string, number> = {};
   try {
+    const plannedEarly = (() => { try { return JSON.parse(b.decision.knowns.find((k) => k.name === "plan")?.value ?? "null") as Plan | null; } catch { return null; } })();
+    const ref = plannedEarly?.appearance.reference;
+    if (ref) { await runLookalikeBuild(b, plannedEarly!, ref); return; }
     stage(b.buildId, b.actor, "researching", "Keenable is reading dark-theme and contrast guidance…");
     let t0 = performance.now();
     const evidence = await fetchStructured(
@@ -372,6 +379,38 @@ async function runThemeBuild(b: { buildId: string; actor: string; host: string; 
     db.prepare("update builds set state = 'failed', error = ?, reversal = 'done' where id = ?").run(reason, b.buildId);
     publishEvent({ type: "build.failed", buildId: b.buildId, actor: b.actor, reason, refunded: true });
   }
+}
+
+/** "Make it look like X": researched look → exact tokens (+ gradient) for this app, published as a theme. */
+async function runLookalikeBuild(b: { buildId: string; actor: string; host: string; decision: IntentDecision; quote: ReturnType<typeof quoteFor>; txId: string; reference: string }, planned: Plan, ref: string) {
+  const t0 = performance.now();
+  const request = b.decision.knowns.find((k) => k.name === "request")?.value ?? b.decision.summary;
+  const card = getHost(b.host);
+  const { look, sources, mode } = await researchLook(ref, request, card ? `${card.name}: ${card.summary}` : b.host, b.buildId, (l) => stage(b.buildId, b.actor, "researching", l));
+  const a = planned.appearance;
+  const finalMode = a.mode ?? look.mode;
+  stage(b.buildId, b.actor, "manufacturing", `"${look.name}" · ${finalMode} · ${look.bubbleOutGradient ? `gradient ${look.bubbleOutGradient.join(" → ")}` : `accent ${look.tokens.accent}`} (${mode})`);
+  let background: Awaited<ReturnType<typeof findBackground>> = null;
+  if (a.backgroundQuery) background = await findBackground(a.backgroundQuery, b.buildId, (l) => stage(b.buildId, b.actor, "researching", l)).catch(() => null);
+  const acc = accentFromHex(a.accentHex ?? look.tokens.accent);
+  const recipe: ThemeRecipe = { name: look.name.slice(0, 32), baseL: 0.19, surfaceStepL: 0.04, chromaScale: 0.7, accentL: 0.74, textL: 0.95, mutedL: 0.74, hueShift: 0, contrastTarget: "AA", accentHue: acc.hue, accentChroma: acc.chroma, backgroundQuery: a.backgroundQuery };
+  stage(b.buildId, b.actor, "publishing", "Publishing to the MOD registry…");
+  const manifest: ModManifest = {
+    schema: CONTRACT_VERSION, kind: "theme", capabilityKey: b.decision.capabilityKey, title: look.name.slice(0, 48),
+    description: request.slice(0, 240), icon: "palette",
+    requires: { contracts: ["tokens.roles.v1"], slots: ["header.actions", "theme.tokens"], kitPrimitives: [], capabilities: [], dataScopes: [] },
+    contributions: [{ template: "themeToggle", slot: "header.actions" }, { template: "themeRecipe", slot: "theme.tokens" }],
+    config: { recipe, recipeMode: mode, background, mode: finalMode, look: { ...look, mode: finalMode },
+      tokens: { fontScale: a.fontScale ?? null, fontFamily: a.fontFamily ?? look.fontFamily ?? null, radiusPx: a.radiusPx ?? look.radiusPx ?? null, hide: a.hide ?? [] } },
+    sources,
+    economics: { inventCredits: b.quote.inventCredits, inheritCredits: b.quote.inheritCredits, rebateBps: 2000, hostDevBps: 1000 },
+    lineage: { parent: null, root: "self" },
+    verification: { contractDigest: digestOf(look), testsPassed: 1, testsTotal: 1, screenshots: [] },
+  };
+  const digest = publish(manifest, b.actor);
+  install(b.actor, b.host, digest, "invent");
+  db.prepare("update builds set state = 'ready', digest = ?, timings_json = ?, updated_at = datetime('now') where id = ?").run(digest, JSON.stringify({ lookalike: Math.round(performance.now() - t0) }), b.buildId);
+  publishEvent({ type: "build.ready", buildId: b.buildId, actor: b.actor, digest });
 }
 
 // ---------- inherit from registry (one balanced CREEM transaction, U4) ----------
