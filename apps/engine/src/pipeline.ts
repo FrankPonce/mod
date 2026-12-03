@@ -10,6 +10,7 @@ import { generate, availableProviders } from "./adapters/llm.ts";
 import { getHost, describeHost } from "./hosts.ts";
 import { runModuleBuild } from "./manufacture.ts";
 import { matchPack } from "./assets.ts";
+import { subjectOf } from "./artwork.ts";
 import { PATTERN_GUIDE, matchPattern, applyPattern } from "./patterns.ts";
 
 // ---------- resolver (local rules; Claude resolver replaces this when ANTHROPIC_API_KEY is set) ----------
@@ -96,13 +97,26 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     decision.knowns = [...decision.knowns.filter((k) => k.name !== "uiPattern"), { name: "uiPattern", value: pattern.id, source: "inferred" }];
   }
   decision = ensureCollectionQuestion(decision, getHost(host));
-  // Asset packs are matched deterministically (tags), so the quote and the pack never depend on the model.
-  if (decision.decision !== "unsupported" && decision.kind !== "theme") {
-    const pack = matchPack(`${text} ${decision.capabilityKey} ${decision.summary}`);
+  // Artwork features (stickers, emoji…) always ship with a pack: an existing one from the library (matched by tags),
+  // or one MOD finds with Keenable / draws for the subject. No subject → ask. Never an empty tray.
+  if (decision.decision !== "unsupported" && pattern?.needsAssets) {
+    decision.scope.assets = true;
+    decision.knowns = decision.knowns.filter((k) => k.name !== "assetPack" && k.name !== "assetSubject");
+    const pack = matchPack(`${text} ${decision.summary}`);
     if (pack) {
-      decision.scope.assets = true;
-      decision.knowns = [...decision.knowns.filter((k) => k.name !== "assetPack"), { name: "assetPack", value: pack.id, source: "inferred" }];
-      decision.assumptions = [`🐱 Uses the ${pack.title} pack: ${pack.stickers.length} original stickers (${pack.license.id})`, ...decision.assumptions.slice(0, 3)];
+      decision.knowns.push({ name: "assetPack", value: pack.id, source: "inferred" });
+      decision.capabilityKey = `${pattern.id}.${pack.id}`; // same pack → same mod → inherit
+      decision.assumptions = [`🖼️ Uses the ${pack.title} pack: ${pack.stickers.length} images (${pack.license.id})`, ...decision.assumptions.slice(0, 3)];
+    } else {
+      const subject = availableProviders().length ? await subjectOf(text).catch(() => null) : null;
+      if (subject) {
+        decision.knowns.push({ name: "assetSubject", value: subject, source: "inferred" });
+        decision.capabilityKey = `${pattern.id}.new-${subject.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+        decision.assumptions = [`🔎 Keenable looks for openly licensed ${subject} art; if there isn't enough, MOD draws an original pack`, ...decision.assumptions.slice(0, 3)];
+      } else {
+        decision.decision = "clarify";
+        decision.questions = [{ id: "assetSubject", text: "Stickers of what?", kind: "text" as const, options: [], allowOther: true, defaultValue: null }, ...decision.questions].slice(0, 3);
+      }
     }
   }
   // Features that live in a conversation (composer / message slots) act on the app's data: priced as such, by rule.
@@ -136,7 +150,7 @@ export async function buildFromIntent(intentId: string, answers: Record<string, 
   // Clarify answers become knowns; unanswered questions take their defaults (never block the build).
   for (const q of decision.questions) {
     const given = answers[q.id] ?? [];
-    const picked = (given.length ? given : q.defaultValue ? [q.defaultValue] : []).filter((v) => q.options.length === 0 || q.options.some((o) => o.value === v));
+    const picked = (given.length ? given : q.defaultValue ? [q.defaultValue] : []).map((v) => v.slice(0, 60)).filter((v) => v.trim() && (q.options.length === 0 || q.options.some((o) => o.value === v)));
     if (picked.length) decision.knowns.push({ name: q.id, value: picked.join(","), source: given.length ? "user" : "default" });
   }
   if (decision.decision === "clarify") decision.decision = "build";

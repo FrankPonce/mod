@@ -7,8 +7,8 @@ import { publish, subscribe, listenerCount } from "./events.ts";
 import { ask, buildFromIntent, inherit } from "./pipeline.ts";
 import { registerHost } from "./hosts.ts";
 import { listMessages, sendMessage } from "./messages.ts";
-import { assetPath } from "./assets.ts";
-import { resetDemo, ensureActors } from "./demo.ts";
+import { assetPath, mimeOf } from "./assets.ts";
+import { resetDemo, ensureActors, retractBuild } from "./demo.ts";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -65,7 +65,7 @@ app.get("/api/metrics", (c) => {
 app.get("/api/packs/:pack/:file", (c) => {
   const f = assetPath(c.req.param("pack"), c.req.param("file"));
   if (!f) return c.json({ error: "not found" }, 404);
-  return c.body(readFileSync(f), 200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
+  return c.body(readFileSync(f), 200, { "Content-Type": mimeOf(f), "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
 });
 app.get("/api/threads/:id/messages", (c) => c.json(listMessages(c.req.param("id"))));
 app.post("/api/threads/:id/messages", async (c) => {
@@ -113,6 +113,17 @@ app.post("/api/admin/ai", async (c) => {
   setAiEnabled(enabled);
   publish({ type: "ai.toggle", enabled });
   return c.json({ ok: true, ai: aiEnabled() });
+});
+
+// Retract a build: refund its debit, archive its module and uninstall it everywhere (e.g. a bad result slipped through).
+app.post("/api/admin/retract", async (c) => {
+  if (adminDenied(c)) return c.json({ error: "forbidden" }, 403);
+  const { buildId } = (await c.req.json()) as { buildId: string };
+  try { return c.json(await retractBuild(buildId)); } catch (e) { return c.json({ error: (e as Error).message }, 400); }
+});
+app.get("/api/admin/builds", (c) => {
+  if (adminDenied(c)) return c.json({ error: "forbidden" }, 403);
+  return c.json(db.prepare("select b.id, b.actor_id, b.state, b.digest, b.reversal, b.created_at, a.capability_key from builds b left join artifacts a on a.digest = b.digest order by b.created_at desc limit 20").all());
 });
 
 app.post("/api/admin/reset", async (c) => {

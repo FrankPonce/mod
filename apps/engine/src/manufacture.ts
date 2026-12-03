@@ -12,6 +12,7 @@ import { generateText } from "./adapters/llm.ts";
 import { publish, install, digestOf } from "./registry.ts";
 import { getPack, embedPack, LICENSE_PAGES } from "./assets.ts";
 import { PATTERNS } from "./patterns.ts";
+import { makePack } from "./artwork.ts";
 
 // Research sources per device capability (generic: keyed by capability, never by app).
 const CAPABILITY_DOCS: Record<string, string> = {
@@ -157,11 +158,27 @@ export async function runModuleBuild(b: Build, card: HostCard | null) {
         guidance = JSON.stringify(ev.map((e) => e.structured)).slice(0, 2500);
       } catch (e) { stage(b, "researching", `Research skipped (${(e as Error).message}); building from the runtime contract`); }
     }
-    // Licensed assets: Keenable reads the licence deed and we record what it says (SPEC §16).
-    const packId = d.knowns.find((k) => k.name === "assetPack")?.value;
+    // Artwork: an existing pack, or one found with Keenable / drawn for the subject right now (then saved for everyone).
+    const patternId = d.knowns.find((k) => k.name === "uiPattern")?.value;
+    const needsAssets = PATTERNS.find((p) => p.id === patternId)?.needsAssets ?? false;
+    let packId = d.knowns.find((k) => k.name === "assetPack")?.value;
+    const subject = d.knowns.find((k) => k.name === "assetSubject")?.value;
+    let freshPack = false;
+    if (!packId && subject) {
+      const made = await makePack(subject, card?.locale ?? "en", d.summary, b.buildId, (l) => stage(b, "researching", l));
+      packId = made.pack.id;
+      sources.push(...made.sources.map((x) => ({ ...x, fetchedAt: new Date().toISOString() })));
+      freshPack = true;
+      d.knowns.push({ name: "assetPack", value: packId, source: "inferred" });
+      stage(b, "researching", made.source === "licensed"
+        ? `Pack ready: ${made.pack.stickers.length} ${subject} images (${made.pack.license.id}), saved to the library`
+        : `Pack ready: ${made.pack.stickers.length} original ${subject} stickers (CC0), saved to the library`);
+    }
+    if (packId && patternId) d.capabilityKey = `${patternId}.${packId}`;
     const pack = packId ? getPack(packId) : null;
+    if (needsAssets && !pack) throw new Error("no artwork available for this feature (nothing was installed)");
     const embedded = pack ? embedPack(pack) : null;
-    if (pack) {
+    if (pack && !freshPack) {
       stage(b, "researching", `Keenable is checking the ${pack.license.id} licence for the ${pack.title} pack…`);
       const page = LICENSE_PAGES[pack.license.id];
       if (page) {

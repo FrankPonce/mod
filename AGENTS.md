@@ -119,7 +119,16 @@ No engine change is needed. A made-up "Tunes" app was resolved correctly from it
 ### Other extension points
 
 - **UI conventions:** add a `UiPattern` in `apps/engine/src/patterns.ts` (signals, kind, slots, do/don't, refs) and add a test in `patterns.test.ts`.
-- **Asset packs:** a folder in `apps/engine/assets/packs/<id>/` with `pack.json` (tags, licence) + files. `scripts/make-cat-pack.mjs` generates `gatos-v1`.
+- **Asset packs** are data, never code. Seed packs live in `apps/engine/assets/packs/<id>/`; generated ones in `data/packs/<id>/` (on the Railway volume). A pattern with `needsAssets` (stickers, emoji…) always ships with a pack:
+  1. **Tag match:** `matchPack` (singular/plural tolerant) → reuse. The capability key becomes `media-picker.<packId>`, so the same pack means the same mod and the user inherits it.
+  2. **Subject known:** `artwork.makePack(subject)` runs:
+     - plan: the LLM produces title, tags in English and the app's language, and 8 poses with captions
+     - **Keenable lookup:** search → page images → keep only allowlisted open licences (Noto, Twemoji, OpenMoji, Fluent) → verify each licence page → need ≥ 4
+     - else **draw:** the LLM draws SVGs that are sanitised (allowlisted elements, no text/links/scripts) and composed into a sticker frame + caption, CC0
+     - the pack is saved and is matchable immediately
+  3. **No subject in the request:** clarify with a text question, "Stickers of what?".
+
+  The build fails and refunds if no artwork exists. Never ship an empty picker. Dry run: `npx tsx scripts/try-pack.ts "<subject>" [locale]`.
 - **Events:** add to `ModEvent` in the contract. The client listens to every contract event automatically. Route it in `apps/engine/src/events.ts` (`actorsOf`).
 
 ## API (engine)
@@ -133,7 +142,7 @@ No engine change is needed. A made-up "Tunes" app was resolved correctly from it
 | `GET /api/installs?actor&host` · `GET /api/credits/:actor` · `GET /api/ledger` · `GET /api/metrics` | state |
 | `GET/POST /api/threads/:id/messages` | chat (thread ids `dm:<a>:<b>`, sorted) |
 | `GET /api/packs/:pack/:file` | asset files |
-| `POST /api/admin/reset` · `POST /api/admin/ai` | need header `x-admin-token: $ADMIN_TOKEN`; refused in production without a token |
+| `POST /api/admin/reset` · `POST /api/admin/ai` · `POST /api/admin/retract {buildId}` · `GET /api/admin/builds` | need header `x-admin-token: $ADMIN_TOKEN`; refused in production without a token. Retract = refund the build + archive its mod + uninstall everywhere |
 
 ## Data
 
@@ -183,6 +192,8 @@ No engine change is needed. A made-up "Tunes" app was resolved correctly from it
 - **Claude provider:** unusable until a real `sk-ant-api…` key is set.
 - **Agent browser clicks:** the Claude desktop in-app browser misplaces clicks inside nested/zoomed iframes (DemoShell phones). Use headless Playwright to drive module UIs (selectors + `frameLocator`) instead of coordinates.
 - **Quotes:** the resolver occasionally varies scope flags. Anything that affects price should be set by rule in `pipeline.ask`, not left to the model.
+- **Testing several phones in one Playwright context:** they share Chrome's 6-connections-per-host pool (each page has a live stream, plus Vite's hot-reload socket in dev), so requests can stall. Use one browser context per phone.
+- **Gift banner:** in one e2e run Mia didn't show the gift banner although the server sent `mod.gifted` (her install and tray were fine). It didn't reproduce. Watch for it.
 - **Content-addressed artifacts:** republishing identical content re-activates the same digest (`on conflict … visibility='registry'`).
 
 ## Commands

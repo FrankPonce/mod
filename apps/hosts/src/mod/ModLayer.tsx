@@ -75,6 +75,7 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
     if (ev.type === "build.ready") { setStage(null); setPending(null); setJustInstalled(ev.digest); void refresh(); }
     if (ev.type === "build.failed") { setStage(`Failed: ${ev.reason}${ev.refunded ? " · credits refunded" : ""}`); setPending(null); setTimeout(() => setStage(null), 6000); }
     if (ev.type === "credits.changed") setBalance(ev.balance);
+    if (ev.type === "mod.revoked") void refresh();
     if (ev.type === "demo.reset") {
       for (const k of Object.keys(localStorage)) if (k.startsWith("mod.")) localStorage.removeItem(k);
       location.reload();
@@ -244,6 +245,11 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
             {res.decision.questions.map((q) => (
               <fieldset key={q.id} className="mt-3">
                 <legend className="mb-1.5 text-sm font-medium">{q.text}</legend>
+                {q.kind === "text" && (
+                  <input autoFocus value={picks[q.id]?.[0] ?? ""} onChange={(e) => setPicks((p) => ({ ...p, [q.id]: [e.target.value] }))}
+                    placeholder="e.g. dogs, dinosaurs, tacos" maxLength={60}
+                    className="h-10 w-full rounded-full border border-line bg-bg px-4 text-sm outline-none focus:border-accent" />
+                )}
                 <div className="flex flex-wrap gap-1.5">
                   {q.options.map((o) => {
                     const on = (picks[q.id] ?? []).includes(o.value);
@@ -261,7 +267,7 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
             <div className="mt-3 space-y-1 text-xs text-muted">
               {res.quote.lines.map((l) => <div key={l.label} className="flex justify-between"><span>{l.label}</span><span>{l.credits}</span></div>)}
             </div>
-            <button onClick={build} disabled={busy} className="mt-3 h-11 w-full rounded-full bg-accent text-sm font-semibold text-on-accent disabled:opacity-60">
+            <button onClick={build} disabled={busy || res.decision.questions.some((q) => q.kind === "text" && !(picks[q.id]?.[0] ?? "").trim())} className="mt-3 h-11 w-full rounded-full bg-accent text-sm font-semibold text-on-accent disabled:opacity-60">
               {busy ? "Starting…" : `Build · ${res.quote.inventCredits} credits`}
             </button>
             <p className="mt-2 text-center text-[11px] text-muted">Charged only now; refunded automatically if the build fails.</p>

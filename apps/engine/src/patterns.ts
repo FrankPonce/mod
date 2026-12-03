@@ -13,6 +13,8 @@ export type UiPattern = {
   slots: SlotId[];
   do: string[];
   dont: string[];
+  /** The feature is a vehicle for artwork (stickers, emoji…): it must ship with a pack, found or drawn. */
+  needsAssets?: boolean;
   /** Curated references for the convention (shown as sources, mode "curated"). */
   refs: { title: string; url: string }[];
 };
@@ -21,7 +23,7 @@ export const PATTERNS: UiPattern[] = [
   {
     id: "media-picker", name: "Media picker (stickers, emoji, GIFs)",
     signals: ["sticker", "stickers", "emoji", "gif", "gifs", "meme", "memes", "reaction pack", "kaomoji"],
-    kind: "feature", slots: ["composer.tray", "composer.actions"],
+    kind: "feature", slots: ["composer.tray", "composer.actions"], needsAssets: true,
     do: ["Button beside the message box opens a tray above it", "Grid of 4 per row, tap once to send, no confirmation", "Recently used first if there are many", "Tray closes or stays open like a keyboard; never navigates away"],
     dont: ["A separate tab or screen", "A send button per item", "Headers, fake chat bubbles or a preview of the conversation"],
     refs: [{ title: "Material 3: Bottom sheets", url: "https://m3.material.io/components/bottom-sheets/overview" }],
