@@ -65,7 +65,7 @@ export function Palabra({ actor }: { actor: string }) {
     <div className="flex h-full flex-col bg-bg text-ink">
       <header className="flex items-center justify-between border-b border-line bg-surface px-5 pb-3 pt-[max(14px,env(safe-area-inset-top))]">
         <div>
-          <div className="text-lg font-semibold tracking-tight">Palabra</div>
+          <div className="text-lg font-semibold tracking-tight">Flashcards</div>
           <div className="text-xs text-muted">{total} words · Spanish</div>
         </div>
         <div data-slot="header.actions"><HeaderActions /></div>

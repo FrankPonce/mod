@@ -91,6 +91,10 @@ export const Plan = z.object({
     mode: z.enum(["light", "dark"]).nullable(),
     accentHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable(),
     backgroundQuery: z.string().max(60).nullable(),
+    fontScale: z.number().min(0.8).max(1.6).nullable(),
+    fontFamily: z.string().regex(/^[A-Za-z0-9 ]{2,40}$/).nullable(),
+    radiusPx: z.number().min(0).max(32).nullable(),
+    hide: z.array(z.string()).max(8),
   }),
   assetSubject: z.string().max(60).nullable(),
   component: z.enum(COMPONENTS.map((c) => c.id) as [string, ...string[]]).nullable(),
@@ -108,6 +112,7 @@ async function resolveWithModel(text: string, host: string, actor: string): Prom
       `<host_profile>${describeHost(card, host)}</host_profile>`,
       `<anatomy>${card?.anatomy ?? "not described"}</anatomy>`,
       `<settings>${JSON.stringify(card?.settings ?? [])}</settings>`,
+      `<regions>${JSON.stringify(card?.regions ?? [])}</regions>`,
       `<registry>${JSON.stringify(registry)}</registry>`,
       `<actor>${actor}</actor>`,
       `<request>${text}</request>`,
@@ -141,11 +146,17 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     const a = plan.appearance;
     decision.kind = "theme";
     decision.predictedContributions = [];
-    decision.capabilityKey = `theme.${[a.mode ?? "any", a.accentHex?.slice(1).toLowerCase() ?? "noaccent", a.backgroundQuery ? a.backgroundQuery.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "nobg"].join(".")}`;
+    const slug = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    decision.capabilityKey = `theme.${[a.mode ?? "any", a.accentHex?.slice(1).toLowerCase() ?? "noaccent", a.backgroundQuery ? slug(a.backgroundQuery) : "nobg",
+      a.fontScale ? `fs${a.fontScale}` : "", a.fontFamily ? slug(a.fontFamily) : "", a.radiusPx != null ? `r${a.radiusPx}` : "", ...a.hide.map(slug)].filter(Boolean).join(".")}`;
     decision.assumptions = [
       a.mode ? `${a.mode === "dark" ? "🌙 Dark" : "☀️ Light"} mode` : "Keeps your current light/dark mode",
       ...(a.accentHex ? [`🎨 Accent ${a.accentHex}`] : []),
       ...(a.backgroundQuery ? [`🖼️ Background: Keenable finds a photo of "${a.backgroundQuery}"`] : []),
+      ...(a.fontScale ? [`🔠 Text size ×${a.fontScale}`] : []),
+      ...(a.fontFamily ? [`✍️ Font: ${a.fontFamily}`] : []),
+      ...(a.radiusPx != null ? [`◻️ Corner radius ${a.radiusPx}px`] : []),
+      ...(a.hide.length ? [`🙈 Hides: ${a.hide.join(", ")}`] : []),
     ];
   }
   // Route: module. Pattern from the planner (fallback: catalogue match), placement limited to the app's slots.
@@ -296,7 +307,8 @@ async function runThemeBuild(b: { buildId: string; actor: string; host: string; 
       description: "Deterministic dark palette for any app with token roles; WCAG contrast auto-fixed.", icon: "moon",
       requires: { contracts: ["tokens.roles.v1"], slots: ["header.actions", "theme.tokens"], kitPrimitives: [], capabilities: [], dataScopes: [] },
       contributions: [{ template: "themeToggle", slot: "header.actions" }, { template: "themeRecipe", slot: "theme.tokens" }],
-      config: { recipe, recipeMode, background, mode: planned?.appearance.mode ?? null },
+      config: { recipe, recipeMode, background, mode: planned?.appearance.mode ?? null,
+        tokens: { fontScale: planned?.appearance.fontScale ?? null, fontFamily: planned?.appearance.fontFamily ?? null, radiusPx: planned?.appearance.radiusPx ?? null, hide: planned?.appearance.hide ?? [] } },
       sources,
       economics: { inventCredits: b.quote.inventCredits, inheritCredits: b.quote.inheritCredits, rebateBps: 2000, hostDevBps: 1000 },
       lineage: { parent: null, root: "self" },

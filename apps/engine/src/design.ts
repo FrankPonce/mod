@@ -31,6 +31,11 @@ Appearance layer (route "appearance", no code; per user; works in light AND dark
 - background / bg / wallpaper / backdrop / "behind the chat" = the picture behind the app's content → appearance.backgroundQuery (MOD finds a photo).
 - accent / highlight / primary / brand colour / tint / "make the buttons X" / "X bubbles" = accent colour of primary buttons, my bubbles, selected tabs, links → appearance.accentHex (a real hex colour).
 - dark mode / night mode / light mode = colour scheme → appearance.mode, only if the user mentions it. A background or accent change alone must NOT switch the mode.
+- text size / bigger or smaller text / readability / zoom = type scale → appearance.fontScale (1.15 = a bit bigger, 1.3 = much bigger, 0.9 = smaller).
+- font / typeface / handwritten / serif / monospace / "like Comic Sans" = font family → appearance.fontFamily: a real Google Fonts family that fits (handwritten → "Caveat", rounded → "Nunito", serif → "Lora", mono → "JetBrains Mono", playful → "Baloo 2").
+- rounded / round corners / pill / square / sharp corners = shape → appearance.radiusPx (0 sharp … 28 very round; default ~18).
+- hide / remove / declutter / "I don't want to see X" = visibility → appearance.hide with region ids from <regions> (only hideable ones; if the part isn't listed, say it's unsupported).
+- A colour for a specific element ("make the send button green", "my bubbles purple") = the accent, which colours primary buttons and my bubbles.
 - theme / skin / look = a combination of the above.
 App settings (route "setting"): native behaviours the app declares in <settings> (e.g. rich-text formatting). Pick by meaning.
 Generated modules (route "module"): pick the right COMPONENT for the job, then the slot. Examples:

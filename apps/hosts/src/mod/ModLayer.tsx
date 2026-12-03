@@ -147,6 +147,26 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
     }
   }, [theme, themeMod, look.accentHex]);
 
+  // Design tokens from the active theme (any app): type scale, font family, corner radius, hidden regions.
+  useEffect(() => {
+    const root = document.documentElement;
+    const t = (themeMod?.manifest.config as { tokens?: { fontScale?: number | null; fontFamily?: string | null; radiusPx?: number | null; hide?: string[] } } | undefined)?.tokens ?? {};
+    if (t.radiusPx != null) root.style.setProperty("--mod-radius", `${Math.max(0, Math.min(32, t.radiusPx))}px`); else root.style.removeProperty("--mod-radius");
+    if (t.fontScale) { root.style.setProperty("--mod-font-scale", String(Math.max(0.8, Math.min(1.6, t.fontScale)))); root.dataset.modScale = "1"; }
+    else { root.style.removeProperty("--mod-font-scale"); delete root.dataset.modScale; }
+    let link = document.getElementById("mod-font") as HTMLLinkElement | null;
+    if (t.fontFamily && /^[A-Za-z0-9 ]{2,40}$/.test(t.fontFamily)) {
+      if (!link) { link = document.createElement("link"); link.id = "mod-font"; link.rel = "stylesheet"; document.head.appendChild(link); }
+      link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(t.fontFamily).replace(/%20/g, "+")}:wght@400;600;700&display=swap`;
+      root.style.setProperty("--mod-font", `"${t.fontFamily}", system-ui, sans-serif`);
+    } else { link?.remove(); root.style.removeProperty("--mod-font"); }
+    const allowed = new Set((card.regions ?? []).filter((r) => r.hideable).map((r) => r.id));
+    let style = document.getElementById("mod-hide") as HTMLStyleElement | null;
+    const rules = (t.hide ?? []).filter((id) => allowed.has(id)).map((id) => `[data-region=${JSON.stringify(id)}]{display:none!important}`).join("");
+    if (rules) { if (!style) { style = document.createElement("style"); style.id = "mod-hide"; document.head.appendChild(style); } style.textContent = rules; }
+    else style?.remove();
+  }, [themeMod, card.regions]);
+
   // Background picture: the user's choice, else the theme's; shown in light AND dark mode.
   useEffect(() => {
     const root = document.documentElement;
@@ -353,6 +373,17 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
           </div>
         )}
         {note && <p className="mt-2 text-xs text-danger">{note}</p>}
+        {!res && (
+          <button type="button" className="mt-3 w-full text-center text-[11px] text-muted underline-offset-2 hover:underline"
+            onClick={async () => {
+              if (!confirm("Remove all your mods from this app and reset its look? (Credits aren't refunded.)")) return;
+              await json("/api/installs/reset", { actor, host });
+              for (const k of Object.keys(localStorage)) if (k.startsWith(`mod.`) && k.includes(`.${actor}.${host}`)) localStorage.removeItem(k);
+              location.reload();
+            }}>
+            Reset my mods in this app
+          </button>
+        )}
       </div>
     </div>
   );

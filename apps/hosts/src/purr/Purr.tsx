@@ -88,10 +88,10 @@ export function Purr({ actor }: { actor: string }) {
   return (
     <div className="flex h-full flex-col bg-bg text-ink">
       <header className="flex items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
-        <div className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent">{NAME[peer]?.[0]}</div>
+        <div data-region="header.avatar" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent">{NAME[peer]?.[0]}</div>
         <div className="flex-1">
           <div className="text-[15px] font-semibold leading-tight">{NAME[peer]}</div>
-          <div className="text-xs text-muted">Purr</div>
+          <div data-region="header.subtitle" className="text-xs text-muted">Messages</div>
         </div>
         <div data-slot="header.actions"><HeaderActions /></div>
       </header>
@@ -117,6 +117,7 @@ export function Purr({ actor }: { actor: string }) {
               ) : (
                 <div className={`max-w-[78%] rounded-mod px-3.5 py-2 text-[15px] leading-snug ${mine ? "rounded-br-md bg-out text-on-out" : "rounded-bl-md bg-in text-on-in"}`}>
                   {formatting ? <RichText text={m.text} /> : m.text}
+                  {"at" in m && m.at && <span data-region="message.timestamp" className="ml-2 align-bottom text-[10px] opacity-60">{new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
                 </div>
               )}
               {!mine && m.moduleDigest && !hasMod(m.moduleDigest) && (

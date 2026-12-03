@@ -4,7 +4,7 @@ import { DECKS } from "./decks.ts";
 
 export const palabraCard: HostCard = {
   hostId: "palabra",
-  name: "Palabra",
+  name: "Flashcards",
   summary: "Spanish flashcards (Spanish ↔ English) with text-to-speech, for learners preparing real conversations.",
   anatomy: "Header with the app title, word count and icon buttons (header.actions). Main area: a list of deck rows (title, card count, 'Study' link) or a flashcard view (big word, flip on tap, listen button, back/next). Bottom navigation bar with tabs (nav.tab): Cards, Settings, plus any mod tabs. Accent colour on links, buttons and the active tab. Full screens via tabs or sheets (screen).",
   locale: "es-ES",

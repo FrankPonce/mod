@@ -81,6 +81,8 @@ export const HostCard = z.object({
   /** Native behaviours the app can switch on for a user (e.g. rich-text formatting in messages). A "setting" mod
    *  turns one on. The planner picks by description; the engine never knows what a setting does, the app does. */
   settings: z.array(z.object({ id: z.string(), description: z.string().max(200) })).optional(),
+  /** Named parts of the app's UI (mark elements with data-region="id"); hideable ones can be hidden by appearance mods. */
+  regions: z.array(z.object({ id: z.string(), description: z.string().max(120), hideable: z.boolean() })).optional(),
   /** Actions a mod may ask the app to perform via mod.host.act(id, args); the app checks each call. */
   actions: z.array(z.object({ id: z.string(), description: z.string().max(200), args: z.string().max(300) })).optional(),
 });

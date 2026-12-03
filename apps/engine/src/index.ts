@@ -106,6 +106,13 @@ app.post("/api/install", async (c) => {
   try { return c.json(await inherit(actor, host, digest)); }
   catch (e) { return c.json({ error: (e as Error).message }, 400); }
 });
+// A user removes all their own mods from one app (no refunds; the registry keeps them for inheriting later).
+app.post("/api/installs/reset", async (c) => {
+  const { actor, host } = (await c.req.json()) as { actor: string; host: string };
+  if (!actor || !host) return c.json({ error: "actor and host required" }, 400);
+  const r = db.prepare("update installs set removed_at = datetime('now') where epoch = ? and actor_id = ? and host_id = ? and removed_at is null").run(currentEpoch(), actor, host);
+  return c.json({ removed: Number(r.changes) });
+});
 app.get("/api/installs", (c) => c.json(installsFor(c.req.query("actor") ?? "", c.req.query("host") ?? "")));
 app.get("/api/credits/:actor", async (c) => {
   try { return c.json({ actor: c.req.param("actor"), balance: await balance(c.req.param("actor")) }); }

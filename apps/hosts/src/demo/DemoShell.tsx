@@ -43,7 +43,7 @@ export function DemoShell() {
             <div className="flex items-center gap-2 text-sm">
               <span className="font-semibold">{p.name}</span>
               <button onClick={() => toggleHost(p.actor)} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-muted">
-                {p.host === "purr" ? "Purr" : "Palabra"} ⇄
+                {p.host === "purr" ? "Messages" : "Flashcards"} ⇄
               </button>
             </div>
             <div className="overflow-hidden rounded-[44px] border-[10px] border-ink bg-ink shadow-xl" style={{ zoom }}>
@@ -61,7 +61,21 @@ export function DemoShell() {
 
       <aside className="hidden w-[380px] shrink-0 flex-col min-[1100px]:flex rounded-mod border border-line bg-surface">
         <div className="border-b border-line px-4 py-3">
-          <div className="text-sm font-semibold">MOD Console</div>
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold">MOD Console</div>
+            <button type="button" className="rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted hover:text-ink"
+              onClick={async () => {
+                if (!confirm("Reset the whole marketplace? Everyone's mods are removed and credits go back to the start.")) return;
+                let token = localStorage.getItem("mod.adminToken");
+                if (!token) { token = prompt("Admin token (from .env.local)") ?? ""; if (!token) return; }
+                const r = await fetch("/api/admin/reset", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": token }, body: "{}" });
+                if (r.status === 403) { localStorage.removeItem("mod.adminToken"); alert("Wrong admin token"); return; }
+                localStorage.setItem("mod.adminToken", token);
+                location.reload();
+              }}>
+              Reset marketplace
+            </button>
+          </div>
           <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted">
             <span>epoch {health?.epoch ?? "?"}</span>
             <span>· AI {health?.ai === false ? "OFF" : "on"}</span>

@@ -33,6 +33,10 @@ const markIfAuthError = (p: Provider, e: unknown) => {
   if ((e as { status?: number }).status === 401) authFailed.add(p);
 };
 
+/** Per-task override, e.g. VERDA_MODEL_CODEGEN=kimi-k3-1-pro (smarter, slower, pricier) while planning stays fast. */
+const modelFor = (provider: Provider, task: Task) =>
+  process.env[`${provider === "verda" ? "VERDA" : "ANTHROPIC"}_MODEL_${task.toUpperCase()}`] ?? MODELS[provider].default;
+
 function route(task: Task): Provider | null {
   const order: Provider[] = task === "codegen" || task === "contract" ? ["claude", "verda"] : ["verda", "claude"];
   const forced = process.env.MOD_PROVIDER as Provider | undefined; // e.g. MOD_PROVIDER=claude for benchmarks
@@ -74,7 +78,7 @@ async function generateOnce<S extends z.ZodType>(opts: {
   const provider = route(opts.task);
   if (!provider) throw new NoProvider("No model key set (ANTHROPIC_API_KEY or VERDA_INFERENCE_API_KEY)");
   const client = clients()[provider]!;
-  const model = MODELS[provider].default;
+  const model = modelFor(provider, opts.task);
   const t0 = performance.now();
 
   if (provider === "claude") {
@@ -129,7 +133,7 @@ async function generateTextOnce(opts: TextOpts): Promise<TextOut> {
   const provider = route(opts.task);
   if (!provider) throw new NoProvider("No model key set (ANTHROPIC_API_KEY or VERDA_INFERENCE_API_KEY)");
   const client = clients()[provider]!;
-  const model = MODELS[provider].default;
+  const model = modelFor(provider, opts.task);
   const t0 = performance.now();
   try {
     const res = await client.messages.create({
