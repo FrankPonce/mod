@@ -21,6 +21,7 @@ export function describeHost(card: HostCard | null, id: string): string {
   if (!card) return `${id} (no profile registered)`;
   const cols = card.collections.map((c) => `${c.noun}: ${c.items.map((i) => `${i.label} ${i.count}`).join(", ")}`).join("; ");
   return `${card.name} — ${card.summary} Slots: ${card.slots.join(", ")}. Data: ${card.dataContracts.join(", ")}.`
+    + ` Actions: ${JSON.stringify(card.actions ?? [])}.`
     + (card.deviceCapabilities.length ? ` Device: ${card.deviceCapabilities.join(", ")}.` : "")
     + (cols ? ` Collections (${cols}).` : "");
 }

@@ -21,6 +21,14 @@ export type UiPattern = {
 
 export const PATTERNS: UiPattern[] = [
   {
+    id: "appearance-controls", name: "Background menu / picker / editor",
+    signals: ["background menu", "background picker", "wallpaper picker", "background settings"],
+    kind: "feature", slots: ["header.actions", "screen"],
+    do: ["Open labelled controls that let the user choose and change appearance repeatedly", "Use the declared appearance host actions to read, apply and reset the selection", "Keep light/dark mode unchanged unless explicitly requested", "Offer the host's built-in presets and an optional user-supplied image URL; never invent image URLs"],
+    dont: ["Replacing a requested menu with a single theme or randomly chosen picture", "Changing only the iframe background and claiming the app changed"],
+    refs: [],
+  },
+  {
     id: "media-picker", name: "Media picker (stickers, emoji, GIFs)",
     signals: ["sticker", "stickers", "emoji", "gif", "gifs", "meme", "memes", "reaction pack", "kaomoji"],
     kind: "feature", slots: ["composer.tray", "composer.actions"], needsAssets: true,
@@ -99,6 +107,10 @@ const norm = (s: string) => ` ${s.toLowerCase().normalize("NFD").replace(/[̀-ͯ
 /** Best matching pattern for a request (most signal hits; multi-word signals count double). */
 export function matchPattern(text: string): UiPattern | null {
   const t = norm(text);
+  if (/\b(backgrounds?|wallpapers?)\b/.test(t)
+    && /\b(menus?|pickers?|choosers?|selectors?|editors?|settings|controls|options)\b/.test(t)) {
+    return PATTERNS.find((p) => p.id === "appearance-controls")!;
+  }
   let best: { p: UiPattern; score: number } | null = null;
   for (const p of PATTERNS) {
     const score = p.signals.reduce((s, sig) => s + (t.includes(norm(sig)) ? (sig.includes(" ") ? 2 : 1) : 0), 0);
@@ -112,7 +124,7 @@ export const PATTERN_GUIDE = PATTERNS.map((p) => `- ${p.name} → kind "${p.kind
 
 /** Re-rank the decision's contributions to the convention, limited to slots the app offers. */
 export function applyPattern(d: IntentDecision, p: UiPattern, offered: string[]): IntentDecision {
-  if (d.kind === "theme" && p.kind !== "theme") return d;
+  if (d.kind === "theme" && p.kind !== "theme" && p.id !== "appearance-controls") return d;
   const slots = p.slots.filter((s) => offered.length === 0 || offered.includes(s));
   if (!slots.length) return d;
   const first = d.predictedContributions[0];
@@ -120,5 +132,11 @@ export function applyPattern(d: IntentDecision, p: UiPattern, offered: string[])
   const icon = first?.icon ?? "sparkles";
   const kept = d.predictedContributions.filter((c) => slots.includes(c.slot));
   const ordered = slots.map((s) => kept.find((c) => c.slot === s) ?? { slot: s, label, icon, heightHint: s === "composer.tray" ? 280 : 48 });
+  if (p.id === "appearance-controls") return {
+    ...d, kind: "feature", capabilityKey: d.kind === "theme" || d.capabilityKey.startsWith("theme.") ? "appearance.background.controls" : d.capabilityKey,
+    summary: d.kind === "theme" ? "Choose and change the app background from a menu" : d.summary,
+    predictedContributions: d.kind === "theme" ? ordered.map((c) => ({ ...c, label: "Backgrounds", icon: "image" })) : ordered,
+    scope: { ...d.scope, generatedUI: true },
+  };
   return { ...d, kind: d.kind === "theme" ? d.kind : p.kind, predictedContributions: ordered };
 }

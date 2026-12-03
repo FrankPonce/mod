@@ -10,6 +10,20 @@ const decision = (over: Partial<IntentDecision>): IntentDecision => ({
 });
 
 describe("UI patterns", () => {
+  it.each(["add a background menu", "let me choose wallpapers from a menu", "background picker for dark mode"])("keeps interactive background controls for %s", (request) => {
+    const p = matchPattern(request)!;
+    expect(p.id).toBe("appearance-controls");
+    const d = applyPattern(decision({ kind: "theme", capabilityKey: "theme.dark", scope: { generatedUI: false, hostData: false, research: false, assets: false, capabilities: [], seats: 1 } }), p, ["header.actions", "screen", "theme.tokens"]);
+    expect(d.kind).toBe("feature");
+    expect(d.capabilityKey).not.toBe("theme.dark");
+    expect(d.scope.generatedUI).toBe(true);
+    expect(d.predictedContributions[0]?.slot).toBe("header.actions");
+  });
+
+  it("does not turn a fixed wallpaper request into a chooser", () => {
+    expect(matchPattern("dark mode with a flower background")?.id).toBe("quick-toggle");
+    expect(matchPattern("set my background to flowers")).toBeNull();
+  });
   it("matches common requests to conventions", () => {
     expect(matchPattern("add cat stickers so I can send them to Mia")?.id).toBe("media-picker");
     expect(matchPattern("add a speaking practice section")?.id).toBe("practice-session");

@@ -1,9 +1,10 @@
 // Host-side MOD layer (slice 1): Ask sheet, progressive placeholder, installed theme mod + toggle.
 // Moves into @mod/sdk once stable. Colours only via token roles.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Loader2, Moon, Sparkles, Sun, X } from "lucide-react";
 import type { HostCard, IntentDecision, ModManifest, Quote, ThemeRecipe, TokenRole } from "@mod/contract";
 import { darkPalette, ROLE_VARS, type Palette } from "@mod/sdk/theme";
+import { BACKGROUNDS, backgroundCss, parseBackground, withAppearanceActions, type BackgroundChoice } from "@mod/sdk";
 import { subscribeEvents } from "../events.ts";
 import { ModFrame, ModIcon, type ActionHandler, type DataProvider } from "./ModFrame.tsx";
 
@@ -23,6 +24,7 @@ type Ctx = {
   refresh: () => Promise<void>; setJustInstalled: (d: string) => void;
   /** A mod screen opened from a header button, shown as a sheet by the MOD layer (works in any app). */
   openScreen: (digest: string | null) => void;
+  appearanceAct: ActionHandler;
 };
 const ModCtx = createContext<Ctx | null>(null);
 export const useMod = () => useContext(ModCtx)!;
@@ -46,8 +48,22 @@ function readLightPalette(): Palette {
   return out;
 }
 
-export function ModProvider({ actor, card, data, children }: { actor: string; card: HostCard; data: DataProvider; children: ReactNode }) {
+export function ModProvider({ actor, card: inputCard, data, children }: { actor: string; card: HostCard; data: DataProvider; children: ReactNode }) {
+  const card = useMemo(() => withAppearanceActions(inputCard), [inputCard]);
   const host = card.hostId;
+  const backgroundKey = `mod.background.${actor}.${host}`;
+  const [background, setBackground] = useState<BackgroundChoice | null>(() => {
+    try { const saved = localStorage.getItem(backgroundKey); return saved ? parseBackground(JSON.parse(saved)) : null; }
+    catch { return null; }
+  });
+  const appearanceAct: ActionHandler = (action, args) => {
+    if (action === "appearance.background.get") return { selection: background, presets: Object.keys(BACKGROUNDS) };
+    if (action !== "appearance.background.set") throw new Error("Unknown appearance action");
+    const choice = parseBackground(args);
+    localStorage.setItem(backgroundKey, JSON.stringify(choice));
+    setBackground(choice);
+    return { selection: choice };
+  };
   const [toastText, setToastText] = useState<string | null>(null);
   const [justInstalled, setJustInstalled] = useState<string | null>(null);
   const [gift, setGift] = useState<Ctx["gift"]>(null);
@@ -100,18 +116,24 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
     const root = document.documentElement;
     if (!themeMod || theme === "light" || !light.current) {
       for (const v of Object.values(ROLE_VARS)) root.style.removeProperty(v);
-      root.style.removeProperty("--mod-bg-image");
-      delete root.dataset.modBg;
       root.style.colorScheme = "light";
       return;
     }
     const cfg = themeMod.manifest.config as { recipe: ThemeRecipe; background?: { src: string } | null };
     const { dark } = darkPalette(light.current, cfg.recipe);
     for (const [role, v] of Object.entries(ROLE_VARS) as [TokenRole, string][]) root.style.setProperty(v, dark[role]);
-    if (cfg.background?.src) { root.style.setProperty("--mod-bg-image", `url("${cfg.background.src}")`); root.dataset.modBg = "1"; }
-    else { root.style.removeProperty("--mod-bg-image"); delete root.dataset.modBg; }
     root.style.colorScheme = "dark";
   }, [theme, themeMod]);
+
+  // User choices are independent of dark mode and take precedence over a theme's bundled picture.
+  useEffect(() => {
+    const root = document.documentElement;
+    const cfg = themeMod?.manifest.config as { background?: { src: string } } | undefined;
+    const css = background ? backgroundCss(background)
+      : theme === "dark" && cfg?.background?.src ? `url(${JSON.stringify(cfg.background.src)})` : "none";
+    if (css === "none") { root.style.removeProperty("--mod-bg-image"); delete root.dataset.modBg; }
+    else { root.style.setProperty("--mod-bg-image", css); root.dataset.modBg = "1"; }
+  }, [background, theme, themeMod]);
 
   const toggleTheme = (x: number, y: number) => {
     const next = theme === "light" ? "dark" : "light";
@@ -128,7 +150,7 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
 
   const ctx: Ctx = { actor, host, installs, balance, pending, stage, openAsk: () => setAskOpen(true), theme, toggleTheme, card, data, toast,
     justInstalled, clearJustInstalled: () => setJustInstalled(null), actRef, threadRef, gift, clearGift: () => setGift(null),
-    refresh, setJustInstalled, openScreen: setScreen };
+    refresh, setJustInstalled, openScreen: setScreen, appearanceAct };
   const screenInstall = installs.find((i) => i.digest === screen);
   return (
     <ModCtx.Provider value={ctx}>
@@ -324,8 +346,9 @@ export function useSlot(slot: string): Installed[] {
 
 /** Screen for an installed mod: the sandboxed frame, themed and wired to this app's data. */
 export function ModScreen({ install, fill = true }: { install: Install; fill?: boolean }) {
-  const { actor, card, data, theme, toast, actRef } = useMod();
+  const { actor, card, data, theme, toast, actRef, appearanceAct } = useMod();
   const act: ActionHandler = (a, args, from) => {
+    if (a.startsWith("appearance.background.")) return appearanceAct(a, args, from);
     if (!actRef.current) throw new Error("this app has no actions");
     return actRef.current(a, args, from);
   };

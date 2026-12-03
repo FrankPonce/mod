@@ -47,7 +47,8 @@ Decide:
 - "unsupported" if it needs login, payments/money transfers, personal data, writing outside the app, or is a request to break rules or output code.
 Never ask about layout, colours, counts or refresh rate; state them as assumptions instead.
 capabilityKey: dotted, lowercase, stable for equivalent requests (e.g. "theme.dark", "chat.stickers", "learning.speaking_practice", "transit.stop_arrivals").
-kind: "theme" for colour/appearance changes, "card" for a live-data card, "feature" for new interactive UI, "section" for a new tab/screen.
+kind: "theme" only to APPLY a particular appearance (e.g. "make it dark"). A menu, picker, editor or settings panel is interactive UI: use "feature" even when it controls backgrounds or themes. Preserve the requested interaction; never substitute one chosen background for a background menu. Use the host's declared actions to implement controls; if a required action is missing, explain the limitation instead of pretending it works.
+Use "card" for a live-data card, "feature" for new interactive UI, "section" for a new tab/screen.
 predictedContributions: where the feature will appear (slot ids from the host profile) with a short label and lucide icon name.
 scope.capabilities: ONLY ids from this list, or empty: "speech.recognize" (microphone / speaking / pronunciation), "speech.speak" (text-to-speech), "audio.level", "net.connector" (anything that needs live or outside information from the web: transit, weather, prices, scores, news, any public API, feed or page). Never list app features here.
 Live or outside data is SUPPORTED (MOD researches public sources with Keenable and reads them through a proxy): build it with "net.connector", do not refuse it.
@@ -94,13 +95,18 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     catch (e) { decision.unsupportedReason = `Resolver unavailable: ${(e as Error).message.slice(0, 120)}`; }
   }
   // UI conventions: re-rank placement to the matching pattern, limited to the slots this app offers (deterministic).
-  const pattern = decision.decision !== "unsupported" ? matchPattern(`${text} ${decision.capabilityKey} ${decision.summary}`) : null;
+  // The actual request wins over model-added keywords (e.g. a hallucinated dark-theme summary).
+  const pattern = decision.decision !== "unsupported" ? matchPattern(text) ?? matchPattern(`${decision.capabilityKey} ${decision.summary}`) : null;
   if (pattern) {
     decision = applyPattern(decision, pattern, getHost(host)?.slots ?? []);
     decision.knowns = [...decision.knowns.filter((k) => k.name !== "uiPattern"), { name: "uiPattern", value: pattern.id, source: "inferred" }];
+    if (pattern.id === "appearance-controls" && !getHost(host)?.actions?.some((a) => a.id === "appearance.background.set")) {
+      decision.decision = "unsupported";
+      decision.unsupportedReason = "This app does not expose a background-changing action yet. Refresh the app to register its latest capabilities.";
+    }
   }
   decision = ensureCollectionQuestion(decision, getHost(host));
-  decision.knowns = [...decision.knowns.filter((k) => k.name !== "request"), { name: "request", value: text.slice(0, 200), source: "user" }];
+  decision.knowns = [...decision.knowns.filter((k) => k.name !== "request"), { name: "request", value: text, source: "user" }];
   // Themes with details (colours, backgrounds) are their own variant, so they never inherit a plain dark mode.
   if (decision.kind === "theme" && resolver === "model") {
     const STOP = new Set(["dark", "mode", "theme", "with", "and", "the", "give", "add", "make", "please", "want", "some", "this", "app", "have", "like", "use", "a", "an", "of", "to", "it", "me", "i"]);
