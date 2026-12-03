@@ -11,6 +11,7 @@ import { fetchStructured } from "./adapters/keenable.ts";
 import { generateText } from "./adapters/llm.ts";
 import { publish, install, digestOf } from "./registry.ts";
 import { getPack, embedPack, LICENSE_PAGES } from "./assets.ts";
+import { PATTERNS } from "./patterns.ts";
 
 // Research sources per device capability (generic: keyed by capability, never by app).
 const CAPABILITY_DOCS: Record<string, string> = {
@@ -97,13 +98,15 @@ export async function manufactureFragment(
   assets: { id: string; label: string }[],
   onStage: (state: "manufacturing" | "testing", label: string) => void = () => {},
 ) {
-  const scopeNote = d.knowns.map((k) => `${k.name} = ${k.value}`).join("; ");
+  const scopeNote = d.knowns.filter((k) => k.name !== "uiPattern").map((k) => `${k.name} = ${k.value}`).join("; ");
+  const pattern = PATTERNS.find((p) => p.id === d.knowns.find((k) => k.name === "uiPattern")?.value) ?? null;
   const host = card
     ? `${card.name}: ${card.summary} Locale ${card.locale}. Data available via mod.data.get (contract → shape): ${JSON.stringify(card.dataShapes ?? {})}`
     : hostId;
   const user = [
     `<host>${host}</host>`,
     `<placement>${PLACEMENT[frameSlotOf(d, card)] ?? PLACEMENT.screen}</placement>`,
+    pattern ? `<ui_pattern name="${pattern.name}">Do: ${pattern.do.join("; ")}. Don't: ${pattern.dont.join("; ")}.</ui_pattern>` : "",
     `<capabilities>${caps.join(", ") || "none"}</capabilities>`,
     `<actions>${JSON.stringify(card?.actions ?? [])}</actions>`,
     assets.length ? `<assets>${JSON.stringify(assets)} (get them with mod.assets.list())</assets>` : "",
@@ -181,6 +184,9 @@ export async function runModuleBuild(b: Build, card: HostCard | null) {
         }
       }
     }
+    // The UI convention this mod follows is cited too (curated references).
+    const pat = PATTERNS.find((p) => p.id === d.knowns.find((k) => k.name === "uiPattern")?.value);
+    for (const r of pat?.refs ?? []) sources.push({ url: r.url, title: r.title, quote: `${pat!.name}: ${pat!.do[0]}`, fetchedAt: new Date().toISOString(), mode: "curated" });
     timings.research = Math.round(performance.now() - t0);
 
     // 2. Codegen with one repair turn.
