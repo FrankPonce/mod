@@ -1,77 +1,89 @@
-# MOD — 3-minute pitch script (QR-first)
+# MOD — 3-minute pitch script (build-up → QR payoff)
 
-**Spoken: ~400 words** (≈2:45 at a calm pace, leaving room for the live builds). **The judges' phones are the demo.**
+**Spoken: ~410 words** (≈2:45 at a calm pace). The arc runs one surprise after another, each bigger than the last, and the judges' own phones are the finale:
+**tiny feature → someone inherits it → a whole different app → "look like Instagram" → it's on YOUR phone.**
 
 **Setup**
-- Speaker: holds Leo's phone, opened from the Leo QR in phone mode (full screen) and mirrored to the screen. If mirroring fails, use the demo console at `/demo`.
-- Screen: the deck at `/deck`, plus the console in a second tab showing Leo, Mia and Sam live.
+- Screen: the demo console (`/demo`) showing Leo and Mia in Messages and Sam in Mochi. The deck (`/deck`) is only for the title, market and QR slides.
 - Before going on:
-  - Reset the marketplace (console → Reset marketplace) and give Leo, **Mia** and Sam credits. Every judge who scans the Mia QR shares Mia's account, so one judge's inherit shows up on every judge's phone.
+  - Reset the marketplace and give Leo, Mia and Sam credits. Everyone who scans the Mia QR later shares Mia's account.
   - Pre-build Leo's cat stickers as insurance.
-  - `/api/health` must show CREEM, Keenable and ElevenLabs green.
-  - Test the venue Wi-Fi by scanning the Mia QR on a spare phone.
+  - `/api/health` must be green, with `lastError` null.
+  - Scan the Mia QR once on a spare phone to test the venue Wi-Fi.
+  - Don't pre-build the Instagram look or the Mochi outfit. Their first build is the live moment.
 
 Lines in **bold** are the ones to land. Keep everything in brackets off the mic.
 
 ---
 
-## 0:00–0:15 · Hook
+## 0:00–0:20 · Hook: the problem everyone has felt
 
-> Every app you use is missing something you'd use every day. You can't build it, and the developer's backlog is ten thousand requests long. **So you wait. Forever.**
-> **What if you could just ask the app?**
+> Think of an app you use every day. There's one thing you wish it did. A dark mode. A button. A sticker.
+> You can't build it. The developers have ten thousand requests ahead of yours. **So you wait. Forever.**
+> We asked a simple question: **what if you could just ask the app?**
 
-## 0:15–0:30 · The QR: judges become Mia
+## 0:20–0:55 · Beat 1: a tiny feature, built live
 
-[Deck shows the **Mia** QR code, large.]
+[Console. Leo's phone.]
 
-> Scan this. **You're now Mia**, in a real chat app, full screen on your own phone. I'm Leo.
+> This is Leo, in a real chat app. He types: *"double-tap a message to send a heart."*
 
-[Leo sends "hi Mia 👋". It lands on every judge's phone.]
+[Quote appears → Build.]
 
-## 0:30–1:10 · Leo asks, MOD builds, Mia inherits
+> MOD understands interfaces. **It knows a double-tap is a gesture on a message, not a new screen.** We taught it twenty-nine interaction patterns from HCI practice.
+> It builds the feature, checks it, and installs it. **CREEM** charged Leo 40 credits up front, and **refunds him automatically if anything fails.**
 
-> Leo types: *"double-tap a message to send a heart."*
-> MOD **understands interfaces**. A double-tap is a gesture on a message, a sticker belongs next to the composer, a game gets its own tab. **We taught it twenty-nine interaction patterns from HCI practice.**
-> **Keenable** researches it. The engine builds it, tests it in a sandbox and installs it, and **CREEM** charges Leo 40 credits. **If it had failed, he'd have been refunded automatically.**
+[Leo double-taps; the heart lands on Mia's phone.]
 
-[Heart feature appears. Leo double-taps the judges' message.]
+## 0:55–1:15 · Beat 2: the economics click
 
-> Look at your phone: a heart. Now you type the same request.
+> Now Mia wants the same thing.
 
-[A judge types it. It installs instantly.]
+[Mia asks → instant.]
 
-> **No AI call, about a second.** You inherited it, and **Leo just earned 20% of what you paid.**
+> **One second. No AI.** She inherited it, and **Leo just earned 20% of what she paid.** The app's developer earned 10%, for a feature they never wrote. That's one CREEM transaction.
 
-## 1:10–1:45 · Same engine, a game: DLC on autopilot
+## 1:15–1:45 · Beat 3: same engine, a totally different app
 
-[Switch the screen to Sam's Mochi phone.]
+[Switch to Sam's Mochi phone.]
 
-> A totally different app, a virtual pet. Sam types: *"give Mochi a pirate outfit."*
+> Same engine, a virtual pet game. Sam types: *"make Mochi a cat… in a pirate outfit."*
 
-[Live build, ~20 s.]
+[Two quick builds, about 5 s each.]
 
-> MOD knows the pet's anatomy: where a hat sits, where an eyepatch goes, what layers under a shirt…
+> MOD knows the pet's anatomy: what the pet *is* versus what it *wears*.
 
-[Mochi appears in the outfit.]
+[Mochi becomes a cat, then the hat, eyepatch and shirt appear.]
 
-> **The developers never made this. A player asked for it.** For a small studio, that's **DLC on autopilot**: skins, add-ons and mini-games, made by players, and **the studio earns on every one.**
+> **The game never shipped any of this. A player asked for it.** For small studios that's **DLC on autopilot**: skins, add-ons and mini-games, made by players, and the studio earns on every one.
 
-## 1:45–2:15 · Why CREEM and Keenable are the core
+## 1:45–2:05 · Beat 4: the wow
 
-> Every install is **one balanced CREEM transaction: 20% to the creator, 10% to the app developer** for a feature they never wrote. Credits are prepaid so micro-purchases survive card fees, and **checkout opens right inside the app.**
-> **Keenable is the engine's eyes**: design guidance, live data, photos and art. And because features are saved, not regenerated, **the more people use MOD, the less AI it needs.**
+[Back to Leo.]
 
-## 2:15–2:45 · Market and novelty
+> One more. Leo types: *"make the app look like Instagram DMs."*
+> **Keenable** goes and reads how Instagram is designed: its colours, its gradient, its shapes…
 
-> People spent **$167 billion on in-app purchases last year**, and games are close to **$190 billion**, with 1.6 billion paying players. Roblox pays its creators **over a billion dollars a year**, but only inside Roblox.
-> App builders make new apps. Plugin stores need humans to write every plugin. **Nobody lets users add features to apps they already use, verified, with everyone paid.**
-> For a developer it's a few lines of SDK. **Your users build your roadmap, and you get paid for it.**
+[The look applies: black background, blue-to-purple gradient bubbles.]
 
-## 2:45–3:00 · Close
+> …and maps it onto this app. **Nobody coded an Instagram theme.** Say WhatsApp or Discord and it does the same.
 
-[Deck shows all three QR codes: Leo, Mia and Mochi.]
+## 2:05–2:35 · Why it matters: market and novelty
 
-> Keep your phone. Ask it for anything. **Every app, infinitely moddable. This is MOD.**
+> People spent **$167 billion on in-app purchases last year**. Games alone are close to **$190 billion**, with 1.6 billion paying players. Roblox pays its creators **over a billion dollars a year**, but only inside Roblox.
+> **MOD is a creator economy for every app, where the features are made on demand.** App builders make new apps. Plugin stores need humans to write every plugin. **Nobody lets you add features to the apps you already use, verified, with everyone paid.**
+> And because features are saved, not regenerated, **the more people use MOD, the less AI it needs.**
+
+## 2:35–3:00 · The payoff: it's on YOUR phone
+
+[Deck: the QR slide (Leo, Mia, Mochi).]
+
+> You've watched it. Now it's yours. **Scan this: you're Mia.** Full screen, on your own phone.
+
+[Leo sends "hi Mia 👋" and it lands on the judges' phones. Leo double-taps their reply ❤️.]
+
+> Ask it for anything. Run out of credits, and CREEM checkout opens right inside the app.
+> **Every app, infinitely moddable. This is MOD.**
 
 ---
 
@@ -80,7 +92,8 @@ Lines in **bold** are the ones to land. Keep everything in brackets off the mic.
 | If… | Do |
 |---|---|
 | A live build takes longer than ~25 s | Keep talking over the progress bar. If it's still going at 1:40, switch to Leo's pre-built stickers and say "built an hour ago, same pipeline". |
-| Judges' phones can't load the QR (venue Wi-Fi) | Don't wait. Say "keep it for after" and run the same beats on the console's Mia phone. The QR codes stay on the close slide. |
+| Judges' phones can't load the QR (venue Wi-Fi) | Leave the QR slide up for Q&A and send "hi Mia" to the console's Mia phone instead. The payoff still lands on screen. |
+| The Instagram look comes out in light mode instead of dark | Both are real Instagram DM modes. Say "Instagram's light mode" and move on, or tap the moon to switch. |
 | The network or LLM is slow | Inherit still works without AI. Lean on Mia's inherit and the QR moment. |
 | A judge asks "was this pre-built?" | Ask them to name a variant ("make the stickers dogs") and run a refine live. Show the build timestamp and digest in the console. |
 
