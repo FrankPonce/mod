@@ -1,7 +1,7 @@
 // Pet state: needs decay over time (computed from the last save, so it keeps "living" while the app is closed).
 export type Stats = { hunger: number; energy: number; fun: number; clean: number };
-export type Slot = "back" | "body" | "feet" | "neck" | "face" | "head";
-export const SLOTS: Slot[] = ["head", "face", "neck", "body", "feet", "back"];
+import type { Slot } from "./wardrobe.ts";
+export type { Slot };
 export type PetState = { name: string; coins: number; stats: Stats; asleep: boolean; owned: string[]; outfit: Partial<Record<Slot, string>>; at: number };
 
 const key = (actor: string) => `mod.pet.${actor}`;

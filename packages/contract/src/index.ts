@@ -85,7 +85,7 @@ export const HostCard = z.object({
   regions: z.array(z.object({ id: z.string(), description: z.string().max(120), hideable: z.boolean() })).optional(),
   /** Actions a mod may ask the app to perform via mod.host.act(id, args); the app checks each call.
    *  Actions marked content: true add the app's own content (e.g. a flashcard deck); "content" mods carry their args. */
-  actions: z.array(z.object({ id: z.string(), description: z.string().max(200), args: z.string().max(300), content: z.boolean().optional(), /** extra spec for generating this action's args (e.g. a drawing frame) */ guide: z.string().max(2000).optional() })).optional(),
+  actions: z.array(z.object({ id: z.string(), description: z.string().max(200), args: z.string().max(300), content: z.boolean().optional(), /** extra spec for generating this action's args (e.g. a drawing frame) */ guide: z.string().max(5000).optional() })).optional(),
 });
 export type HostCard = z.infer<typeof HostCard>;
 

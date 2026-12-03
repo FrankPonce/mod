@@ -4,23 +4,24 @@ import { HeaderActions, ModScreen, StageBar, useContent, useMod, useSettingValue
 import { ModIcon } from "../mod/ModFrame.tsx";
 import { PetSvg, STARTER, type Worn } from "./art.tsx";
 import { sanitizeSvg } from "./sanitize.ts";
-import { bump, loadPet, mood, savePet, SLOTS, tick, type PetState, type Slot, type Stats } from "./state.ts";
+import { bump, loadPet, mood, savePet, tick, type PetState, type Stats } from "./state.ts";
+import { SLOTS, SLOT_SPECS, slotOf, type Slot } from "./wardrobe.ts";
 
 const FOODS = [{ e: "🍎", name: "Apple", price: 5, gain: 15 }, { e: "🍙", name: "Rice ball", price: 8, gain: 25 }, { e: "🍩", name: "Donut", price: 12, gain: 35 }, { e: "🍓", name: "Strawberry", price: 4, gain: 10 }];
 const METERS: { k: keyof Stats; label: string; icon: string }[] = [{ k: "hunger", label: "Food", icon: "🍽️" }, { k: "energy", label: "Energy", icon: "⚡" }, { k: "fun", label: "Fun", icon: "🎈" }, { k: "clean", label: "Clean", icon: "🫧" }];
 
-type Item = { id: string; name: string; slot: Slot; price: number; node: React.ReactNode; mod?: string };
+type Item = { id: string; name: string; slot: Slot; category?: string; price: number; node: React.ReactNode; mod?: string };
 
 /** Wardrobe = starter items + items MOD drew for this player (sanitised SVG, layered in the pet's frame). */
 function useWardrobe(): Item[] {
   const added = useContent("wardrobe.add");
   return useMemo(() => [
     ...STARTER,
-    ...added.flatMap((c) => ((c.args as { items?: { name?: string; slot?: string; svg?: string }[] }).items ?? []).flatMap((it, i) => {
-      const slot = (SLOTS as string[]).includes(String(it.slot)) ? (it.slot as Slot) : null;
+    ...added.flatMap((c) => ((c.args as { items?: { name?: string; slot?: string; category?: string; svg?: string }[] }).items ?? []).flatMap((it, i) => {
+      const slot = slotOf(it.slot);
       const id = `mod-${c.digest.slice(0, 10)}-${i}`;
       const svg = slot && it.svg ? sanitizeSvg(String(it.svg), id) : "";
-      return svg ? [{ id, name: String(it.name ?? c.title).slice(0, 28), slot: slot!, price: 0, mod: c.title, node: <g dangerouslySetInnerHTML={{ __html: svg }} /> }] : [];
+      return svg ? [{ id, name: String(it.name ?? c.title).slice(0, 28), slot: slot!, category: it.category ? String(it.category).slice(0, 24) : undefined, price: 0, mod: c.title, node: <g dangerouslySetInnerHTML={{ __html: svg }} /> }] : [];
     })),
   ], [added]);
 }
@@ -74,6 +75,7 @@ export function Pet({ actor }: { actor: string }) {
   const [anim, setAnim] = useState<"" | "jump" | "eat" | "wash">("");
   const [toast, setToast] = useState<string | null>(null);
   const [game, setGame] = useState(false);
+  const [cat, setCat] = useState<Slot | "all">("all");
   const { pending, justInstalled, clearJustInstalled, actRef } = useMod();
   const modTabs = useSlot("nav.tab");
   const inlineCards = useSlot("inline.card");
@@ -155,8 +157,16 @@ export function Pet({ actor }: { actor: string }) {
         {activeMod ? <ModScreen install={activeMod} /> : tab === "wardrobe" ? (
           <div className="flex-1 overflow-y-auto">
             <div className="grid place-items-center py-3" style={{ background: "var(--pet-room)" }}>{petView("h-44 w-44")}</div>
+            <div role="tablist" aria-label="Wardrobe categories" className="flex gap-1.5 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
+              {(["all", ...SLOTS.filter((sl) => wardrobe.some((w) => w.slot === sl))] as const).map((k) => (
+                <button key={k} role="tab" aria-selected={cat === k} onClick={() => setCat(k)}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${cat === k ? "border-accent bg-accent text-on-accent" : "border-line bg-surface text-muted"}`}>
+                  {k === "all" ? "All" : `${SLOT_SPECS[k].icon} ${SLOT_SPECS[k].label}`}
+                </button>
+              ))}
+            </div>
             <div className="grid grid-cols-3 gap-2.5 p-4">
-              {wardrobe.map((it) => {
+              {wardrobe.filter((it) => cat === "all" || it.slot === cat).map((it) => {
                 const on = pet.outfit[it.slot] === it.id;
                 const owned = it.price === 0 || pet.owned.includes(it.id);
                 return (
@@ -164,7 +174,7 @@ export function Pet({ actor }: { actor: string }) {
                     className={`flex flex-col items-center rounded-mod border bg-surface p-2 text-center transition active:scale-95 ${on ? "border-accent ring-2 ring-accent" : "border-line"}`}>
                     <PetSvg className="h-16 w-16" mood="happy" asleep={false} eating={false} worn={[{ slot: it.slot, node: it.node, key: it.id }]} />
                     <span className="mt-1 line-clamp-1 text-[11px] font-medium">{it.name}</span>
-                    <span className="text-[10px] text-muted">{on ? "Wearing" : owned ? it.mod ? "✨ made by you" : "Owned" : `🪙 ${it.price}`}</span>
+                    <span className="text-[10px] text-muted">{on ? "Wearing" : owned ? it.mod ? `✨ ${it.category ?? "made by you"}` : "Owned" : `🪙 ${it.price}`}</span>
                   </button>
                 );
               })}

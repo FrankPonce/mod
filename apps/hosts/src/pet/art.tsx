@@ -1,7 +1,7 @@
 // Mochi, drawn in a 200×200 frame (the same frame MOD's wardrobe guide describes). Colours are token roles from
 // styles.css (--pet-*), so a theme or the fur-colour setting can repaint it.
 import type { ReactNode } from "react";
-import type { Slot } from "./state.ts";
+import type { Slot } from "./wardrobe.ts";
 
 const c = (v: string) => ({ fill: `var(--pet-${v})` });
 const line = { stroke: "var(--pet-line)", strokeWidth: 3, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -38,6 +38,7 @@ export function PetSvg({ mood, asleep, eating, worn, className, onClick }: {
       <ellipse cx="125" cy="182" rx="17" ry="9" style={c("fur-dark")} {...line} />
       <ellipse cx="100" cy="118" rx="72" ry="66" style={c("fur")} {...line} />
       <ellipse cx="100" cy="146" rx="42" ry="32" style={c("belly")} />
+      {layer("pattern")}
       <ellipse cx="76" cy="74" rx="16" ry="8" transform="rotate(-20 76 74)" style={{ ...c("eye"), opacity: 0.45 }} />
       {layer("body")}
       {layer("feet")}
@@ -46,8 +47,10 @@ export function PetSvg({ mood, asleep, eating, worn, className, onClick }: {
       <ellipse cx="138" cy="128" rx="9" ry="5.5" style={{ ...c("blush"), opacity: 0.8 }} />
       {mouth}
       {layer("neck")}
+      {layer("ears")}
       {layer("face")}
       {layer("head")}
+      {layer("held")}
     </svg>
   );
 }
