@@ -11,6 +11,7 @@
 - One multiplexed SSE stream per browser tab (§37 R1).
 - Never print, log or commit keys. `.env.local` only.
 - Honest labels: anything replayed, cached or fixture-based says so in the UI.
+- The engine is app-agnostic: never name a specific app in `apps/engine` or `packages/contract`. Everything app-specific (slots, data, collections, capabilities) arrives in the app's `HostCard` (`apps/hosts/src/<app>/host.ts`, registered via `POST /api/hosts`). Rules such as clarify questions are written against the card, not against an app.
 
 ## Stack
 TypeScript · npm workspaces · Vite + React 19 + Tailwind v4 · Hono + @hono/node-server · node:sqlite · Zod 4 · @anthropic-ai/sdk · keenable · creem · esbuild · Playwright 1.65.2.

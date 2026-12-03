@@ -28,7 +28,8 @@ export const SlotDef = z.object({
 });
 export type SlotDef = z.infer<typeof SlotDef>;
 
-export const HostId = z.enum(["purr", "palabra"]);
+// Any app can be a host: ids are slugs, never a fixed list.
+export const HostId = z.string().regex(/^[a-z][a-z0-9-]{1,31}$/);
 export type HostId = z.infer<typeof HostId>;
 
 export const HostProfile = z.object({
@@ -52,6 +53,28 @@ export const HostProfile = z.object({
   profileHash: z.string(),
 });
 export type HostProfile = z.infer<typeof HostProfile>;
+
+// ---------- Host card: what an app tells MOD about itself at runtime (model-facing subset of the profile) ----------
+// Engine code never names a specific app; everything app-specific arrives through this card.
+export const HostCollection = z.object({
+  dataContract: z.string(),            // e.g. "decks.v1"
+  noun: z.string(),                    // plural, e.g. "decks", "playlists", "chats"
+  itemNoun: z.string(),                // e.g. "cards", "songs", "messages"
+  items: z.array(z.object({ id: z.string(), label: z.string(), count: z.number().int().nonnegative() })).max(12),
+});
+export type HostCollection = z.infer<typeof HostCollection>;
+
+export const HostCard = z.object({
+  hostId: HostId,
+  name: z.string().max(40),
+  summary: z.string().max(200),       // one line: what the app is for
+  locale: z.string(),
+  slots: z.array(SlotId),
+  dataContracts: z.array(z.string()),
+  deviceCapabilities: z.array(z.string()), // what the device/app can offer, e.g. "speech.speak"
+  collections: z.array(HostCollection),
+});
+export type HostCard = z.infer<typeof HostCard>;
 
 // ---------- Module kinds & manifest (§11.1, §11.3) ----------
 export const ModKind = z.enum(["theme", "card", "feature", "section"]);

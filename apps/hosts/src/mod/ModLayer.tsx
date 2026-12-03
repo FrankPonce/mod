@@ -2,7 +2,7 @@
 // Moves into @mod/sdk once stable. Colours only via token roles.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2, Moon, Sparkles, Sun, X } from "lucide-react";
-import type { IntentDecision, ModManifest, Quote, ThemeRecipe, TokenRole } from "@mod/contract";
+import type { HostCard, IntentDecision, ModManifest, Quote, ThemeRecipe, TokenRole } from "@mod/contract";
 import { darkPalette, ROLE_VARS, type Palette } from "@mod/sdk/theme";
 import { subscribeEvents } from "../events.ts";
 
@@ -36,7 +36,8 @@ function readLightPalette(): Palette {
   return out;
 }
 
-export function ModProvider({ actor, host, children }: { actor: string; host: string; children: ReactNode }) {
+export function ModProvider({ actor, card, children }: { actor: string; card: HostCard; children: ReactNode }) {
+  const host = card.hostId;
   const [installs, setInstalls] = useState<Install[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
   const [pending, setPending] = useState<Pending>(null);
@@ -52,6 +53,8 @@ export function ModProvider({ actor, host, children }: { actor: string; host: st
   }, [actor, host]);
 
   useEffect(() => { light.current = readLightPalette(); void refresh(); }, [refresh]);
+  // Any app joins MOD by registering its card; the engine knows nothing app-specific until then.
+  useEffect(() => { void json("/api/hosts", card); }, [card]);
   useEffect(() => subscribeEvents(actor, (ev) => {
     if ("actor" in ev && ev.actor !== actor) return;
     if (ev.type === "build.stage") setStage(ev.label);
@@ -140,17 +143,29 @@ function AskSheet({ onClose, onSketch, onDone }: { onClose: () => void; onSketch
   const [res, setRes] = useState<AskResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [picks, setPicks] = useState<Record<string, string[]>>({});
+  const toggle = (qid: string, v: string, multi: boolean) => setPicks((p) => {
+    const cur = p[qid] ?? [];
+    if (!multi) return { ...p, [qid]: [v] };
+    if (v === "all") return { ...p, [qid]: ["all"] };
+    const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== "all"), v];
+    return { ...p, [qid]: next.length ? next : ["all"] };
+  });
 
   const submit = async () => {
     if (!text.trim()) return;
     onSketch(sketch(text)); // placeholder appears immediately
     setBusy(true);
-    try { setRes(await json<AskResult>("/api/ask", { actor, host, text })); } finally { setBusy(false); }
+    try {
+      const r = await json<AskResult>("/api/ask", { actor, host, text });
+      setPicks(Object.fromEntries(r.decision.questions.map((q) => [q.id, q.defaultValue ? [q.defaultValue] : []])));
+      setRes(r);
+    } finally { setBusy(false); }
   };
   const build = async () => {
     if (!res) return;
     setBusy(true);
-    const r = await json<{ needsTopUp?: boolean; error?: string; price?: number; balance?: number }>("/api/builds", { intentId: res.intentId });
+    const r = await json<{ needsTopUp?: boolean; error?: string; price?: number; balance?: number }>("/api/builds", { intentId: res.intentId, answers: picks });
     setBusy(false);
     if (r.error) { setNote(r.error); onSketch(null); return; }
     if (r.needsTopUp) { setNote(`Needs ${r.price} credits — you have ${r.balance}. Top up coming next.`); onSketch(null); return; }
@@ -201,6 +216,23 @@ function AskSheet({ onClose, onSketch, onDone }: { onClose: () => void; onSketch
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {res.decision.assumptions.map((a) => <li key={a} className="rounded-full bg-surface2 px-2.5 py-1 text-xs text-muted">{a}</li>)}
             </ul>
+            {res.decision.questions.map((q) => (
+              <fieldset key={q.id} className="mt-3">
+                <legend className="mb-1.5 text-sm font-medium">{q.text}</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {q.options.map((o) => {
+                    const on = (picks[q.id] ?? []).includes(o.value);
+                    return (
+                      <button key={o.value} type="button" aria-pressed={on} disabled={o.disabled} title={o.disabledReason ?? undefined}
+                        onClick={() => toggle(q.id, o.value, q.kind === "multi")}
+                        className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? "border-accent bg-accent text-on-accent" : "border-line bg-bg text-ink"} disabled:opacity-50`}>
+                        {o.label}{o.detail && <span className={on ? "opacity-80" : "text-muted"}> · {o.detail}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
             <div className="mt-3 space-y-1 text-xs text-muted">
               {res.quote.lines.map((l) => <div key={l.label} className="flex justify-between"><span>{l.label}</span><span>{l.credits}</span></div>)}
             </div>

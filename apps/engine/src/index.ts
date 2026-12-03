@@ -5,6 +5,7 @@ import { env } from "./env.ts";
 import { db, currentEpoch, aiEnabled, setAiEnabled } from "./db.ts";
 import { publish, subscribe, listenerCount } from "./events.ts";
 import { ask, buildFromIntent, inherit } from "./pipeline.ts";
+import { registerHost } from "./hosts.ts";
 import { installsFor } from "./registry.ts";
 import { balance } from "./adapters/creem.ts";
 
@@ -52,13 +53,17 @@ app.get("/api/metrics", (c) => {
 });
 
 // ---------- MOD flows (slice 1: theme) ----------
+app.post("/api/hosts", async (c) => {
+  try { return c.json(registerHost(await c.req.json())); }
+  catch (e) { return c.json({ error: (e as Error).message.slice(0, 300) }, 400); }
+});
 app.post("/api/ask", async (c) => {
   const { actor, host, text } = (await c.req.json()) as { actor: string; host: string; text: string };
   return c.json(await ask(actor, host, text));
 });
 app.post("/api/builds", async (c) => {
-  const { intentId } = (await c.req.json()) as { intentId: string };
-  try { return c.json(await buildFromIntent(intentId)); }
+  const { intentId, answers } = (await c.req.json()) as { intentId: string; answers?: Record<string, string[]> };
+  try { return c.json(await buildFromIntent(intentId, answers ?? {})); }
   catch (e) { return c.json({ error: (e as Error).message }, 400); }
 });
 app.post("/api/install", async (c) => {

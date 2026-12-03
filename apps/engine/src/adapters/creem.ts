@@ -40,7 +40,8 @@ export function accountOf(actor: string): string {
   return a;
 }
 export const houseAccount = () => process.env.CREEM_ACCOUNT_HOUSE!;
-export const devAccount = (host: string) => (host === "palabra" ? process.env.CREEM_ACCOUNT_DEV_PALABRA! : process.env.CREEM_ACCOUNT_DEV_PURR!);
+// Each host's developer account comes from CREEM_ACCOUNT_DEV_<HOST_ID>; hosts without one send that share to the house.
+export const devAccount = (host: string): string | undefined => process.env[`CREEM_ACCOUNT_DEV_${host.toUpperCase().replace(/-/g, "_")}`];
 
 type Tx = { id: string; reversal_of?: string | null; entries: { account_id: string; side: "debit" | "credit"; amount: string }[] };
 
@@ -80,8 +81,9 @@ export async function inheritTransaction(opts: {
 }) {
   const entries = [{ account_id: accountOf(opts.installer), side: "debit", amount: String(opts.price) }];
   if (opts.creator && opts.split.creator > 0) entries.push({ account_id: accountOf(opts.creator), side: "credit", amount: String(opts.split.creator) });
-  if (opts.split.hostDev > 0) entries.push({ account_id: devAccount(opts.host), side: "credit", amount: String(opts.split.hostDev) });
-  const houseAmt = opts.split.house + (opts.creator ? 0 : opts.split.creator) + opts.split.parent;
+  const dev = devAccount(opts.host);
+  if (dev && opts.split.hostDev > 0) entries.push({ account_id: dev, side: "credit", amount: String(opts.split.hostDev) });
+  const houseAmt = opts.split.house + (opts.creator ? 0 : opts.split.creator) + opts.split.parent + (dev ? 0 : opts.split.hostDev);
   if (houseAmt > 0) entries.push({ account_id: houseAccount(), side: "credit", amount: String(houseAmt) });
   const key = idemKey("inherit", ...opts.keyParts);
   const tx = await api<Tx>("POST", "/v1/customer-credits/transactions", { reference: opts.reference, idempotency_key: key, entries });
