@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { streamSSE } from "hono/streaming";
 import { env } from "./env.ts";
-import { db, currentEpoch, aiEnabled, setAiEnabled } from "./db.ts";
+import { db, currentEpoch, aiEnabled, setAiEnabled, getMeta, setMeta } from "./db.ts";
 import { publish, subscribe, listenerCount } from "./events.ts";
 import { ask, buildFromIntent, inherit } from "./pipeline.ts";
 import { registerHost } from "./hosts.ts";
@@ -22,6 +22,20 @@ import { readFileSync } from "node:fs";
 import { installsFor } from "./registry.ts";
 import { balance, grant } from "./adapters/creem.ts";
 
+// Crash guard: background work (builds, stream writes, CREEM calls) runs un-awaited; on Node 22 one stray rejection
+// would kill the process (Railway: "Deployment crashed"). Log it, remember it for /api/health, keep serving.
+const startedAt = new Date().toISOString();
+let lastError: { at: string; kind: string; message: string } | null = null;
+const remember = (kind: string, e: unknown) => {
+  const message = (e instanceof Error ? [`${e.name}: ${e.message}`, ...(e.stack ?? "").split("\n").slice(1, 4)].join(" | ") : String(e)).slice(0, 600);
+  lastError = { at: new Date().toISOString(), kind, message };
+  console.error(`[engine] ${kind}:`, message);
+  try { setMeta("last_error", JSON.stringify(lastError)); } catch { /* db unavailable */ }
+};
+process.on("unhandledRejection", (e) => remember("unhandledRejection", e));
+process.on("uncaughtException", (e) => remember("uncaughtException", e));
+const previousError = (() => { try { return JSON.parse(getMeta("last_error") ?? "null") as typeof lastError; } catch { return null; } })();
+
 const app = new Hono();
 
 app.get("/api/health", (c) =>
@@ -33,6 +47,8 @@ app.get("/api/health", (c) =>
     // Booleans only, never values. A key that failed authentication shows as false.
     keys: { ...env.has, elevenlabs: hasSpeech(), anthropic: env.has.anthropic && !authFailedProviders().includes("claude"), verda: env.has.verda && !authFailedProviders().includes("verda") },
     sseListeners: listenerCount(),
+    startedAt, uptimeS: Math.round(process.uptime()), memMB: Math.round(process.memoryUsage().rss / 1e6),
+    lastError: lastError ?? previousError,
   }),
 );
 
@@ -42,15 +58,20 @@ app.get("/api/stream", (c) => {
   const actors = q ? new Set(q.split(",").filter(Boolean)) : ("all" as const);
   const lastId = Number(c.req.header("Last-Event-ID") ?? 0) || undefined;
   return streamSSE(c, async (stream) => {
-    const unsub = subscribe(actors, (id, ev) => {
-      void stream.writeSSE({ id: String(id), event: ev.type, data: JSON.stringify(ev) });
+    let unsub = () => {};
+    // A write to a dropped connection must never throw out of the event bus: unsubscribe instead.
+    unsub = subscribe(actors, (id, ev) => {
+      if (stream.aborted) { unsub(); return; }
+      stream.writeSSE({ id: String(id), event: ev.type, data: JSON.stringify(ev) }).catch(() => unsub());
     }, lastId);
     await stream.writeSSE({ event: "hello", data: JSON.stringify({ type: "hello", actors: actors === "all" ? [] : [...actors], epoch: currentEpoch() }) });
     stream.onAbort(() => { unsub(); });
-    while (!stream.aborted) {
-      await stream.sleep(15000);
-      await stream.writeSSE({ event: "ping", data: "{}" }); // heartbeat keeps proxies from closing the stream
-    }
+    try {
+      while (!stream.aborted) {
+        await stream.sleep(15000);
+        await stream.writeSSE({ event: "ping", data: "{}" }); // heartbeat keeps proxies from closing the stream
+      }
+    } catch { /* client went away */ } finally { unsub(); }
   });
 });
 
