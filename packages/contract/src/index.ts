@@ -75,13 +75,21 @@ export const HostCard = z.object({
   collections: z.array(HostCollection),
   /** What mod.data.get(contract) returns, as a short TypeScript-like shape, so generated code fits any app. */
   dataShapes: z.record(z.string(), z.string().max(400)).optional(),
+  /** The app's UI anatomy in its own words (screens, regions, components, what can be restyled), so the planner
+   *  understands requests in UI-design terms ("the bubbles", "the header", "a tab"). */
+  anatomy: z.string().max(1200).optional(),
+  /** Native behaviours the app can switch on for a user (e.g. rich-text formatting in messages). A "setting" mod
+   *  turns one on. The planner picks by description; the engine never knows what a setting does, the app does. */
+  settings: z.array(z.object({ id: z.string(), description: z.string().max(200) })).optional(),
+  /** Named parts of the app's UI (mark elements with data-region="id"); hideable ones can be hidden by appearance mods. */
+  regions: z.array(z.object({ id: z.string(), description: z.string().max(120), hideable: z.boolean() })).optional(),
   /** Actions a mod may ask the app to perform via mod.host.act(id, args); the app checks each call. */
   actions: z.array(z.object({ id: z.string(), description: z.string().max(200), args: z.string().max(300) })).optional(),
 });
 export type HostCard = z.infer<typeof HostCard>;
 
 // ---------- Module kinds & manifest (§11.1, §11.3) ----------
-export const ModKind = z.enum(["theme", "card", "feature", "section"]);
+export const ModKind = z.enum(["theme", "card", "feature", "section", "setting"]);
 export type ModKind = z.infer<typeof ModKind>;
 
 export const ThemeRecipe = z.object({
@@ -319,7 +327,7 @@ export type ModEvent = z.infer<typeof ModEvent>;
 // ---------- Pricing (§19.3), deterministic, never LLM-priced ----------
 export function quoteFor(kind: ModKind, scope: IntentDecision["scope"]): Quote {
   const lines: z.infer<typeof QuoteLine>[] = [];
-  if (kind === "theme" || kind === "card") lines.push({ label: "Declarative module", credits: 10 });
+  if (kind === "theme" || kind === "card" || kind === "setting") lines.push({ label: "Declarative module", credits: 10 });
   else lines.push({ label: "Generated UI module", credits: 60 });
   if (scope.hostData) lines.push({ label: "Host data / shared state", credits: 20 });
   if (scope.research) lines.push({ label: "Research (Keenable)", credits: 10 });
@@ -337,7 +345,7 @@ export function quoteFor(kind: ModKind, scope: IntentDecision["scope"]): Quote {
     inheritCredits: roundTo5(inventCredits * 0.25),
     adaptCredits: roundTo5(inventCredits * 0.5),
     includedSeats: Math.min(2, Math.max(1, scope.seats)),
-    budget: { maxOutputTokens: kind === "theme" || kind === "card" ? 2000 : 12000, maxSeconds: kind === "theme" || kind === "card" ? 20 : 120 },
+    budget: { maxOutputTokens: kind === "theme" || kind === "card" || kind === "setting" ? 2000 : 12000, maxSeconds: kind === "theme" || kind === "card" || kind === "setting" ? 20 : 120 },
   };
 }
 
@@ -349,3 +357,5 @@ export function inheritSplit(price: number, opts: { rebateBps: number; hostDevBp
   const house = price - creator - hostDev - parent;
   return { creator, hostDev, parent, house };
 }
+
+

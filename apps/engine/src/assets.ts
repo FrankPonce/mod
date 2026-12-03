@@ -67,8 +67,11 @@ export function savePack(p: Pack, files: Record<string, string | Buffer>) {
 export function embedPack(p: Pack) {
   const dir = dirOf.get(p.id)!;
   const assets = p.stickers.map((s) => {
+    const src = `/api/packs/${p.id}/${s.file}`;
+    // Small artwork is inlined (content-addressed); photos are served by URL (they're large).
+    if (/\.(jpg|jpeg)$/.test(s.file)) return { id: s.id, label: s.label, tags: s.tags, url: src, src };
     const bytes = readFileSync(resolve(dir, s.file));
-    return { id: s.id, label: s.label, tags: s.tags, url: `data:${mimeOf(s.file)};base64,${bytes.toString("base64")}`, src: `/api/packs/${p.id}/${s.file}` };
+    return { id: s.id, label: s.label, tags: s.tags, url: `data:${mimeOf(s.file)};base64,${bytes.toString("base64")}`, src };
   });
   return { packId: p.id, title: p.title, license: p.license, assets, packDigest: digestOf(assets.map((a) => a.url)) };
 }

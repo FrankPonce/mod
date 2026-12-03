@@ -14,7 +14,8 @@
     "@mod/kit": "*",
     "hono": "^4.13.23",
     "linkedom": "^0.18.15",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@mod/sdk": "*"
   },
   "devDependencies": {
     "@types/node": "^22.18.0"

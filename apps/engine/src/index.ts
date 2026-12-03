@@ -10,6 +10,7 @@ import { listMessages, sendMessage } from "./messages.ts";
 import { assetPath, mimeOf } from "./assets.ts";
 import { resetDemo, ensureActors, retractBuild } from "./demo.ts";
 import { netGet } from "./net.ts";
+import { take, rulesFor, clientIp } from "./ratelimit.ts";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -77,6 +78,8 @@ app.post("/api/net", async (c) => {
 app.get("/api/threads/:id/messages", (c) => c.json(listMessages(c.req.param("id"))));
 app.post("/api/threads/:id/messages", async (c) => {
   const b = (await c.req.json()) as { from: string; text: string; type?: string; payload?: Record<string, unknown>; moduleDigest?: string };
+  const wait = adminDenied(c) ? take(rulesFor("message", clientIp(c.req.header.bind(c.req)))) : null;
+  if (wait) return c.json({ error: `Slow down: try again in ${wait}s`, retryAfter: wait }, 429);
   if (!b.from || typeof b.text !== "string") return c.json({ error: "from and text required" }, 400);
   return c.json(sendMessage({ threadId: c.req.param("id"), ...b }));
 });
@@ -86,10 +89,15 @@ app.post("/api/hosts", async (c) => {
 });
 app.post("/api/ask", async (c) => {
   const { actor, host, text, threadId } = (await c.req.json()) as { actor: string; host: string; text: string; threadId?: string };
+  const wait = adminDenied(c) ? take(rulesFor("ask", clientIp(c.req.header.bind(c.req)), actor)) : null;
+  if (wait) return c.json({ error: `You're asking very fast. Try again in ${wait}s.`, retryAfter: wait }, 429);
   return c.json(await ask(actor, host, text, threadId ?? null));
 });
 app.post("/api/builds", async (c) => {
   const { intentId, answers } = (await c.req.json()) as { intentId: string; answers?: Record<string, string[]> };
+  const actor = (db.prepare("select actor_id from intents where id = ?").get(intentId) as { actor_id: string } | undefined)?.actor_id;
+  const wait = adminDenied(c) ? take(rulesFor("build", clientIp(c.req.header.bind(c.req)), actor)) : null;
+  if (wait) return c.json({ error: `Build limit reached for now (protects the shared demo). Try again in ${Math.ceil(wait / 60)} min.`, retryAfter: wait }, 429);
   try { return c.json(await buildFromIntent(intentId, answers ?? {})); }
   catch (e) { return c.json({ error: (e as Error).message }, 400); }
 });
@@ -97,6 +105,13 @@ app.post("/api/install", async (c) => {
   const { actor, host, digest } = (await c.req.json()) as { actor: string; host: string; digest: string };
   try { return c.json(await inherit(actor, host, digest)); }
   catch (e) { return c.json({ error: (e as Error).message }, 400); }
+});
+// A user removes all their own mods from one app (no refunds; the registry keeps them for inheriting later).
+app.post("/api/installs/reset", async (c) => {
+  const { actor, host } = (await c.req.json()) as { actor: string; host: string };
+  if (!actor || !host) return c.json({ error: "actor and host required" }, 400);
+  const r = db.prepare("update installs set removed_at = datetime('now') where epoch = ? and actor_id = ? and host_id = ? and removed_at is null").run(currentEpoch(), actor, host);
+  return c.json({ removed: Number(r.changes) });
 });
 app.get("/api/installs", (c) => c.json(installsFor(c.req.query("actor") ?? "", c.req.query("host") ?? "")));
 app.get("/api/credits/:actor", async (c) => {

@@ -77,3 +77,8 @@ html[data-mod-bg] #root > div {
   background-size: cover;
   background-position: center;
 }
+
+/* Type scale from a theme mod: the app's top-level view zooms and its layout reflows. */
+html[data-mod-scale] #root > div {
+  zoom: var(--mod-font-scale); /* Chrome keeps % heights consistent under zoom; no compensation needed */
+}

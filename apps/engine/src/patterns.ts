@@ -15,11 +15,21 @@ export type UiPattern = {
   dont: string[];
   /** The feature is a vehicle for artwork (stickers, emoji…): it must ship with a pack, found or drawn. */
   needsAssets?: boolean;
+  /** What kind of artwork: small stickers (found or drawn) or photos (found with Keenable). */
+  assetKind?: "stickers" | "photos";
   /** Curated references for the convention (shown as sources, mode "curated"). */
   refs: { title: string; url: string }[];
 };
 
 export const PATTERNS: UiPattern[] = [
+  {
+    id: "appearance-controls", name: "Appearance menu / background picker / theme chooser",
+    signals: ["background menu", "background picker", "wallpaper picker", "background settings", "theme picker", "bg menu"],
+    kind: "feature", slots: ["header.actions", "screen"], needsAssets: true, assetKind: "photos",
+    do: ["A gallery of the provided photos (mod.assets.list) as large tappable thumbnails; tapping one applies it immediately with mod.host.act('appearance.set', { background: id })", "A 'None' option that resets with { background: null }", "Show which one is active (mod.host.act('appearance.get'))", "Optional accent colour swatches via { accentHex }", "Never change light/dark mode unless the user asked"],
+    dont: ["Applying one background instead of offering a choice", "Inventing image URLs"],
+    refs: [{ title: "Material 3: Image lists", url: "https://m3.material.io/components/lists/overview" }],
+  },
   {
     id: "media-picker", name: "Media picker (stickers, emoji, GIFs)",
     signals: ["sticker", "stickers", "emoji", "gif", "gifs", "meme", "memes", "reaction pack", "kaomoji"],
@@ -99,6 +109,10 @@ const norm = (s: string) => ` ${s.toLowerCase().normalize("NFD").replace(/[̀-ͯ
 /** Best matching pattern for a request (most signal hits; multi-word signals count double). */
 export function matchPattern(text: string): UiPattern | null {
   const t = norm(text);
+  if (/\b(backgrounds?|wallpapers?)\b/.test(t)
+    && /\b(menus?|pickers?|choosers?|selectors?|editors?|settings|controls|options)\b/.test(t)) {
+    return PATTERNS.find((p) => p.id === "appearance-controls")!;
+  }
   let best: { p: UiPattern; score: number } | null = null;
   for (const p of PATTERNS) {
     const score = p.signals.reduce((s, sig) => s + (t.includes(norm(sig)) ? (sig.includes(" ") ? 2 : 1) : 0), 0);
@@ -108,11 +122,14 @@ export function matchPattern(text: string): UiPattern | null {
 }
 
 /** Compact table for the resolver prompt. */
+/** Catalogue for the planner: id, purpose and conventional placement. */
+export const PATTERN_CATALOG = PATTERNS.map((p) => `- ${p.id}: ${p.name} (slots ${p.slots.join(" > ")})`).join("\n");
+
 export const PATTERN_GUIDE = PATTERNS.map((p) => `- ${p.name} → kind "${p.kind}", slots ${p.slots.join(" > ")}. Not: ${p.dont[0]}.`).join("\n");
 
 /** Re-rank the decision's contributions to the convention, limited to slots the app offers. */
 export function applyPattern(d: IntentDecision, p: UiPattern, offered: string[]): IntentDecision {
-  if (d.kind === "theme" && p.kind !== "theme") return d;
+  if (d.kind === "theme" && p.kind !== "theme" && p.id !== "appearance-controls") return d;
   const slots = p.slots.filter((s) => offered.length === 0 || offered.includes(s));
   if (!slots.length) return d;
   const first = d.predictedContributions[0];
@@ -120,5 +137,11 @@ export function applyPattern(d: IntentDecision, p: UiPattern, offered: string[])
   const icon = first?.icon ?? "sparkles";
   const kept = d.predictedContributions.filter((c) => slots.includes(c.slot));
   const ordered = slots.map((s) => kept.find((c) => c.slot === s) ?? { slot: s, label, icon, heightHint: s === "composer.tray" ? 280 : 48 });
+  if (p.id === "appearance-controls") return {
+    ...d, kind: "feature", capabilityKey: d.kind === "theme" || d.capabilityKey.startsWith("theme.") ? "appearance.background.controls" : d.capabilityKey,
+    summary: d.kind === "theme" ? "Choose and change the app background from a menu" : d.summary,
+    predictedContributions: d.kind === "theme" ? ordered.map((c) => ({ ...c, label: "Backgrounds", icon: "image" })) : ordered,
+    scope: { ...d.scope, generatedUI: true },
+  };
   return { ...d, kind: d.kind === "theme" ? d.kind : p.kind, predictedContributions: ordered };
 }

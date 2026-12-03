@@ -103,6 +103,8 @@ A module calls these (all async) and `ModFrame` answers:
 
 Theme tokens are pushed into the iframe on load and on every theme change.
 
+Background menus are generated interactive features, not theme recipes. The MOD provider adds `appearance.background.get` and `appearance.background.set` to its registered host card. These use the existing manifest-checked `mod.host.act` bridge; set accepts a built-in token-based preset (`default`, `glow`, `dusk`, `calm`) or a user-supplied HTTPS `imageUrl`. Choices persist per actor and host independently of light/dark mode. The resolver sees host actions, retains the complete original request, and explicit background-menu patterns can correct a mistaken theme classification. Codegen must include the background-set action before publishing such a menu.
+
 ### Adding an app (host)
 
 1. `apps/hosts/src/<app>/host.ts`: export a `HostCard` with:

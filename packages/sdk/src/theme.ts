@@ -70,3 +70,17 @@ export const ROLE_VARS: Record<TokenRole, string> = {
   bubbleOutText: "--mod-bubble-out-text", bubbleIn: "--mod-bubble-in", bubbleInText: "--mod-bubble-in-text",
   danger: "--mod-danger", success: "--mod-success",
 };
+
+/** Any hex colour → the OKLCH hue/chroma the theme engine uses (so every named colour maps exactly, no tables). */
+export function accentFromHex(hexColour: string): { hue: number; chroma: number } {
+  const c = toOklch(hexColour);
+  return { hue: Math.round(c?.h ?? 0), chroma: Math.min(0.26, Math.max(0.03, c?.c ?? 0.15)) };
+}
+
+/** Accent tokens for LIGHT mode in any hue (accent + on-accent text with AA contrast), so accents work in both modes. */
+export function lightAccent(hue: number, chroma: number): { accent: string; accentText: string; bubbleOut: string; bubbleOutText: string } {
+  let l = 0.6;
+  let accent = hex(l, chroma, hue);
+  while (wcagContrast("#ffffff", accent) < 4.5 && l > 0.3) { l -= 0.02; accent = hex(l, chroma, hue); }
+  return { accent, accentText: "#ffffff", bubbleOut: accent, bubbleOutText: "#ffffff" };
+}

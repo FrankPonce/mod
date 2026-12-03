@@ -3,8 +3,15 @@ import type { HostCard } from "@mod/contract";
 
 export const purrCard: HostCard = {
   hostId: "purr",
-  name: "Purr",
+  name: "Messages",
   summary: "A small messaging app for one-to-one chats.",
+  anatomy: "One chat screen. Header: the other person's avatar and name, then icon buttons on the right (header.actions). Message list: my messages are accent-coloured bubbles on the right, theirs are neutral bubbles on the left, over the app background. Composer at the bottom: icon buttons on the left (composer.actions), a rounded text field, and an accent send button; a tray can slide up above it (composer.tray). Full screens open as sheets (screen). No navigation bar.",
+  regions: [
+    { id: "header.avatar", description: "the other person's round avatar in the header", hideable: true },
+    { id: "header.subtitle", description: "the small app name under the person's name", hideable: true },
+    { id: "message.timestamp", description: "the time shown inside each message bubble", hideable: true },
+  ],
+  settings: [{ id: "messages.formatting", description: "Rich-text formatting in messages: **bold**, _italic_, `code` and ~~strikethrough~~ (markdown-style)." }],
   locale: "en",
   slots: ["header.actions", "screen", "composer.actions", "composer.tray", "message.renderer:mod.sticker", "settings.section", "theme.tokens"],
   dataContracts: ["threads.v1", "messages.v1"],
