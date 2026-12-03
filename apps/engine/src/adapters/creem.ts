@@ -85,6 +85,14 @@ export async function debit(actor: string, amount: number, reference: string, ke
   return tx;
 }
 
+/** Grant credits (admin top-up for testing; test mode only). */
+export async function grant(actor: string, amount: number, reference: string) {
+  const key = idemKey("grant", actor, reference);
+  const tx = await api<Tx>("POST", `/v1/customer-credits/accounts/${accountOf(actor)}/credit`, { amount: String(amount), reference, idempotency_key: key });
+  record(actor, "grant", amount, tx, reference, key, "done");
+  return tx;
+}
+
 /** Guarded reversal (§19.6): reverse has no idempotency key, so never reverse twice. */
 export async function reverse(actor: string, txId: string, reference: string) {
   const done = db.prepare("select 1 from credit_events where kind = 'reverse' and reference = ? and status = 'done'").get(reference);

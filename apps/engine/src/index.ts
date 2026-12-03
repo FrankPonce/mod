@@ -16,7 +16,7 @@ import { resolve, relative } from "node:path";
 import { authFailedProviders } from "./adapters/llm.ts";
 import { readFileSync } from "node:fs";
 import { installsFor } from "./registry.ts";
-import { balance } from "./adapters/creem.ts";
+import { balance, grant } from "./adapters/creem.ts";
 
 const app = new Hono();
 
@@ -130,6 +130,19 @@ app.post("/api/admin/retract", async (c) => {
 app.get("/api/admin/builds", (c) => {
   if (adminDenied(c)) return c.json({ error: "forbidden" }, 403);
   return c.json(db.prepare("select b.id, b.actor_id, b.state, b.digest, b.reversal, b.created_at, a.capability_key from builds b left join artifacts a on a.digest = b.digest order by b.created_at desc limit 20").all());
+});
+
+// Admin top-up for testing (CREEM test mode).
+app.post("/api/admin/grant", async (c) => {
+  if (adminDenied(c)) return c.json({ error: "forbidden" }, 403);
+  const { actor, amount } = (await c.req.json()) as { actor: string; amount: number };
+  if (!Number.isInteger(amount) || amount <= 0 || amount > 10_000) return c.json({ error: "amount must be 1..10000" }, 400);
+  try {
+    await grant(actor, amount, `grant_${Date.now()}`);
+    const bal = await balance(actor);
+    publish({ type: "credits.changed", actor, balance: bal });
+    return c.json({ actor, granted: amount, balance: bal });
+  } catch (e) { return c.json({ error: (e as Error).message }, 400); }
 });
 
 app.post("/api/admin/reset", async (c) => {
