@@ -2,51 +2,55 @@
 
 **Invent once. Inherit everywhere.**
 
-You ask an app for a feature it doesn't have, in plain words. If someone already built that feature, you get it in under a second. If nobody has, MOD:
+You ask an app for a feature it doesn't have, in plain words. If someone already built it, you get it in about a second, with no AI call. If nobody has, MOD:
 
-1. researches what it needs with **Keenable** (API docs, licences),
-2. writes a small module with an LLM (Verda or Claude),
-3. checks it and runs it in a sandbox,
-4. charges **CREEM** credits (refunded automatically if the build fails),
-5. installs it live, with no reload.
+1. **plans** it like a UI designer: what kind of thing it is (toggle, attachment, tab, card, gesture, content…) and where it belongs in *this* app,
+2. **researches** it with **Keenable**: design guidance, live data sources, photos and artwork,
+3. **builds** it with an LLM (Verda models, Claude as fallback): a sandboxed module, app content (flashcards, clothes for a pet), a setting or a theme,
+4. **checks** it (static verifier + a live render check for mods that use real data),
+5. **charges CREEM** credits up front (refunded automatically if the build fails) and installs it live, with no reload.
 
-Everyone who asks after you inherits your module, and you earn a share of what they pay.
+Everyone who asks after you **inherits** it: the creator earns 20% and the app developer 10% of every inherit, in one balanced CREEM transaction.
 
 Built at the NS27 Arctic Express Ground Hack (Main track: Keenable × CREEM), 3 December 2026.
 
-**Live demo:** https://modengine-production.up.railway.app/demo
+| | |
+|---|---|
+| **Demo console** (3 live phones) | https://modengine-production.up.railway.app/demo |
+| **On your phone** (full screen, scan or open) | Leo: [/purr?as=leo&qr=1](https://modengine-production.up.railway.app/purr?as=leo&qr=1) · Mia: [/purr?as=mia&qr=1](https://modengine-production.up.railway.app/purr?as=mia&qr=1) · Mochi: [/pet?as=sam&qr=1](https://modengine-production.up.railway.app/pet?as=sam&qr=1) |
+| **Marketplace** (every mod, creators, installs) | https://modengine-production.up.railway.app/market |
+| **Landing site · pitch deck** | https://modengine-production.up.railway.app/ · [/deck](https://modengine-production.up.railway.app/deck/) |
+| **Pitch script** | [docs/PITCH.md](docs/PITCH.md) |
+
+## Three apps, one engine
+
+- **Messages** (`/purr`): a chat app. Try *"double-tap a message to send a heart"*, *"add cat stickers so I can send them to Mia"*, *"a button to send my location"*, *"dark mode with orange accents and a field of flowers as background"*, *"a card with the next Miami bus"*.
+- **Flashcards** (`/palabra`): Spanish vocabulary with natural speech (ElevenLabs). Try *"a deck about vehicles"*, then *"add 4 more cards to it"*; *"add a speaking practice section"*.
+- **Mochi** (`/pet`): a virtual-pet game. Try *"a pirate outfit"* (hat, eyepatch and shirt drawn to fit the pet), *"make Mochi a cat"* (redraws the pet itself), *"beach background"* (becomes its room), *"add a whack-a-mole game that pays coins"* (a new tab). For game studios this is DLC on autopilot: players make the skins, add-ons and mini-games, and the studio earns on every one.
+
+Every app joins MOD by describing itself in a **host card** (its parts, slots, data, actions and settings). The engine contains no app-specific code: Mochi was added as a third app without engine changes beyond generic fields.
 
 ## Try it
 
-1. Open **https://modengine-production.up.railway.app/demo** on a laptop. You'll see three phones: Leo and Mia in Purr, and Sam in Palabra.
-2. On **Leo's** phone tap ✨ and type *"add cat stickers so I can send them to Mia"* → **Build**. In about 10 s a sticker button appears by Leo's message box, and Mia gets a gift banner with the same tray. Tap a cat to send it.
-3. Tap ✨ again and type *"dark mode"* → **Build**, then tap the moon. On Mia's phone, ask for *"night mode"*: it's **inherited** (no AI, 5 credits) and Leo earns a share.
-4. Switch Leo to **Palabra** (the ⇄ chip above his phone) and ask *"add a speaking practice section"*. Pick decks, build, then on **Sam's** phone ask *"I want to practise pronunciation"* to inherit it.
+1. Open **/demo** on a laptop: Leo and Mia in Messages, Sam in Flashcards (the ⇄ chip switches any phone to another app; 📱 QR opens that phone on your own phone).
+2. On **Leo's** phone tap ✨, type *"add cat stickers so I can send them to Mia"* → **Build**. A sticker button appears by the composer and Mia gets a gifted seat.
+3. On **Mia's** phone ask for the same thing: it's **inherited** (no AI) and Leo's earnings tick up.
+4. Out of credits? **Top up** buys a CREEM credit pack (test card 4111 1111 1111 1111). In phone mode the checkout opens inside the app.
 
-Single phones: `/purr?as=leo`, `/purr?as=mia`, `/palabra?as=sam` (open them on real phones; the speaking mod uses the microphone in Chrome).
-Credits are CREEM **test mode**. To start over: `npm run demo:reset -- --live` (needs the admin token).
-
-## What the demo shows
-
-Three phones side by side: Leo and Mia chat in **Purr** (a messaging app), and Sam studies with **Palabra** (Spanish flashcards).
-
-| Leo asks | What happens |
-|---|---|
-| "dark mode" | Keenable reads Material + WCAG guidance, a palette is generated with contrast checked, and a moon toggle appears in the header. Mia then gets the same mode by inheriting it, with no AI call. |
-| "add cat stickers so I can send them to Mia" | MOD finds the original *Gatos* sticker pack, Keenable checks its CC0 licence, and the LLM writes a sticker tray. Leo's composer gets a sticker button, and Mia gets it too because Leo's purchase included a second seat. Stickers arrive as real messages. |
-| "add a speaking practice section" (in Palabra) | MOD asks *which decks?* with real counts, then builds a Speaking tab with text-to-speech, the microphone and scoring. When Sam later asks "I want to practise pronunciation", MOD recognises it as the same feature and Sam inherits it for 30 credits instead of 110. |
+Credits are CREEM **test mode**. To start over, use **Reset marketplace** in the console or `npm run demo:reset -- --live` (needs the admin token).
 
 ## How it works (one paragraph)
 
-Each app describes itself to MOD with a **host card**: the slots it offers (header button, composer tray, nav tab…), its data and the actions a mod may perform. The engine is app-agnostic. A request is resolved into a structured decision; a **UI pattern library** decides where the feature belongs (stickers go in a composer tray, never a tab) and pricing is fixed by rule. Generated modules are HTML fragments that run in an opaque-origin sandboxed iframe with a no-network CSP. They reach the app only through a small `window.mod` bridge, and the app checks every call against the module's manifest.
+The planner (one LLM call) reads the app's host card and a design curriculum (29 HCI interaction archetypes, a component library, a design glossary and placement principles) and routes each request to the right surface: **appearance** (theme tokens, background photos via Keenable), **setting** (a declared switch, e.g. double-tap reaction), **content** (the app's own items, e.g. a deck, wardrobe clothes or a pet body drawn in the app's frame), **module** (generated UI in a slot), or **refine** (edit something you already have, with lineage). Generated modules are HTML fragments in an opaque-origin sandboxed iframe with a strict CSP. They reach the app only through a small `window.mod` bridge (data, actions, assets, speech, geolocation, and network via an engine proxy limited to each mod's allowlisted hosts), and the app checks every call against the module's manifest. Generated SVG (clothes, pet bodies) passes a whitelist sanitizer.
 
 ## Goals
 
 1. **Invent once, inherit everywhere.** A feature built for one person becomes instantly available to everyone, in any app that offers the right slots.
-2. **Safe by construction.** Generated code never touches the app directly: sandbox, no network, and every bridge call is checked against its manifest.
-3. **Fair, visible money.** Prices are deterministic; failed builds refund automatically; creators and app developers earn on every inherit (CREEM).
-4. **Grounded, not guessed.** Research (Keenable) and curated UI conventions shape what gets built, and the sources are recorded.
-5. **Any app can join** with one host card: no engine changes.
+2. **Understand interfaces.** Place features the way a designer would: toggles in the header, attachments by the composer, games as tabs, content inside the app.
+3. **Safe by construction.** Sandbox, manifest-gated bridge, allowlisted network, sanitized artwork.
+4. **Fair, visible money.** Deterministic prices, automatic refunds, creators and app developers paid on every inherit (CREEM).
+5. **Grounded, not guessed.** Keenable research and curated UI conventions shape what gets built.
+6. **Any app can join** with one host card: no engine changes.
 
 ## Roadmap
 
