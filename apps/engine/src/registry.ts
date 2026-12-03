@@ -39,7 +39,7 @@ export function install(actor: string, host: string, digest: string, via: "inven
 
 export function installsFor(actor: string, host: string) {
   const rows = db.prepare(`select i.id, i.digest, i.config_json, a.manifest_json from installs i join artifacts a on a.digest = i.digest
-    where i.epoch = ? and i.actor_id = ? and i.host_id = ? and i.removed_at is null`).all(currentEpoch(), actor, host) as
+    where i.epoch = ? and i.actor_id = ? and i.host_id = ? and i.removed_at is null order by i.created_at, i.rowid`).all(currentEpoch(), actor, host) as
     { id: string; digest: string; config_json: string; manifest_json: string }[];
   return rows.map((r) => ({ id: r.id, digest: r.digest, via: JSON.parse(r.config_json).via as string, manifest: JSON.parse(r.manifest_json) as ModManifest }));
 }

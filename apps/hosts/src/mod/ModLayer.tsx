@@ -86,18 +86,30 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
     if (ev.type === "mod.gifted" && ev.to === actor && ev.host === host) { setGift({ from: ev.from, title: ev.title, digest: ev.digest }); setJustInstalled(ev.digest); void refresh(); }
   }), [actor, host, refresh]);
 
-  const themeMod = installs.find((i) => i.manifest.kind === "theme");
-  // Apply palette whenever theme or installed recipe changes.
+  // The most recently installed theme wins (e.g. a custom "dark + orange + flowers" over a plain dark mode).
+  const themeMod = [...installs].reverse().find((i) => i.manifest.kind === "theme");
+  // A theme installed just now switches on, so the user sees what they asked for.
+  useEffect(() => {
+    if (justInstalled && installs.some((i) => i.digest === justInstalled && i.manifest.kind === "theme")) {
+      setTheme("dark");
+      localStorage.setItem(`mod.theme.${actor}.${host}`, "dark");
+    }
+  }, [justInstalled, installs, actor, host]);
+  // Appearance surface (SDK-level, works for any app): palette tokens + accent + background picture.
   useEffect(() => {
     const root = document.documentElement;
     if (!themeMod || theme === "light" || !light.current) {
       for (const v of Object.values(ROLE_VARS)) root.style.removeProperty(v);
+      root.style.removeProperty("--mod-bg-image");
+      delete root.dataset.modBg;
       root.style.colorScheme = "light";
       return;
     }
-    const recipe = (themeMod.manifest.config as { recipe: ThemeRecipe }).recipe;
-    const { dark } = darkPalette(light.current, recipe);
+    const cfg = themeMod.manifest.config as { recipe: ThemeRecipe; background?: { src: string } | null };
+    const { dark } = darkPalette(light.current, cfg.recipe);
     for (const [role, v] of Object.entries(ROLE_VARS) as [TokenRole, string][]) root.style.setProperty(v, dark[role]);
+    if (cfg.background?.src) { root.style.setProperty("--mod-bg-image", `url("${cfg.background.src}")`); root.dataset.modBg = "1"; }
+    else { root.style.removeProperty("--mod-bg-image"); delete root.dataset.modBg; }
     root.style.colorScheme = "dark";
   }, [theme, themeMod]);
 

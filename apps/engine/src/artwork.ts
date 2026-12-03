@@ -201,3 +201,62 @@ export async function makePack(subject: string, locale: string, request: string,
   });
   return found ?? (await draw(plan, buildId, stage));
 }
+
+// ---------- Background photos (themes) ----------
+// Licence allowlist for photos: hosts whose files are under a known free licence. Data, not subjects.
+const PHOTO_SOURCES = [
+  { match: /(^|\.)images\.unsplash\.com$/, name: "Unsplash", license: "Unsplash License (free to use)" },
+  { match: /(^|\.)images\.pexels\.com$/, name: "Pexels", license: "Pexels License (free to use)" },
+  { match: /(^|\.)upload\.wikimedia\.org$/, name: "Wikimedia Commons", license: "Wikimedia Commons (free licence; see source page)" },
+] as const;
+
+async function downloadPhoto(url: string): Promise<{ ext: "jpg" | "png" | "webp"; body: Buffer } | null> {
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": "MOD/1.0 (+hackathon demo)" }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null;
+    const type = r.headers.get("content-type") ?? "";
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 20_000 || buf.length > 4_000_000) return null;
+    if (type.includes("jpeg") && buf[0] === 0xff && buf[1] === 0xd8) return { ext: "jpg", body: buf };
+    if (type.includes("png") && buf.subarray(1, 4).toString() === "PNG") return { ext: "png", body: buf };
+    if (type.includes("webp") && buf.subarray(8, 12).toString() === "WEBP") return { ext: "webp", body: buf };
+    return null;
+  } catch { return null; }
+}
+
+/** Find an openly licensed photo for any description and store it in the asset library. */
+export async function findBackground(query: string, buildId: string, stage: Stage): Promise<{ src: string; page: string; credit: string; license: string } | null> {
+  stage(`Keenable is looking for an openly licensed photo of "${query}"…`);
+  const queries = [`${query} photo unsplash`, `${query} free stock photo pexels`, `${query} wikimedia commons photograph`];
+  const found = await Promise.all(queries.map((q) => search(q, buildId, 5).then((r) => r.hits).catch(() => [])));
+  const pages = [...new Set(found.flat().map((h) => h.url))].slice(0, 10);
+  if (!pages.length) return null;
+  const { pages: withImages } = await fetchImages(pages, buildId, 20);
+  const want = new Set(words(query).map((w) => w.replace(/(es|s)$/, "")));
+  type C = { url: string; page: string; src: (typeof PHOTO_SOURCES)[number]; score: number };
+  const cands: C[] = [];
+  for (const p of withImages) for (const img of p.images) {
+    let host = "";
+    try { host = new URL(img.url).hostname; } catch { continue; }
+    const src = PHOTO_SOURCES.find((s) => s.match.test(host));
+    if (!src || /avatar|profile|logo|icon|placeholder/i.test(img.url)) continue;
+    const text = `${img.alt ?? ""} ${p.title} ${img.url}`;
+    const score = words(text).filter((w) => want.has(w.replace(/(es|s)$/, ""))).length;
+    cands.push({ url: img.url, page: p.url, src, score });
+  }
+  cands.sort((a, b) => b.score - a.score);
+  stage(`Found ${cands.length} licensed photos; picking the best match…`);
+  for (const c of cands.slice(0, 6)) {
+    // Ask for a reasonable size from CDNs that support it.
+    const sized = c.src.name === "Unsplash" ? c.url.replace(/([?&])w=\d+/, "$1w=1600").replace(/^([^?]+)$/, "$1?w=1600&q=80") : c.src.name === "Pexels" ? c.url.split("?")[0] + "?auto=compress&cs=tinysrgb&w=1600" : c.url;
+    const dl = (await downloadPhoto(sized)) ?? (await downloadPhoto(c.url));
+    if (!dl) continue;
+    const id = `bg-${slug(query)}-${createHash("sha256").update(dl.body).digest("hex").slice(0, 6)}`;
+    const file = `background.${dl.ext}`;
+    savePack({ id, title: query, description: `Background photo: ${query}`, tags: words(query), license: { id: c.src.license, author: c.src.name, source: c.page },
+      stickers: [{ id: "background", label: query, tags: words(query), file }] }, { [file]: dl.body });
+    stage(`Background: ${c.src.name} photo of "${query}"`);
+    return { src: `/api/packs/${id}/${file}`, page: c.page, credit: c.src.name, license: c.src.license };
+  }
+  return null;
+}

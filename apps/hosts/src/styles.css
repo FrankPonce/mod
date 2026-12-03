@@ -67,3 +67,13 @@ body {
 .mod-pop { animation: mod-pop 0.5s cubic-bezier(.2,1.4,.4,1); }
 @keyframes mod-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mod-skeleton, .mod-pop { animation: none; } }
+
+/* Appearance surface: a theme mod's background picture sits behind the app's top-level view,
+   under a scrim in the theme's own background colour so text keeps its contrast. */
+html[data-mod-bg] #root > div {
+  background-image:
+    linear-gradient(color-mix(in oklch, var(--mod-bg) 62%, transparent), color-mix(in oklch, var(--mod-bg) 78%, transparent)),
+    var(--mod-bg-image);
+  background-size: cover;
+  background-position: center;
+}

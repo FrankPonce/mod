@@ -94,6 +94,12 @@ export const ThemeRecipe = z.object({
   mutedL: z.number().min(0.6).max(0.82),
   hueShift: z.number().min(-15).max(15),
   contrastTarget: z.enum(["AA", "AAA"]),
+  /** Accent colour the user asked for, as an OKLCH hue in degrees (orange ≈ 50, red ≈ 25, green ≈ 145, blue ≈ 255, purple ≈ 300, pink ≈ 350). Null keeps the app's accent hue. */
+  accentHue: z.number().min(0).max(360).nullable(),
+  /** Accent saturation (OKLCH chroma); vivid ≈ 0.18, muted ≈ 0.08. Null keeps the app's. */
+  accentChroma: z.number().min(0.03).max(0.26).nullable(),
+  /** Background picture the user asked for, as a short image search phrase (e.g. "field of flowers"); null for none. */
+  backgroundQuery: z.string().max(60).nullable(),
 });
 export type ThemeRecipe = z.infer<typeof ThemeRecipe>;
 

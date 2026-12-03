@@ -73,7 +73,7 @@ export function embedPack(p: Pack) {
   return { packId: p.id, title: p.title, license: p.license, assets, packDigest: digestOf(assets.map((a) => a.url)) };
 }
 
-export const mimeOf = (file: string) => (file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/svg+xml");
+export const mimeOf = (file: string) => (file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : file.endsWith(".jpg") ? "image/jpeg" : "image/svg+xml");
 
 export const LICENSE_PAGES: Record<string, string> = {
   "CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",

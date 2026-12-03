@@ -8,6 +8,7 @@ const toOklch = converter("oklch");
 export const DEFAULT_RECIPE: ThemeRecipe = {
   name: "Night Owl", baseL: 0.19, surfaceStepL: 0.04, chromaScale: 0.7,
   accentL: 0.74, textL: 0.95, mutedL: 0.74, hueShift: 0, contrastTarget: "AA",
+  accentHue: null, accentChroma: null, backgroundQuery: null,
 };
 
 export const CONTRAST_PAIRS: [TokenRole, TokenRole][] = [
@@ -35,7 +36,7 @@ export function darkPalette(light: Palette, r: ThemeRecipe): { dark: Palette; re
     if (step !== undefined) dark[role] = hex(r.baseL + step * r.surfaceStepL, c * r.chromaScale * 0.35, shift(h));
     else if (role === "text" || role === "bubbleInText") dark[role] = hex(r.textL, Math.min(c, 0.02), shift(h));
     else if (role === "textMuted") dark[role] = hex(r.mutedL, Math.min(c, 0.03), shift(h));
-    else if (role === "accent" || role === "bubbleOut") dark[role] = hex(r.accentL, c * r.chromaScale, h);
+    else if (role === "accent" || role === "bubbleOut") dark[role] = hex(r.accentL, r.accentChroma ?? c * r.chromaScale, r.accentHue ?? h);
     else if (role === "danger" || role === "success") dark[role] = hex(0.72, c * 0.9, h);
     else dark[role] = light[role]; // accentText / bubbleOutText: decided by the contrast fix below
   }
