@@ -2,7 +2,7 @@
 export type Stats = { hunger: number; energy: number; fun: number; clean: number };
 import type { Slot } from "./wardrobe.ts";
 export type { Slot };
-export type PetState = { name: string; coins: number; stats: Stats; asleep: boolean; owned: string[]; outfit: Partial<Record<Slot, string>>; at: number };
+export type PetState = { name: string; coins: number; stats: Stats; asleep: boolean; owned: string[]; outfit: Partial<Record<Slot, string>>; skin?: string | null; species?: string; at: number };
 
 const key = (actor: string) => `mod.pet.${actor}`;
 const fresh = (): PetState => ({ name: "Mochi", coins: 120, stats: { hunger: 70, energy: 80, fun: 60, clean: 75 }, asleep: false, owned: [], outfit: {}, at: Date.now() });

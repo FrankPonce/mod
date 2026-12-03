@@ -29,6 +29,16 @@ export const SLOT_SPECS: Record<Slot, SlotSpec> = {
 export const SLOTS = Object.keys(SLOT_SPECS) as Slot[];
 export const slotOf = (s: unknown): Slot | null => (SLOTS as string[]).includes(String(s)) ? (s as Slot) : null;
 
+/** Redrawing the pet itself (species / body). The app keeps drawing the face (eyes, cheeks, mouth) on top at fixed
+ *  anchors, so expressions, blinking, sleep and every wardrobe item keep working on any body. */
+export const SKIN_GUIDE = [
+  "Draw the pet's BODY as the requested creature, in the SVG frame viewBox 0 0 200 200, facing the viewer, cute chibi proportions: one big round head-body.",
+  "Keep the silhouette inside x 26..174, y 30..192 and keep these anchors so clothes still fit: main body mass ≈ ellipse centre (100,118) rx 70 ry 64 (head top near y 52); two feet/paws near (75,182) and (125,182); ears/horns/antennae sit on top around (64,58) and (136,58) (cat ears pointy, dog ears floppy, bunny ears tall, dragon horns, etc.); a tail may come out at the lower right (150..196, 140..186).",
+  "DO NOT draw eyes, pupils, cheeks or a mouth: the app draws them at (78,105), (122,105), cheeks (62,128),(138,128), mouth (100,128). Leave that face area a plain, light, even fill (a lighter face/muzzle patch is good) so the face reads well. Whiskers, nose and freckles may go on the face only outside x 66..134 × y 90..138, except a small nose at (100,118).",
+  "Draw ONLY SVG shapes: g, path, circle, ellipse, rect, polygon, polyline, line, defs/linearGradient/radialGradient/stop. No text, image, use, style, script or URLs.",
+  "Style: cute flat cartoon matching a mobile pet game; soft fills, a darker outline of the body colour (stroke-width 3, round joins/caps), a lighter belly/muzzle, one soft white highlight on the head; species details (stripes, spots, scales, fluff) drawn simply. 8-40 elements.",
+].join("\n");
+
 export const WARDROBE_GUIDE = [
   "Pet frame: SVG viewBox 0 0 200 200, the pet faces the viewer; it is a round blob, ellipse centre (100,118) rx 72 ry 66 (head top y=52, sides x 28..172, bottom y 184); it has no arms, mouth at (100,128), cheeks (62,128),(138,128).",
   "Pick the slot from what the item IS, then place it exactly at that slot's anchor:",

@@ -8,8 +8,10 @@ const line = { stroke: "var(--pet-line)", strokeWidth: 3, strokeLinejoin: "round
 
 export type Worn = { slot: Slot; node: ReactNode; key: string };
 
-export function PetSvg({ mood, asleep, eating, worn, className, onClick }: {
+export function PetSvg({ mood, asleep, eating, worn, className, onClick, skin, species }: {
   mood: "happy" | "meh" | "sad"; asleep: boolean; eating: boolean; worn: Worn[]; className?: string; onClick?: () => void;
+  /** A generated body (pet.skin) replaces the default blob; the face is still drawn by the app on top. */
+  skin?: ReactNode; species?: string;
 }) {
   const layer = (s: Slot) => worn.filter((w) => w.slot === s).map((w) => <g key={w.key}>{w.node}</g>);
   const mouth = eating ? <ellipse cx="100" cy="132" rx="11" ry="9" style={c("mouth")} {...line} />
@@ -27,19 +29,23 @@ export function PetSvg({ mood, asleep, eating, worn, className, onClick }: {
       </g>
     );
   return (
-    <svg viewBox="0 0 200 200" className={className} onClick={onClick} role="img" aria-label={`Mochi looks ${asleep ? "asleep" : mood}`}>
+    <svg viewBox="0 0 200 200" className={className} onClick={onClick} role="img" aria-label={`Your ${species ?? "pet"} looks ${asleep ? "asleep" : mood}`}>
       <ellipse cx="100" cy="192" rx="56" ry="7" style={c("shadow")} />
       {layer("back")}
-      <ellipse cx="64" cy="58" rx="14" ry="22" transform="rotate(-24 64 58)" style={c("fur")} {...line} />
-      <ellipse cx="136" cy="58" rx="14" ry="22" transform="rotate(24 136 58)" style={c("fur")} {...line} />
-      <ellipse cx="64" cy="60" rx="6" ry="12" transform="rotate(-24 64 60)" style={c("blush")} />
-      <ellipse cx="136" cy="60" rx="6" ry="12" transform="rotate(24 136 60)" style={c("blush")} />
-      <ellipse cx="75" cy="182" rx="17" ry="9" style={c("fur-dark")} {...line} />
-      <ellipse cx="125" cy="182" rx="17" ry="9" style={c("fur-dark")} {...line} />
-      <ellipse cx="100" cy="118" rx="72" ry="66" style={c("fur")} {...line} />
-      <ellipse cx="100" cy="146" rx="42" ry="32" style={c("belly")} />
+      {skin ?? (
+        <g>
+        <ellipse cx="64" cy="58" rx="14" ry="22" transform="rotate(-24 64 58)" style={c("fur")} {...line} />
+        <ellipse cx="136" cy="58" rx="14" ry="22" transform="rotate(24 136 58)" style={c("fur")} {...line} />
+        <ellipse cx="64" cy="60" rx="6" ry="12" transform="rotate(-24 64 60)" style={c("blush")} />
+        <ellipse cx="136" cy="60" rx="6" ry="12" transform="rotate(24 136 60)" style={c("blush")} />
+        <ellipse cx="75" cy="182" rx="17" ry="9" style={c("fur-dark")} {...line} />
+        <ellipse cx="125" cy="182" rx="17" ry="9" style={c("fur-dark")} {...line} />
+        <ellipse cx="100" cy="118" rx="72" ry="66" style={c("fur")} {...line} />
+        <ellipse cx="100" cy="146" rx="42" ry="32" style={c("belly")} />
+        <ellipse cx="76" cy="74" rx="16" ry="8" transform="rotate(-20 76 74)" style={{ ...c("eye"), opacity: 0.45 }} />
+        </g>
+      )}
       {layer("pattern")}
-      <ellipse cx="76" cy="74" rx="16" ry="8" transform="rotate(-20 76 74)" style={{ ...c("eye"), opacity: 0.45 }} />
       {layer("body")}
       {layer("feet")}
       {[78, 122].map(eye)}

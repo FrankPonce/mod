@@ -53,7 +53,11 @@ export const PLAN_RULES = `Choose exactly one route:
 - "module": anything else the app can host. Choose component (from the COMPONENT LIBRARY) and patternId (from <patterns>, or null), and the slot for its entry point (slot, one of the app's offered slots), and explain placement in one sentence (placementReason) using the principles. assetSubject = what pictures/stickers should depict when artwork is needed (else null).
 - FIRST check <installed_mods>: if the request changes, extends, removes from or refers back to something the user already has ("that deck", "it", "my stickers", "add more X to the Y deck", "make it bigger"), the route is ALWAYS "refine" — even for content (adding cards to an existing deck is a refine of that deck, not a new deck).
 - "refine": the user wants to CHANGE one of their <installed_mods> ("make it bigger", "use beach photos instead", "add a reset button to it", "the stickers should be purple"). Put its id in refineId and the change in refineChange. Prefer this over building something new whenever the request refers to an existing mod (it, that, the stickers, the card…).
-- "unsupported": see the vocabulary.`;
+- "unsupported": see the vocabulary.
+- READ <anatomy> FIRST and use the app's own vocabulary: it names the app's parts (its main character, what "background" means there, what a "card" is) and which action/setting changes each one. Map the user's words onto THOSE parts; the app's meaning beats the generic one.
+- Change the main subject ITSELF when the user asks to turn it into something ("make it a cat", "turn the pet into a dragon"): use the app's action/setting for that subject, never an add-on item ABOUT the subject (a cat costume is not a cat).
+- "it", "her", "him" usually mean the app's main subject or what is on screen; route to "refine" only when the request clearly targets one of <installed_mods>.
+- SCOPE: change exactly what was asked and nothing else. Leave every unmentioned field null (no extra accent, mode, font, layout or content), and don't bundle extra features. Several things listed → handle all of them, but only those.`;
 
 export const COMPONENT_LIBRARY = `COMPONENT LIBRARY
 ${COMPONENTS.map((c) => `- ${c.id} — ${c.name}: ${c.what} Use for: ${c.use}. Avoid for: ${c.avoid}. Placement: ${c.place}.`).join("\n")}`;

@@ -120,3 +120,7 @@ html[data-host="pet"] {
 .pet-star { animation: pet-star 1.6s ease-in forwards; }
 @keyframes pet-star { from { transform: scale(0.3) rotate(0); opacity: 0; } 20% { transform: scale(1) rotate(20deg); opacity: 1; } to { transform: scale(0.8) rotate(-10deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pet-bob, .pet-jump, .pet-blink, .pet-bubble, .pet-star { animation: none; } }
+/* Mochi: an appearance background (a theme mod's photo/art) becomes the ROOM behind the pet, with a soft floor. */
+html[data-mod-bg] .pet-root {
+  --pet-room: linear-gradient(180deg, transparent 0 66%, color-mix(in oklab, var(--mod-bg) 30%, transparent) 66%), var(--mod-bg-image) center / cover no-repeat;
+}

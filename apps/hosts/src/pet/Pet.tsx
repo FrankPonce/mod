@@ -26,6 +26,18 @@ function useWardrobe(): Item[] {
   ], [added]);
 }
 
+type Skin = { id: string; name: string; species: string; node: React.ReactNode };
+/** Pet bodies MOD drew (pet.skin): "make it a cat" redraws the pet itself; the app still draws the face on top. */
+function useSkins(): Skin[] {
+  const added = useContent("pet.skin");
+  return useMemo(() => added.flatMap((c) => {
+    const a = c.args as { name?: string; species?: string; svg?: string };
+    const id = `skin-${c.digest.slice(0, 10)}`;
+    const svg = a.svg ? sanitizeSvg(String(a.svg), id) : "";
+    return svg ? [{ id, name: String(a.name ?? c.title).slice(0, 28), species: String(a.species ?? "pet").slice(0, 24), node: <g dangerouslySetInnerHTML={{ __html: svg }} /> }] : [];
+  }), [added]);
+}
+
 function Meter({ label, icon, value }: { label: string; icon: string; value: number }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-1">
@@ -80,7 +92,11 @@ export function Pet({ actor }: { actor: string }) {
   const modTabs = useSlot("nav.tab");
   const inlineCards = useSlot("inline.card");
   const fur = useSettingValue<{ hex?: string }>("pet.furColor");
+  const renamed = useSettingValue<{ name?: string }>("pet.name");
   const wardrobe = useWardrobe();
+  const skins = useSkins();
+  const skin = skins.find((k) => k.id === pet.skin) ?? null;
+  const petName = (renamed?.name ? String(renamed.name).slice(0, 20) : null) ?? pet.name;
   const activeMod = modTabs.find((t) => t.digest === tab);
 
   // Needs keep decaying while the app is open.
@@ -92,12 +108,14 @@ export function Pet({ actor }: { actor: string }) {
   useEffect(() => {
     if (!justInstalled) return;
     if (modTabs.some((t) => t.digest === justInstalled)) { setTab(justInstalled); clearJustInstalled(); return; }
+    const newSkin = skins.find((k) => k.id === `skin-${justInstalled.slice(0, 10)}`);
+    if (newSkin) { setPet((p) => ({ ...p, skin: newSkin.id, species: newSkin.species })); setTab("home"); clearJustInstalled(); return; }
     const fresh = wardrobe.filter((w) => w.id.startsWith(`mod-${justInstalled.slice(0, 10)}`));
     if (fresh.length) {
       setPet((p) => ({ ...p, outfit: { ...p.outfit, ...Object.fromEntries(fresh.map((w) => [w.slot, w.id])) } }));
       setTab("wardrobe"); clearJustInstalled();
     }
-  }, [justInstalled, modTabs, wardrobe, clearJustInstalled, setPet]);
+  }, [justInstalled, modTabs, wardrobe, skins, clearJustInstalled, setPet]);
 
   // What mods may do here (declared in pet/host.ts).
   useEffect(() => {
@@ -137,7 +155,7 @@ export function Pet({ actor }: { actor: string }) {
 
   const petView = (size: string) => (
     <div className={anim === "jump" ? "pet-jump" : pet.asleep ? "" : "pet-bob"}>
-      <PetSvg className={size} mood={m} asleep={pet.asleep} eating={anim === "eat"} worn={worn}
+      <PetSvg className={size} mood={m} asleep={pet.asleep} eating={anim === "eat"} worn={worn} skin={skin?.node} species={skin?.species}
         onClick={() => { if (!pet.asleep) { play("jump"); setPet((p) => ({ ...p, stats: bump(p.stats, "fun", 2) })); } }} />
     </div>
   );
@@ -146,7 +164,7 @@ export function Pet({ actor }: { actor: string }) {
     <div className="pet-root flex h-full flex-col bg-bg text-ink" style={fur?.hex ? ({ "--pet-fur": fur.hex } as React.CSSProperties) : undefined}>
       <header className="flex items-center justify-between border-b border-line bg-surface px-5 pb-3 pt-[max(14px,env(safe-area-inset-top))]">
         <div>
-          <div className="text-lg font-semibold tracking-tight">{pet.name}</div>
+          <div className="text-lg font-semibold tracking-tight">{petName}</div>
           <div className="flex items-center gap-1 text-xs text-muted"><Coins size={12} /> {pet.coins} coins · {m === "happy" ? "happy" : m === "meh" ? "a bit grumpy" : "needs you!"}</div>
         </div>
         <div data-slot="header.actions"><HeaderActions /></div>
@@ -157,6 +175,20 @@ export function Pet({ actor }: { actor: string }) {
         {activeMod ? <ModScreen install={activeMod} /> : tab === "wardrobe" ? (
           <div className="flex-1 overflow-y-auto">
             <div className="grid place-items-center py-3" style={{ background: "var(--pet-room)" }}>{petView("h-44 w-44")}</div>
+            {skins.length > 0 && (
+              <div className="px-4 pt-3">
+                <div className="mb-1.5 text-xs font-semibold text-muted">Looks</div>
+                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+                  {[{ id: null as string | null, name: "Original", species: "mochi", node: undefined as React.ReactNode }, ...skins].map((k) => (
+                    <button key={k.id ?? "original"} aria-pressed={(pet.skin ?? null) === k.id} onClick={() => setPet((p) => ({ ...p, skin: k.id, species: k.species }))}
+                      className={`flex w-20 shrink-0 flex-col items-center rounded-mod border bg-surface p-1.5 ${(pet.skin ?? null) === k.id ? "border-accent ring-2 ring-accent" : "border-line"}`}>
+                      <PetSvg className="h-14 w-14" mood="happy" asleep={false} eating={false} worn={[]} skin={k.node} />
+                      <span className="line-clamp-1 text-[10px] font-medium">{k.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div role="tablist" aria-label="Wardrobe categories" className="flex gap-1.5 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
               {(["all", ...SLOTS.filter((sl) => wardrobe.some((w) => w.slot === sl))] as const).map((k) => (
                 <button key={k} role="tab" aria-selected={cat === k} onClick={() => setCat(k)}
@@ -172,7 +204,7 @@ export function Pet({ actor }: { actor: string }) {
                 return (
                   <button key={it.id} onClick={() => wear(it)} aria-pressed={on}
                     className={`flex flex-col items-center rounded-mod border bg-surface p-2 text-center transition active:scale-95 ${on ? "border-accent ring-2 ring-accent" : "border-line"}`}>
-                    <PetSvg className="h-16 w-16" mood="happy" asleep={false} eating={false} worn={[{ slot: it.slot, node: it.node, key: it.id }]} />
+                    <PetSvg className="h-16 w-16" mood="happy" asleep={false} eating={false} skin={skin?.node} worn={[{ slot: it.slot, node: it.node, key: it.id }]} />
                     <span className="mt-1 line-clamp-1 text-[11px] font-medium">{it.name}</span>
                     <span className="text-[10px] text-muted">{on ? "Wearing" : owned ? it.mod ? `✨ ${it.category ?? "made by you"}` : "Owned" : `🪙 ${it.price}`}</span>
                   </button>
@@ -194,7 +226,7 @@ export function Pet({ actor }: { actor: string }) {
           )
         ) : (
           <div className={`flex flex-1 flex-col overflow-y-auto transition-[filter] ${pet.asleep ? "brightness-[0.55]" : ""}`}>
-            <div className="relative grid flex-1 place-items-center pt-4" style={{ background: "var(--pet-room)" }}>
+            <div data-region="home.room" className="relative grid flex-1 place-items-center pt-4" style={{ background: "var(--pet-room)" }}>
               {petView("h-60 w-60")}
               {anim === "wash" && [12, 30, 55, 70, 84].map((x, i) => <span key={x} className="pet-bubble absolute bottom-16 text-3xl" style={{ left: `${x}%`, animationDelay: `${i * 0.12}s` }}>🫧</span>)}
               {pet.asleep && <span className="absolute right-10 top-8 text-2xl">💤</span>}
@@ -208,7 +240,7 @@ export function Pet({ actor }: { actor: string }) {
                 {FOODS.map((f) => <button key={f.e} onClick={() => feed(f)} className="flex flex-col items-center rounded-xl px-2 py-1 active:scale-90"><span className="text-3xl">{f.e}</span><span className="text-[10px] text-muted">🪙 {f.price}</span></button>)}
               </div>
             )}
-            <div className="grid grid-cols-4 gap-2 px-4 py-3">
+            <div data-region="home.actions" className="grid grid-cols-4 gap-2 px-4 py-3">
               {[
                 { label: "Feed", icon: <Utensils size={20} />, on: () => setTray((t) => !t), off: pet.asleep },
                 { label: "Play", icon: <Sparkles size={20} />, on: () => { if (pet.stats.energy < 10) return flash("Too tired to play"); play("jump"); setPet((p) => ({ ...p, stats: bump(bump(p.stats, "fun", 12), "energy", -6) })); }, off: pet.asleep },
