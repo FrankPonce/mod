@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Gift, Send, X } from "lucide-react";
 import type { ChatMessage, ModManifest } from "@mod/contract";
 import { subscribeEvents } from "../events.ts";
-import { HeaderActions, ModScreen, StageBar, inheritMod, useMod, useSetting, useSlot } from "../mod/ModLayer.tsx";
+import { HeaderActions, ModScreen, StageBar, inheritMod, useMod, useSetting, useSettingValue, useSlot } from "../mod/ModLayer.tsx";
 import { RichText } from "./RichText.tsx";
 import { ModIcon } from "../mod/ModFrame.tsx";
 
@@ -33,6 +33,24 @@ export function Purr({ actor }: { actor: string }) {
 
   const trayButtons = useSlot("composer.actions");
   const formatting = useSetting("messages.formatting");
+  // Double-tap reaction (a "setting" mod chooses the emoji). Reactions sync live via msg.reacted.
+  const tapReaction = useSettingValue<{ emoji?: string } | true>("messages.doubleTapReaction");
+  const tapEmoji = tapReaction === true ? "❤️" : tapReaction?.emoji ?? null;
+  const [reactions, setReactions] = useState<Record<string, Record<string, string>>>({});
+  const [popped, setPopped] = useState<string | null>(null);
+  useEffect(() => { void api<Record<string, Record<string, string>>>(`/api/threads/${thread}/reactions`).then(setReactions); }, [thread]);
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const react = (messageId: string) => {
+    if (!tapEmoji) return;
+    const mine = reactions[messageId]?.[actor];
+    void api(`/api/threads/${thread}/messages/${encodeURIComponent(messageId)}/react`, { actor, emoji: mine === tapEmoji ? null : tapEmoji });
+    if (mine !== tapEmoji) { setPopped(messageId); setTimeout(() => setPopped((p) => (p === messageId ? null : p)), 700); }
+  };
+  const onTap = (messageId: string) => {
+    const now = Date.now();
+    if (lastTap.current && lastTap.current.id === messageId && now - lastTap.current.at < 320) { lastTap.current = null; react(messageId); }
+    else lastTap.current = { id: messageId, at: now };
+  };
   const trayFrames = useSlot("composer.tray");
   const openTray = trayFrames.find((t) => t.digest === tray);
 
@@ -40,6 +58,7 @@ export function Purr({ actor }: { actor: string }) {
   useEffect(() => { threadRef.current = thread; void api<ChatMessage[]>(`/api/threads/${thread}/messages`).then(setMsgs); }, [thread, threadRef]);
   useEffect(() => subscribeEvents(actor, (ev) => {
     if (ev.type === "msg.new" && ev.threadId === thread) setMsgs((m) => (m.some((x) => x.id === ev.message.id) ? m : [...m, ev.message]));
+    if (ev.type === "msg.reacted" && ev.threadId === thread) setReactions((r) => ({ ...r, [ev.messageId]: ev.reactions }));
   }), [actor, thread]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }); }, [msgs, tray]);
 
@@ -115,9 +134,15 @@ export function Purr({ actor }: { actor: string }) {
                 // slot: message.renderer:mod.sticker — Purr renders sticker messages from the engine's pack endpoint
                 <img src={String(m.payload!.src)} alt={String(m.payload!.label ?? m.text)} className="mod-pop h-32 w-32 drop-shadow-sm" />
               ) : (
-                <div className={`max-w-[78%] rounded-mod px-3.5 py-2 text-[15px] leading-snug ${mine ? "rounded-br-md bg-out text-on-out" : "rounded-bl-md bg-in text-on-in"}`}>
+                <div onPointerUp={() => onTap(m.id)} className={`relative max-w-[78%] select-none rounded-mod px-3.5 py-2 text-[15px] leading-snug ${mine ? "rounded-br-md bg-out text-on-out" : "rounded-bl-md bg-in text-on-in"}`}>
+                  {popped === m.id && <span aria-hidden className="mod-heart pointer-events-none absolute inset-0 grid place-items-center text-4xl">{tapEmoji}</span>}
                   {formatting ? <RichText text={m.text} /> : m.text}
                   {"at" in m && m.at && <span data-region="message.timestamp" className="ml-2 align-bottom text-[10px] opacity-60">{new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+                </div>
+              )}
+              {reactions[m.id] && Object.keys(reactions[m.id]!).length > 0 && (
+                <div className={`mod-pop -mt-2 flex gap-0.5 rounded-full border border-line bg-surface px-1.5 py-0.5 text-sm shadow-sm ${mine ? "mr-2" : "ml-2"}`} aria-label={`Reactions: ${Object.entries(reactions[m.id]!).map(([who, e]) => `${e} from ${NAME[who] ?? who}`).join(", ")}`}>
+                  {[...new Set(Object.values(reactions[m.id]!))].join("")}{Object.keys(reactions[m.id]!).length > 1 && <span className="ml-0.5 text-xs text-muted">{Object.keys(reactions[m.id]!).length}</span>}
                 </div>
               )}
               {!mine && m.moduleDigest && !hasMod(m.moduleDigest) && (

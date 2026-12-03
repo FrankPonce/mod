@@ -443,8 +443,13 @@ export function useContent(action: string): { digest: string; title: string; arg
 }
 
 export function useSetting(id: string): boolean {
+  return useSettingValue(id) != null;
+}
+/** The value a setting mod set: true, or its params (e.g. { emoji: "❤️" }); null when off. Newest install wins. */
+export function useSettingValue<T = unknown>(id: string): T | null {
   const { installs } = useMod();
-  return installs.some((i) => i.manifest.kind === "setting" && (i.manifest.config as { settings?: Record<string, boolean> }).settings?.[id] === true);
+  const hit = [...installs].reverse().find((i) => i.manifest.kind === "setting" && (i.manifest.config as { settings?: Record<string, unknown> }).settings?.[id] != null);
+  return hit ? ((hit.manifest.config as { settings: Record<string, unknown> }).settings[id] as T) : null;
 }
 
 export function useSlot(slot: string): Installed[] {

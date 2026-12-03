@@ -80,7 +80,7 @@ export const HostCard = z.object({
   anatomy: z.string().max(1200).optional(),
   /** Native behaviours the app can switch on for a user (e.g. rich-text formatting in messages). A "setting" mod
    *  turns one on. The planner picks by description; the engine never knows what a setting does, the app does. */
-  settings: z.array(z.object({ id: z.string(), description: z.string().max(200) })).optional(),
+  settings: z.array(z.object({ id: z.string(), description: z.string().max(200), /** optional parameters, e.g. '{ emoji: string }' */ params: z.string().max(200).optional() })).optional(),
   /** Named parts of the app's UI (mark elements with data-region="id"); hideable ones can be hidden by appearance mods. */
   regions: z.array(z.object({ id: z.string(), description: z.string().max(120), hideable: z.boolean() })).optional(),
   /** Actions a mod may ask the app to perform via mod.host.act(id, args); the app checks each call.
@@ -315,6 +315,7 @@ export const ModEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("build.ready"), buildId: z.string(), actor: z.string(), digest: z.string() }),
   z.object({ type: z.literal("build.failed"), buildId: z.string(), actor: z.string(), reason: z.string(), refunded: z.boolean() }),
   z.object({ type: z.literal("msg.new"), threadId: z.string(), message: z.lazy(() => ChatMessage) }),
+  z.object({ type: z.literal("msg.reacted"), threadId: z.string(), messageId: z.string(), reactions: z.record(z.string(), z.string()) }),
   z.object({ type: z.literal("mod.gifted"), to: z.string(), from: z.string(), digest: z.string(), host: z.string(), title: z.string() }),
   z.object({ type: z.literal("invite.new"), to: z.string(), digest: z.string(), from: z.string() }),
   z.object({ type: z.literal("credits.changed"), actor: z.string(), balance: z.number().int() }),

@@ -8,11 +8,14 @@ import { publish as publishEvent } from "./events.ts";
 import { reverse } from "./adapters/creem.ts";
 import { publish, install, digestOf } from "./registry.ts";
 
-export function settingDecision(host: string, s: NonNullable<HostCard["settings"]>[number]): IntentDecision {
+export function settingDecision(host: string, s: NonNullable<HostCard["settings"]>[number], params: Record<string, string | number | boolean> | null = null): IntentDecision {
+  const p = params && Object.keys(params).length ? params : null;
+  const pSlug = p ? "." + Object.values(p).map((v) => String(v)).join("-").toLowerCase().replace(/[^a-z0-9\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, "-") : "";
   return {
-    decision: "build", capabilityKey: `setting.${host}.${s.id}`, kind: "setting", summary: s.description,
-    audience: { type: "self", members: [] }, knowns: [{ name: "setting", value: s.id, source: "inferred" }], questions: [],
-    assumptions: [`⚙️ Turns on a built-in ${host} feature: ${s.description}`, "Instant: no code is generated"],
+    decision: "build", capabilityKey: `setting.${host}.${s.id}${pSlug}`, kind: "setting", summary: s.description,
+    audience: { type: "self", members: [] },
+    knowns: [{ name: "setting", value: s.id, source: "inferred" }, ...(p ? [{ name: "settingParams", value: JSON.stringify(p), source: "inferred" as const }] : [])], questions: [],
+    assumptions: [`⚙️ Turns on a built-in feature: ${s.description}${p ? ` (${Object.entries(p).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""}`, "Instant: no code is generated"],
     predictedContributions: [], researchNeeds: [],
     scope: { generatedUI: false, hostData: false, research: false, assets: false, capabilities: [], seats: 1 },
     registryHint: null, adaptFrom: null, unsupportedReason: null,
@@ -29,7 +32,7 @@ export async function runSettingBuild(b: Build) {
       schema: CONTRACT_VERSION, kind: "setting", capabilityKey: b.decision.capabilityKey, title: b.decision.summary.slice(0, 48),
       description: b.decision.summary.slice(0, 240), icon: "settings-2",
       requires: { contracts: [], slots: [], kitPrimitives: [], capabilities: [], dataScopes: [] },
-      contributions: [], config: { settings: { [id]: true } }, sources: [],
+      contributions: [], config: { settings: { [id]: JSON.parse(b.decision.knowns.find((k) => k.name === "settingParams")?.value ?? "true") } }, sources: [],
       economics: { inventCredits: b.quote.inventCredits, inheritCredits: b.quote.inheritCredits, rebateBps: 2000, hostDevBps: 1000 },
       lineage: { parent: null, root: "self" },
       verification: { contractDigest: digestOf({ setting: id }), testsPassed: 1, testsTotal: 1, screenshots: [] },

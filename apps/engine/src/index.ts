@@ -6,7 +6,7 @@ import { db, currentEpoch, aiEnabled, setAiEnabled } from "./db.ts";
 import { publish, subscribe, listenerCount } from "./events.ts";
 import { ask, buildFromIntent, inherit } from "./pipeline.ts";
 import { registerHost } from "./hosts.ts";
-import { listMessages, sendMessage } from "./messages.ts";
+import { listMessages, sendMessage, reactToMessage, reactionsFor } from "./messages.ts";
 import { assetPath, mimeOf } from "./assets.ts";
 import { resetDemo, ensureActors, retractBuild } from "./demo.ts";
 import { netGet } from "./net.ts";
@@ -77,6 +77,12 @@ app.post("/api/net", async (c) => {
   const { digest, url } = (await c.req.json()) as { digest: string; url: string };
   try { return c.json(await netGet(digest, url)); } catch (e) { return c.json({ error: (e as Error).message.slice(0, 300) }, 400); }
 });
+app.post("/api/threads/:id/messages/:mid/react", async (c) => {
+  const { actor, emoji } = (await c.req.json()) as { actor: string; emoji: string | null };
+  try { return c.json({ reactions: reactToMessage(c.req.param("id"), c.req.param("mid"), actor, emoji) }); }
+  catch (e) { return c.json({ error: (e as Error).message }, 400); }
+});
+app.get("/api/threads/:id/reactions", (c) => c.json(reactionsFor(c.req.param("id"))));
 app.get("/api/threads/:id/messages", (c) => c.json(listMessages(c.req.param("id"))));
 app.post("/api/threads/:id/messages", async (c) => {
   const b = (await c.req.json()) as { from: string; text: string; type?: string; payload?: Record<string, unknown>; moduleDigest?: string };

@@ -11,7 +11,10 @@ export const purrCard: HostCard = {
     { id: "header.subtitle", description: "the small app name under the person's name", hideable: true },
     { id: "message.timestamp", description: "the time shown inside each message bubble", hideable: true },
   ],
-  settings: [{ id: "messages.formatting", description: "Rich-text formatting in messages: **bold**, _italic_, `code` and ~~strikethrough~~ (markdown-style)." }],
+  settings: [
+    { id: "messages.doubleTapReaction", description: "Double-tap (or double-click) a message bubble to react to it with an emoji; tap again to remove it.", params: "{ emoji: string /* one emoji, e.g. ❤️ */ }" },
+    { id: "messages.formatting", description: "Rich-text formatting in messages: **bold**, _italic_, `code` and ~~strikethrough~~ (markdown-style)." },
+  ],
   locale: "en",
   slots: ["header.actions", "screen", "composer.actions", "composer.tray", "message.renderer:mod.sticker", "settings.section", "theme.tokens"],
   dataContracts: ["threads.v1", "messages.v1"],

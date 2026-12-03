@@ -82,3 +82,8 @@ html[data-mod-bg] #root > div {
 html[data-mod-scale] #root > div {
   zoom: var(--mod-font-scale); /* Chrome keeps % heights consistent under zoom; no compensation needed */
 }
+
+/* Double-tap reaction burst */
+.mod-heart { animation: mod-heart 0.7s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes mod-heart { 0% { transform: scale(0.3); opacity: 0; } 40% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mod-heart { animation: none; opacity: 0; } }

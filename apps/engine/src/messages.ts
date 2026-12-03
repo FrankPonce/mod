@@ -21,3 +21,23 @@ export function sendMessage(m: { threadId: string; from: string; type?: string; 
   publish({ type: "msg.new", threadId: msg.threadId, message: msg });
   return msg;
 }
+
+/** Reactions live in their own table keyed by message id, so they work on any message (also built-in ones). */
+db.exec("create table if not exists reactions(epoch int, thread_id text, message_id text, actor_id text, emoji text, primary key(epoch, thread_id, message_id, actor_id))");
+
+export function reactionsFor(threadId: string): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const r of db.prepare("select message_id, actor_id, emoji from reactions where epoch = ? and thread_id = ?").all(currentEpoch(), threadId) as { message_id: string; actor_id: string; emoji: string }[])
+    (out[r.message_id] ??= {})[r.actor_id] = r.emoji;
+  return out;
+}
+
+/** Set (or clear) one person's reaction on a message; everyone in the thread sees it live (msg.reacted). */
+export function reactToMessage(threadId: string, messageId: string, actor: string, emoji: string | null) {
+  if (messageId.length > 80) throw new Error("bad message id");
+  if (emoji && [...emoji].length <= 4) db.prepare("insert or replace into reactions(epoch, thread_id, message_id, actor_id, emoji) values(?, ?, ?, ?, ?)").run(currentEpoch(), threadId, messageId, actor, emoji);
+  else db.prepare("delete from reactions where epoch = ? and thread_id = ? and message_id = ? and actor_id = ?").run(currentEpoch(), threadId, messageId, actor);
+  const reactions = reactionsFor(threadId)[messageId] ?? {};
+  publish({ type: "msg.reacted", threadId, messageId, reactions });
+  return reactions;
+}

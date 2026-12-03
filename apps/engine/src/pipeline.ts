@@ -92,6 +92,8 @@ export const Plan = z.object({
   contentAction: z.string().nullable(),
   contentBrief: z.string().max(300).nullable(),
   settingId: z.string().nullable(),
+  /** Values for the setting's params, if it has any (e.g. { "emoji": "❤️" }). */
+  settingParams: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).nullable(),
   patternId: z.string().nullable(),
   appearance: z.object({
     mode: z.enum(["light", "dark"]).nullable(),
@@ -163,7 +165,7 @@ export async function ask(actor: string, host: string, text: string, threadId: s
   const refining = decision.decision === "adapt" && decision.knowns.some((k) => k.name === "refineFrom");
   // Route: app setting (declarative, the app implements it).
   const setting = plan?.route === "setting" ? card?.settings?.find((s) => s.id === plan!.settingId) : null;
-  if (setting) { const sd = settingDecision(host, setting); decision = { ...sd, knowns: [...decision.knowns, ...sd.knowns] }; }
+  if (setting) { const sd = settingDecision(host, setting, plan?.settingParams ?? null); decision = { ...sd, knowns: [...decision.knowns, ...sd.knowns] }; }
   // Route: app content (the app adds it natively, e.g. a new flashcard deck); MOD generates the action's arguments.
   const contentAction = plan?.route === "content" ? card?.actions?.find((a) => a.id === plan!.contentAction && a.content) : null;
   if (contentAction) {
