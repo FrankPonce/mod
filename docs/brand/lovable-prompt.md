@@ -26,7 +26,7 @@ MOD lets anyone ask any app for a feature in plain words. A planner that knows U
 
 ## Sections (in order)
 
-1. Sticky nav: wordmark left; links Stories, How it works, Economics, Built with; GitHub icon button; coral pill "Live demo →" linking to https://modengine-production.up.railway.app/demo
+1. Sticky nav: wordmark left; links Stories, How it works, Marketplace, Business, SDK; GitHub icon button; coral pill "Live demo →" linking to https://modengine-production.up.railway.app/demo
 
 2. Hero (night sky: soft indigo/pink/cyan glows + faint grid fading out)
    - Lime sticker badge, slightly rotated: "✦ NEW! LIVE AT NS27 ARCTIC EXPRESS"
@@ -49,6 +49,12 @@ MOD lets anyone ask any app for a feature in plain words. A planner that knows U
    b) Flashcards · Leo → Sam. "INVENT IT FOR 110. INHERIT IT FOR 30." Bubble: "add a speaking practice section". Body: MOD asks one question (which decks?) with real counts, then builds a Speaking tab with text-to-speech, the microphone and scoring. Later Sam, a stranger, asks "I want to practise pronunciation." MOD recognises the same feature: Sam inherits it instantly, and Leo earns credits. Badges: Clarifies only what matters · Same feature, different words · Creator gets 20%. Image: speaking.png
    c) Live data · Miami. "REAL-TIME DATA, ZERO BACKEND." Bubble: "I want a card with the Miami bus arrivals". Body: MOD researches a public transit feed and generates a live card. The module never touches the network itself: it asks the app, the app asks the engine, and the engine fetches only from approved HTTPS hosts. Refresh it, or drop it into the chat. Badges: Approved hosts only · Server-side fetch, no cookies · Share it into the chat. Image: bus.png
 
+5b. Marketplace (after Stories). Eyebrow "The marketplace". H2 "THE APP STORE WHERE USERS WRITE THE APPS." ("USERS WRITE THE APPS." in holo). Chrome pill "Browse the marketplace" → https://modengine-production.up.railway.app/market. Text: Every feature anyone invents lands in a public registry the moment it passes verification. Browse what people asked for, see who made it and what it earned, and inherit it for a quarter of the price. Then the marketplace screenshot (market.png; market-mobile.png under 640 px) inside a browser-window frame with a holo border and a fake address pill "modengine-production.up.railway.app/market". Caption: "Live from the demo registry. Every card is a mod someone asked for." Then four small cards:
+   - MADE BY USERS: Each listing shows who asked for it, which app it's for, and where it lives: a header button, a tab, the composer.
+   - CREATORS GET PAID: Downloads and creator earnings are on every card. 20% of each inherit goes straight to the inventor.
+   - GIFTS AND SPREAD: Sticker trays come with a seat for your friend, and a message sent with a mod offers "Get this feature" to whoever receives it.
+   - CROSS-APP BY DESIGN: Themes work in any app with token roles: Flashcards' dark mode and Messages' pink dark come from one theme engine.
+
 6. How it works. H2 "FROM A SENTENCE TO A SHIPPED FEATURE." Four numbered cards (01–04) with holo-gradient icon tiles:
    - PLAN: A planner that knows UI and HCI design, plus your app's own anatomy (its slots, data and actions), decides the route: a theme, a setting, content, or a brand-new module. Stickers go in the composer, never a tab.
    - RESEARCH: Keenable reads the real sources before a line is written: API docs, design guidelines, accessibility rules, asset licences. Every source is recorded on the module.
@@ -58,7 +64,39 @@ MOD lets anyone ask any app for a feature in plain words. A planner that knows U
    - Badge "AI OFF". "THE AI IS THE DEVELOPER, NOT THE PRODUCT." Inference is only used to invent. Installed modules are plain, sandboxed software: switch the AI off and every one of them keeps running.
    - Badge "ANY APP". "ONE HOST CARD. YOUR APP IS MODDABLE." An app describes its slots, data and actions once. The engine never names an app: Messages and Flashcards run on exactly the same pipeline.
 
-7. Economics. Eyebrow "Economics, powered by CREEM". H2 "PAY TO INVENT. PAY LESS TO INHERIT." Text: Prices come from fixed rules, never from a model. Credits are taken before the build and handed back if it fails. Every inherit is one balanced transaction that pays the people who made it happen. Small note: Credits are CREEM test mode in the demo. Right: a holo-bordered card "Speaking practice, from the demo": two tiles "Leo invents 110 credits" and "Sam inherits 30 credits, instantly", then a stacked bar "Where Sam's 30 credits go": Inventor 20% (coral), App developer 10% (cyan), MOD 70% (indigo), with a legend and an accessible label.
+7. Business model. Eyebrow "Business model, powered by CREEM". H2 "EVERY REUSE IS ALMOST PURE MARGIN." Text: AI features usually pay for inference on every single use. MOD pays for it once, when a feature is invented. After that it's ordinary software: an inherit costs roughly nothing to serve, so the bigger the registry gets, the cheaper features get for users and the more profitable each one is.
+   Row 1 (2/3 + 1/3):
+   - Holo-bordered card "Speaking practice, from the demo": tiles "Leo invents 110 credits · ≈ €1.10" and "Sam inherits 30 credits, instantly"; stacked bar "Where Sam's 30 credits go": Inventor 20% (coral), App developer 10% (cyan), MOD 70% (indigo) with legend and aria-label; line "One balanced CREEM transaction. Model calls for this inherit: zero."
+   - Card "Credit packs · CREEM checkout": 1,000 credits €10; 3,000 credits €25. "Packs, not per-feature checkouts: CREEM's 3.9% + $0.40 per order drops to about 7.9% on a €10 pack and 5.5% on €25. Credits also make rebates and agent payments possible."
+   Row 2 (three cards):
+   - "Itemised quote, never set by an LLM": Generated UI module 60 · Declarative (theme, card, setting) 10 · Your app's data 20 · Keenable research 10 · Licensed or drawn artwork 10 · Mic / speech 20 · Live web data 20. "Inherit = 25% of invent. Adapt an existing mod = 50%."
+   - "Unit economics (estimates)": Code invent ≈ $0.30–0.60 model + ≈ $0.03 research → priced 100–110 credits (≈ €1.00–1.10). Theme invent ≈ $0.02–0.05 → priced 20 credits. Inherit ≈ $0.00 inference → priced 5–30 credits, ~100% gross margin. Footnote: "From the spec's cost model, 1 credit = €0.01. Credits are CREEM test mode in the demo."
+   - "Who pays, who earns": Users buy credit packs and spend them in any MOD app. Creators earn 20% of every inherit, so publishing pays. App developers earn 10% of every inherit inside their app. Next: SDK Pro for app teams and pay-per-call access for AI agents (roadmap).
+   Then a full-width holo-gradient banner with dark text and a refresh icon: "THE FLYWHEEL: MORE MODS → MORE INHERITS → CHEAPER FEATURES → MORE USERS → MORE MODS."
+
+7b. For developers (SDK). Eyebrow "For developers · the MOD SDK". H2 "MAKE YOUR APP MODDABLE." Text: Describe your app once with a host card: the slots you offer, the data a mod may read, the actions it may take. Wrap your app, render the slots. That's the whole integration. Your users build your backlog, and you earn 10% of every inherit in your app. Checklist:
+   - Slots: header.actions, nav.tab, screen, inline.card, composer tray, settings.section, theme.tokens and more.
+   - Data contracts: your DataProvider answers mod.data.get and enforces the scope the user picked.
+   - Bridge: mod.data · mod.net · mod.host.act · mod.speech · mod.state · mod.ui, each checked against the manifest.
+   - Sandbox: opaque-origin iframe with a no-network CSP. Generated code never runs in your app.
+   - Themes: token-role CSS variables, so dark modes and fonts fit your app, with WCAG contrast fixed.
+   Small note: Proof it's app-agnostic: the engine never names an app, and a made-up "Tunes" app was resolved correctly from its card alone.
+   Right: a dark code window (three dots, label "host.ts · main.tsx"), horizontally scrollable on mobile, with this code:
+   // 1. Describe your app once
+   export const card: HostCard = {
+     hostId: "flashcards",
+     slots: ["header.actions", "nav.tab", "inline.card"],
+     dataContracts: ["decks.v1", "cards.v1"],
+     actions: [{ id: "decks.add", /* … */ }],
+     deviceCapabilities: ["speech.speak", "speech.recognize"],
+   };
+   // 2. Wrap your app
+   <ModProvider actor={user.id} card={card} data={myData}>
+     <App />
+   </ModProvider>
+   // 3. Render a slot wherever mods may appear
+   const tabs = useSlot("nav.tab");
+   tabs.map((m) => <ModScreen install={m} />);
 
 8. Built with. H2 "THE STACK BEHIND THE MAGIC." Three cards (text only, no third-party logos):
    - Keenable · Research: Reads API docs, design and accessibility guidance, and asset licences before anything is generated. Sources are stored with the module.
@@ -89,6 +127,7 @@ All in `apps/site/public/` (screenshots are real captures from the live demo):
 | `shots/speaking.png` | Hero phone 2, story B |
 | `shots/bus.png` | Story C |
 | `shots/demo-shell.png` | OG image (three phones + MOD console) |
+| `shots/market.png` / `shots/market-mobile.png` | Marketplace section (desktop / mobile) |
 
 ## Tips
 

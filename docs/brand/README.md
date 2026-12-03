@@ -34,6 +34,10 @@ Every one of these is true of the live demo. Keep them that way: no invented met
 | **110 credits to invent, 30 to inherit.** | Speaking practice in the demo. Prices are deterministic rules, never set by an LLM. |
 | **Generated code never touches your app.** | Opaque-origin iframe, no-network CSP, every bridge call checked against a manifest. |
 | **Any app joins with one host card.** | The engine is app-agnostic; a made-up app resolved correctly from its card alone. |
+| **Every reuse is almost pure margin.** | Inherit costs ≈ $0 inference and is priced 5–30 credits (spec cost model; label as estimate). |
+| **The app store where users write the apps.** | `/market` lists every published mod with creator, app, placement, inherit price, downloads and earnings. |
+| **App developers earn 10% of every inherit in their app.** | Host developer share in the same CREEM transaction. |
+| **Credit packs: €10 for 1,000, €25 for 3,000.** | CREEM checkout products; packs cut the 3.9% + $0.40 fee to ~7.9% / ~5.5%. |
 
 ## Voice
 

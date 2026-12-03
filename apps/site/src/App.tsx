@@ -1,8 +1,10 @@
+/// <reference types="vite/client" />
 import {
   ArrowRight, BadgeCheck, Bus, Coins, Gift, Github, Layers, Mic, RefreshCw, Search, ShieldCheck, Sparkles, Sticker, Store, Users, Wand2, Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+const B = import.meta.env.BASE_URL; // asset base ("/site/" when the engine serves the site)
 const DEMO = "https://modengine-production.up.railway.app/demo";
 const GITHUB = "https://github.com/FrankPonce/mod";
 
@@ -312,8 +314,8 @@ function Marketplace() {
               <span className="ml-3 truncate rounded-full bg-bg px-3 py-1 font-mono text-[11px] text-muted">modengine-production.up.railway.app/market</span>
             </div>
             <picture>
-              <source media="(max-width: 639px)" srcSet="/shots/market-mobile.png" />
-              <img src="/shots/market.png" alt="MOD Marketplace: cards for Cat sticker tray, Send location, Speaking, Vehicles and two dark modes, each with creator, app, placement, inherit price, downloads and creator earnings" loading="lazy" decoding="async" width={1280} height={860} className="block w-full rounded-b-[1.2rem] bg-paper" />
+              <source media="(max-width: 639px)" srcSet={`${B}shots/market-mobile.png`} />
+              <img src={`${B}shots/market.png`} alt="MOD Marketplace: cards for Cat sticker tray, Send location, Speaking, Vehicles and two dark modes, each with creator, app, placement, inherit price, downloads and creator earnings" loading="lazy" decoding="async" width={1280} height={860} className="block w-full rounded-b-[1.2rem] bg-paper" />
             </picture>
           </div>
           <figcaption className="mt-3 text-center text-sm text-muted">Live from the demo registry. Every card is a mod someone asked for.</figcaption>
