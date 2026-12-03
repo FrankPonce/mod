@@ -54,7 +54,7 @@ Each app describes itself to MOD with a **host card**: the slots it offers (head
 _Live from [GitHub issues](https://github.com/FrankPonce/mod/issues): 12 open, 6 done. Updated automatically when issues change._
 
 ### 🔥 Now (P0: before the 18:00 submission)
-- [ ] [Rate-limit asks and builds on the public URL](https://github.com/FrankPonce/mod/issues/1)
+- [ ] [Rate-limit asks and builds on the public URL](https://github.com/FrankPonce/mod/issues/1) · 🔨 in progress (FrankPonce)
 - [ ] [Make the repo public before submission](https://github.com/FrankPonce/mod/issues/2) · 🙋 needs a human
 - [ ] [Verify speaking practice with a real microphone in Chrome](https://github.com/FrankPonce/mod/issues/3) · 🙋 needs a human
 - [ ] [Pitch run-through on the live demo (script + timings)](https://github.com/FrankPonce/mod/issues/4)
