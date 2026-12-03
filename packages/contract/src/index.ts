@@ -273,7 +273,8 @@ export function quoteFor(kind: ModKind, scope: IntentDecision["scope"]): Quote {
   if (scope.hostData) lines.push({ label: "Host data / shared state", credits: 20 });
   if (scope.research) lines.push({ label: "Research (Keenable)", credits: 10 });
   if (scope.assets) lines.push({ label: "Licensed assets", credits: 10 });
-  if (scope.capabilities.length > 0) lines.push({ label: "Device capability (mic/speech)", credits: 20 });
+  // Only real device capabilities are priced (models sometimes list app features here).
+  if (scope.capabilities.some((c) => /^(speech|audio)\./.test(c))) lines.push({ label: "Device capability (mic/speech)", credits: 20 });
   const extraSeats = Math.max(0, scope.seats - 2);
   if (extraSeats > 0) lines.push({ label: `Extra seats ×${extraSeats}`, credits: 10 * extraSeats });
   const inventCredits = lines.reduce((s, l) => s + l.credits, 0);

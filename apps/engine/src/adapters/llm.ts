@@ -22,10 +22,15 @@ const clients = () => {
   return { claude, verda };
 };
 
+// Providers that failed authentication are switched off until restart (e.g. a login token instead of an API key).
+const authFailed = new Set<Provider>();
 export function availableProviders(): Provider[] {
   const c = clients();
-  return [c.claude && "claude", c.verda && "verda"].filter(Boolean) as Provider[];
+  return ([c.claude && "claude", c.verda && "verda"].filter(Boolean) as Provider[]).filter((p) => !authFailed.has(p));
 }
+const markIfAuthError = (p: Provider, e: unknown) => {
+  if ((e as { status?: number }).status === 401) authFailed.add(p);
+};
 
 function route(task: Task): Provider | null {
   const order: Provider[] = task === "codegen" || task === "contract" ? ["claude", "verda"] : ["verda", "claude"];
@@ -72,6 +77,7 @@ export async function generate<S extends z.ZodType>(opts: {
       return { value: res.parsed_output as z.infer<S>, provider, model, ms };
     } catch (e) {
       log(provider, opts.task, Math.round(performance.now() - t0), false, opts.buildId);
+      markIfAuthError(provider, e);
       throw e;
     }
   }
@@ -81,7 +87,9 @@ export async function generate<S extends z.ZodType>(opts: {
   const system = `${opts.system}\n\nRespond with ONE JSON object only (no prose, no markdown fences) that validates against this JSON Schema:\n${schemaJson}`;
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.user }];
   for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await client.messages.create({ model, max_tokens: opts.maxTokens ?? 8000, system, messages });
+    let res: Anthropic.Message;
+    try { res = await client.messages.create({ model, max_tokens: opts.maxTokens ?? 8000, system, messages }); }
+    catch (e) { log(provider, opts.task, Math.round(performance.now() - t0), false, opts.buildId); markIfAuthError(provider, e); throw e; }
     const text = res.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("");
     const ms = Math.round(performance.now() - t0);
     let parsed: unknown;
