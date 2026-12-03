@@ -24,6 +24,7 @@ app.get("/api/health", (c) =>
   c.json({
     ok: true,
     epoch: currentEpoch(),
+    version: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? "local",
     ai: aiEnabled(),
     // Booleans only, never values. A key that failed authentication shows as false.
     keys: { ...env.has, anthropic: env.has.anthropic && !authFailedProviders().includes("claude"), verda: env.has.verda && !authFailedProviders().includes("verda") },
