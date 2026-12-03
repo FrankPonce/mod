@@ -1,0 +1,298 @@
+// MOD contracts: the single source of truth shared by engine, SDK and hosts.
+// Mirrors docs/SPEC.md §11, §13, §17, §19. Frozen after T+20; changes go through the lead.
+import { z } from "zod";
+
+export const CONTRACT_VERSION = "mod.v2" as const;
+
+// ---------- Host profile / App Genome (§11.2, §11.2a) ----------
+export const TokenRole = z.enum([
+  "bg", "surface", "surface2", "text", "textMuted", "accent", "accentText", "border",
+  "bubbleOut", "bubbleOutText", "bubbleIn", "bubbleInText", "danger", "success",
+]);
+export type TokenRole = z.infer<typeof TokenRole>;
+
+export const SlotId = z.enum([
+  "header.actions", "composer.actions", "composer.tray", "nav.tab", "screen",
+  "settings.section", "card.actions", "theme.tokens", "inline.card",
+  "message.renderer:mod.sticker", "message.renderer:mod.card",
+]);
+export type SlotId = z.infer<typeof SlotId>;
+
+export const SlotDef = z.object({
+  id: SlotId,
+  kind: z.enum(["inline", "panel", "tab", "screen", "action"]),
+  maxWidthPx: z.number().int().positive(),
+  maxHeightPx: z.number().int().positive(),
+  maxCount: z.number().int().positive().optional(),
+  description: z.string(),
+});
+export type SlotDef = z.infer<typeof SlotDef>;
+
+export const HostId = z.enum(["purr", "palabra"]);
+export type HostId = z.infer<typeof HostId>;
+
+export const HostProfile = z.object({
+  hostId: HostId,
+  name: z.string(),
+  version: z.string(),
+  contract: z.literal(CONTRACT_VERSION),
+  locale: z.string(),
+  slots: z.array(SlotDef),
+  tokens: z.object({
+    roles: z.record(TokenRole, z.string()), // role -> css variable name
+    light: z.record(z.string(), z.string()),
+    dark: z.record(z.string(), z.string()).optional(),
+    contrastPairs: z.array(z.tuple([TokenRole, TokenRole])),
+  }),
+  kitVersion: z.string(),
+  dataContracts: z.array(z.object({ id: z.string(), effect: z.enum(["read", "write"]), scopes: z.array(z.string()) })),
+  capabilities: z.array(z.object({ id: z.string(), providers: z.array(z.string()) })),
+  failureGuards: z.array(z.string()),
+  exemplars: z.array(z.string()),
+  profileHash: z.string(),
+});
+export type HostProfile = z.infer<typeof HostProfile>;
+
+// ---------- Module kinds & manifest (§11.1, §11.3) ----------
+export const ModKind = z.enum(["theme", "card", "feature", "section"]);
+export type ModKind = z.infer<typeof ModKind>;
+
+export const ThemeRecipe = z.object({
+  name: z.string().max(32),
+  baseL: z.number().min(0.12).max(0.28),
+  surfaceStepL: z.number().min(0.02).max(0.08),
+  chromaScale: z.number().min(0.3).max(1),
+  accentL: z.number().min(0.6).max(0.88),
+  textL: z.number().min(0.88).max(0.99),
+  mutedL: z.number().min(0.6).max(0.82),
+  hueShift: z.number().min(-15).max(15),
+  contrastTarget: z.enum(["AA", "AAA"]),
+});
+export type ThemeRecipe = z.infer<typeof ThemeRecipe>;
+
+export const CapabilityReq = z.object({
+  id: z.enum(["speech.recognize", "speech.speak", "audio.level", "media.lottie", "net.connector"]),
+  lang: z.string().optional(),
+  prefer: z.enum(["privacy", "compat"]).optional(),
+  providers: z.array(z.string()).optional(),
+});
+export type CapabilityReq = z.infer<typeof CapabilityReq>;
+
+export const Contribution = z.discriminatedUnion("template", [
+  z.object({ template: z.literal("button"), slot: z.enum(["header.actions", "composer.actions", "card.actions"]), icon: z.string(), label: z.string(), opens: SlotId.optional() }),
+  z.object({ template: z.literal("frame"), slot: z.enum(["composer.tray", "screen", "inline.card"]), entry: z.string(), heightHint: z.number().int() }),
+  z.object({ template: z.literal("tab"), slot: z.literal("nav.tab"), icon: z.string(), label: z.string(), route: z.string() }),
+  z.object({ template: z.literal("assetMessage"), slot: z.literal("message.renderer:mod.sticker"), messageType: z.string() }),
+  z.object({ template: z.literal("themeToggle"), slot: z.enum(["settings.section", "header.actions"]) }),
+  z.object({ template: z.literal("themeRecipe"), slot: z.literal("theme.tokens") }),
+]);
+export type Contribution = z.infer<typeof Contribution>;
+
+export const SourceRef = z.object({
+  url: z.string().url(),
+  title: z.string(),
+  quote: z.string().nullable(),
+  fetchedAt: z.string(),
+  mode: z.enum(["live", "cached", "replay", "curated"]),
+});
+export type SourceRef = z.infer<typeof SourceRef>;
+
+export const ModManifest = z.object({
+  schema: z.literal(CONTRACT_VERSION),
+  kind: ModKind,
+  capabilityKey: z.string(),
+  title: z.string().max(48),
+  description: z.string().max(240),
+  icon: z.string(),
+  requires: z.object({
+    contracts: z.array(z.string()),
+    slots: z.array(SlotId),
+    kitPrimitives: z.array(z.string()),
+    capabilities: z.array(CapabilityReq),
+    dataScopes: z.array(z.string()),
+  }),
+  contributions: z.array(Contribution),
+  config: z.unknown().optional(),
+  pack: z.object({ packDigest: z.string() }).optional(),
+  seats: z.object({ included: z.number().int().min(1) }).optional(),
+  sources: z.array(SourceRef),
+  economics: z.object({
+    inventCredits: z.number().int(),
+    inheritCredits: z.number().int(),
+    rebateBps: z.number().int(),
+    hostDevBps: z.number().int(),
+    parentRebateBps: z.number().int().optional(),
+  }),
+  lineage: z.object({ parent: z.string().nullable(), root: z.string() }),
+  verification: z.object({
+    contractDigest: z.string(),
+    testsPassed: z.number().int(),
+    testsTotal: z.number().int(),
+    screenshots: z.array(z.string()),
+  }),
+  bundle: z.object({ sha256: z.string(), bytes: z.number().int(), format: z.literal("mcp-app-html") }).optional(),
+});
+export type ModManifest = z.infer<typeof ModManifest>;
+
+// ---------- Resolver / clarify (§13) ----------
+export const ClarifyOption = z.object({
+  value: z.string(),
+  label: z.string(),
+  detail: z.string().nullable(),
+  previewAssetUrl: z.string().nullable(),
+  disabled: z.boolean(),
+  disabledReason: z.string().nullable(),
+});
+
+export const ClarifyQuestion = z.object({
+  id: z.string(),
+  text: z.string().max(100),
+  kind: z.enum(["single", "multi", "entity", "text"]),
+  options: z.array(ClarifyOption).max(5),
+  allowOther: z.boolean(),
+  defaultValue: z.string().nullable(),
+});
+export type ClarifyQuestion = z.infer<typeof ClarifyQuestion>;
+
+export const IntentDecision = z.object({
+  decision: z.enum(["reuse", "adapt", "compose", "clarify", "build", "unsupported"]),
+  capabilityKey: z.string(),
+  kind: ModKind,
+  summary: z.string(),
+  audience: z.object({ type: z.enum(["self", "thread", "named"]), members: z.array(z.string()) }),
+  knowns: z.array(z.object({ name: z.string(), value: z.string(), source: z.enum(["user", "inferred", "default"]) })),
+  questions: z.array(ClarifyQuestion).max(3),
+  assumptions: z.array(z.string()),
+  predictedContributions: z.array(z.object({ slot: SlotId, label: z.string(), icon: z.string(), heightHint: z.number().int() })),
+  researchNeeds: z.array(z.object({ purpose: z.enum(["api", "license", "library", "standard", "content", "vetting"]), query: z.string() })),
+  scope: z.object({
+    generatedUI: z.boolean(),
+    hostData: z.boolean(),
+    research: z.boolean(),
+    assets: z.boolean(),
+    capabilities: z.array(z.string()),
+    seats: z.number().int().min(1),
+  }),
+  registryHint: z.string().nullable(),
+  adaptFrom: z.string().nullable(),
+  unsupportedReason: z.string().nullable(),
+});
+export type IntentDecision = z.infer<typeof IntentDecision>;
+
+// ---------- Quote (§19.3) ----------
+export const QuoteLine = z.object({ label: z.string(), credits: z.number().int() });
+export const Quote = z.object({
+  lines: z.array(QuoteLine),
+  inventCredits: z.number().int(),
+  inheritCredits: z.number().int(),
+  adaptCredits: z.number().int(),
+  includedSeats: z.number().int(),
+  budget: z.object({ maxOutputTokens: z.number().int(), maxSeconds: z.number().int() }),
+});
+export type Quote = z.infer<typeof Quote>;
+
+// ---------- Acceptance contract (§17.1, §41.2) ----------
+export const Step = z.discriminatedUnion("do", [
+  z.object({ do: z.literal("mount"), entry: z.string() }),
+  z.object({ do: z.literal("click"), role: z.string(), name: z.string() }),
+  z.object({ do: z.literal("type"), label: z.string(), text: z.string() }),
+  z.object({ do: z.literal("wait"), ms: z.number().int().max(5000) }),
+  z.object({ do: z.literal("expectText"), text: z.string() }),
+  z.object({ do: z.literal("expectRole"), role: z.string(), name: z.string().optional(), count: z.number().int().optional() }),
+  z.object({ do: z.literal("expectToolCall"), tool: z.string(), match: z.record(z.string(), z.unknown()).optional() }),
+  z.object({ do: z.literal("expectNoConsoleErrors") }),
+  z.object({ do: z.literal("expectWithinSlot") }),
+  z.object({ do: z.literal("expectImagesLoaded") }),
+  z.object({ do: z.literal("reloadFrame") }),
+  z.object({ do: z.literal("switchActor"), actor: z.string() }),
+  z.object({ do: z.literal("screenshot"), name: z.string() }),
+]);
+export type Step = z.infer<typeof Step>;
+
+export const AcceptanceContract = z.object({
+  criteria: z.array(z.object({ id: z.string(), text: z.string() })),
+  layout: z.object({
+    regions: z.array(z.object({
+      id: z.string(),
+      kind: z.enum(["header", "list", "grid", "card", "button", "ring", "text"]),
+      heightPx: z.number().int(),
+    })),
+  }),
+  tests: z.array(z.object({
+    id: z.string(),
+    criterion: z.string(),
+    host: HostId,
+    theme: z.enum(["light", "dark"]),
+    mocks: z.record(z.string(), z.unknown()),
+    steps: z.array(Step),
+  })),
+});
+export type AcceptanceContract = z.infer<typeof AcceptanceContract>;
+
+// ---------- Speaking practice (§6.1) ----------
+export const LessonSpec = z.object({
+  title: z.string().max(48),
+  deckIds: z.union([z.array(z.string()), z.literal("all")]),
+  mix: z.array(z.object({ type: z.enum(["listenRepeat", "readAloud", "translateSpeak", "sentence"]), count: z.number().int().min(1) })),
+  ordering: z.enum(["weakFirst", "random", "deckOrder"]),
+  passThreshold: z.number().int().min(60).max(85),
+  attemptsPerItem: z.number().int().min(1).max(3),
+  slowRate: z.number().min(0.6).max(0.8),
+  xpPerItem: z.number().int().min(5).max(20),
+  copy: z.object({ great: z.string().max(24), good: z.string().max(24), retry: z.string().max(24), silence: z.string().max(40) }),
+  sentences: z.array(z.object({
+    cardId: z.string(), text: z.string(), translation: z.string(),
+    source: z.object({ id: z.number().int(), license: z.string(), owner: z.string() }),
+  })),
+});
+export type LessonSpec = z.infer<typeof LessonSpec>;
+
+// ---------- Build state & events (§4.7, §23) ----------
+export const BuildState = z.enum(["queued", "researching", "contracting", "manufacturing", "bundling", "testing", "publishing", "ready", "failed", "cancelled"]);
+export type BuildState = z.infer<typeof BuildState>;
+
+export const ModEvent = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("hello"), actors: z.array(z.string()), epoch: z.number().int() }),
+  z.object({ type: z.literal("build.stage"), buildId: z.string(), actor: z.string(), state: BuildState, label: z.string(), ms: z.number().optional() }),
+  z.object({ type: z.literal("build.ready"), buildId: z.string(), actor: z.string(), digest: z.string() }),
+  z.object({ type: z.literal("build.failed"), buildId: z.string(), actor: z.string(), reason: z.string(), refunded: z.boolean() }),
+  z.object({ type: z.literal("msg.new"), threadId: z.string(), messageId: z.string(), from: z.string() }),
+  z.object({ type: z.literal("invite.new"), to: z.string(), digest: z.string(), from: z.string() }),
+  z.object({ type: z.literal("credits.changed"), actor: z.string(), balance: z.number().int() }),
+  z.object({ type: z.literal("mod.prefetch"), actor: z.string(), digest: z.string(), urls: z.array(z.string()) }),
+  z.object({ type: z.literal("mod.revoked"), digest: z.string() }),
+  z.object({ type: z.literal("ai.toggle"), enabled: z.boolean() }),
+]);
+export type ModEvent = z.infer<typeof ModEvent>;
+
+// ---------- Pricing (§19.3), deterministic, never LLM-priced ----------
+export function quoteFor(kind: ModKind, scope: IntentDecision["scope"]): Quote {
+  const lines: z.infer<typeof QuoteLine>[] = [];
+  if (kind === "theme" || kind === "card") lines.push({ label: "Declarative module", credits: 10 });
+  else lines.push({ label: "Generated UI module", credits: 60 });
+  if (scope.hostData) lines.push({ label: "Host data / shared state", credits: 20 });
+  if (scope.research) lines.push({ label: "Research (Keenable)", credits: 10 });
+  if (scope.assets) lines.push({ label: "Licensed assets", credits: 10 });
+  if (scope.capabilities.length > 0) lines.push({ label: "Device capability (mic/speech)", credits: 20 });
+  const extraSeats = Math.max(0, scope.seats - 2);
+  if (extraSeats > 0) lines.push({ label: `Extra seats ×${extraSeats}`, credits: 10 * extraSeats });
+  const inventCredits = lines.reduce((s, l) => s + l.credits, 0);
+  const roundTo5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
+  return {
+    lines,
+    inventCredits,
+    inheritCredits: roundTo5(inventCredits * 0.25),
+    adaptCredits: roundTo5(inventCredits * 0.5),
+    includedSeats: Math.min(2, Math.max(1, scope.seats)),
+    budget: { maxOutputTokens: kind === "theme" || kind === "card" ? 2000 : 12000, maxSeconds: kind === "theme" || kind === "card" ? 20 : 120 },
+  };
+}
+
+// Split of an inherit payment among parties (§19.2, U4). Integers only; remainder goes to the house.
+export function inheritSplit(price: number, opts: { rebateBps: number; hostDevBps: number; parentRebateBps?: number; hasParent: boolean }) {
+  const creator = Math.floor((price * opts.rebateBps) / 10000);
+  const hostDev = Math.floor((price * opts.hostDevBps) / 10000);
+  const parent = opts.hasParent ? Math.floor((price * (opts.parentRebateBps ?? 0)) / 10000) : 0;
+  const house = price - creator - hostDev - parent;
+  return { creator, hostDev, parent, house };
+}

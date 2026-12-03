@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+# local runtime data
+data/
+*.sqlite
+*.sqlite-journal
+
+.DS_Store
+Thumbs.db
+
+# local tooling
+.claude/

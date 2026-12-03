@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* Token roles (§4, §11.2a). Components may only use these variables — `npm run lint:colors` enforces it.
+   Hosts ship LIGHT only; dark values are produced by a theme mod at runtime. */
+:root {
+  --mod-bg: #f7f7fb;
+  --mod-surface: #ffffff;
+  --mod-surface2: #f0f1f6;
+  --mod-text: #14161f;
+  --mod-text-muted: #5d6475;
+  --mod-accent: #4f46e5;
+  --mod-accent-text: #ffffff;
+  --mod-border: #e3e5ee;
+  --mod-bubble-out: #4f46e5;
+  --mod-bubble-out-text: #ffffff;
+  --mod-bubble-in: #ececf3;
+  --mod-bubble-in-text: #14161f;
+  --mod-danger: #d92d42;
+  --mod-success: #12925a;
+  --mod-radius: 18px;
+  --mod-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+
+/* Palabra gets its own brand accent (same roles, different values). */
+[data-host="palabra"] {
+  --mod-accent: #e0563b;
+  --mod-bubble-out: #e0563b;
+}
+
+@theme inline {
+  --color-bg: var(--mod-bg);
+  --color-surface: var(--mod-surface);
+  --color-surface2: var(--mod-surface2);
+  --color-ink: var(--mod-text);
+  --color-muted: var(--mod-text-muted);
+  --color-accent: var(--mod-accent);
+  --color-on-accent: var(--mod-accent-text);
+  --color-line: var(--mod-border);
+  --color-out: var(--mod-bubble-out);
+  --color-on-out: var(--mod-bubble-out-text);
+  --color-in: var(--mod-bubble-in);
+  --color-on-in: var(--mod-bubble-in-text);
+  --color-danger: var(--mod-danger);
+  --color-success: var(--mod-success);
+  --radius-mod: var(--mod-radius);
+  --font-sans: var(--mod-font);
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--mod-bg);
+  color: var(--mod-text);
+  font-family: var(--mod-font);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes mod-shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+.mod-skeleton {
+  background: linear-gradient(90deg, var(--mod-surface2) 0, var(--mod-surface) 50%, var(--mod-surface2) 100%);
+  background-size: 400px 100%;
+  animation: mod-shimmer 1.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .mod-skeleton { animation: none; } }

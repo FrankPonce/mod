@@ -1,0 +1,71 @@
+import { useEffect, useState } from "react";
+import type { ModEvent } from "@mod/contract";
+import { startShellStream } from "../events.ts";
+
+type Phone = { actor: string; name: string; host: "purr" | "palabra" };
+const INITIAL: Phone[] = [
+  { actor: "leo", name: "Leo", host: "purr" },
+  { actor: "mia", name: "Mia", host: "purr" },
+  { actor: "sam", name: "Sam", host: "palabra" },
+];
+
+type Health = { ok: boolean; epoch: number; ai: boolean; keys: Record<string, boolean> };
+
+export function DemoShell() {
+  const [phones, setPhones] = useState(INITIAL);
+  const [events, setEvents] = useState<ModEvent[]>([]);
+  const [health, setHealth] = useState<Health | null>(null);
+
+  useEffect(() => startShellStream([...INITIAL.map((p) => p.actor), "console"], (ev) =>
+    setEvents((e) => [ev, ...e].slice(0, 50)),
+  ), []);
+  useEffect(() => {
+    fetch("/api/health").then((r) => r.json()).then(setHealth).catch(() => setHealth(null));
+  }, []);
+
+  const toggleHost = (actor: string) =>
+    setPhones((ps) => ps.map((p) => (p.actor === actor ? { ...p, host: p.host === "purr" ? "palabra" : "purr" } : p)));
+
+  return (
+    <div className="flex h-full gap-6 overflow-hidden bg-surface2 p-6">
+      <div className="flex flex-1 items-start justify-center gap-6">
+        {phones.map((p) => (
+          <div key={p.actor} className="flex flex-col items-center gap-2">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="font-semibold">{p.name}</span>
+              <button onClick={() => toggleHost(p.actor)} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-muted">
+                {p.host === "purr" ? "Purr" : "Palabra"} ⇄
+              </button>
+            </div>
+            <div className="overflow-hidden rounded-[44px] border-[10px] border-ink bg-ink shadow-xl">
+              {/* same-origin phone iframe; mic delegated for speaking practice (§37 R5) */}
+              <iframe
+                title={`${p.name} · ${p.host}`}
+                src={`/${p.host}?as=${p.actor}`}
+                allow="microphone; autoplay; on-device-speech-recognition"
+                className="block h-[760px] w-[352px] bg-bg"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <aside className="flex w-[380px] shrink-0 flex-col rounded-mod border border-line bg-surface">
+        <div className="border-b border-line px-4 py-3">
+          <div className="text-sm font-semibold">MOD Console</div>
+          <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted">
+            <span>epoch {health?.epoch ?? "?"}</span>
+            <span>· AI {health?.ai === false ? "OFF" : "on"}</span>
+            {health && Object.entries(health.keys).map(([k, v]) => (
+              <span key={k} className={v ? "text-success" : "text-danger"}>· {k} {v ? "✓" : "missing"}</span>
+            ))}
+            {!health && <span className="text-danger">· engine not reachable</span>}
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto px-4 py-3 font-mono text-[11px] leading-relaxed text-muted">
+          {events.length === 0 ? "Waiting for events…" : events.map((e, i) => <div key={i}>{e.type} {JSON.stringify(e).slice(0, 80)}</div>)}
+        </div>
+      </aside>
+    </div>
+  );
+}
