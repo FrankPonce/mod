@@ -1,24 +1,167 @@
-# Instructions for coding agents (Claude Code, Codex)
+# AGENTS.md: guide for coding agents (Claude Code, Codex, …)
 
-**Read [`docs/SPEC.md`](docs/SPEC.md) first.** It is the source of truth: contracts, pipeline, lanes, gates. Section numbers below refer to it.
+Read this first, then [`docs/SPEC.md`](docs/SPEC.md) for the full design (section numbers like §19 refer to it). This file covers how the code **actually** works today, what's done, and what isn't. Where the code and the spec differ, the code is current. The differences are listed under *Known gaps*.
 
-## Ground rules
-- Contracts in `packages/contract` are frozen after T+20; only the lead changes them (§28).
-- Generated module code only ever runs in the sandbox (MCP Apps, §38; fallback §15). Never `eval` or import generated code in a host.
-- Every external call (Claude, Keenable, CREEM, Verda) goes through an adapter in `apps/engine/src/adapters/` that logs to `call_log` (§20). AI OFF must short-circuit adapters.
-- Money: debit before paid work, reverse on failure, idempotency keys always prefixed with the demo epoch (§19.6, §37 R3).
-- Every colour in host apps comes from token-role CSS variables (`npm run lint:colors`, §4).
-- One multiplexed SSE stream per browser tab (§37 R1).
-- Never print, log or commit keys. `.env.local` only.
-- Honest labels: anything replayed, cached or fixture-based says so in the UI.
-- The engine is app-agnostic: never name a specific app in `apps/engine` or `packages/contract`. Everything app-specific (slots, data, collections, capabilities) arrives in the app's `HostCard` (`apps/hosts/src/<app>/host.ts`, registered via `POST /api/hosts`). Rules such as clarify questions are written against the card, not against an app.
+## The product in one breath
 
-## Stack
-TypeScript · npm workspaces · Vite + React 19 + Tailwind v4 · Hono + @hono/node-server · node:sqlite · Zod 4 · @anthropic-ai/sdk · keenable · creem · esbuild · Playwright 1.65.2.
+A user asks an app for a feature in plain words. MOD resolves the request, checks the **registry** (where someone may already have invented it), and then either **inherits** the feature (instant, cheap, creator earns a share) or **invents** it: it researches with Keenable, generates a module with an LLM, verifies it, publishes it to the registry and installs it live. Money is CREEM test-mode credits. Hackathon: NS27 Arctic Express Ground Hack, Keenable × CREEM track; submission 18:00 EET, 3 Dec 2026.
+
+## Ground rules (do not break)
+
+- **The engine is app-agnostic.** Never name a specific app (purr, palabra…) in `apps/engine` or `packages/contract`. App specifics arrive in the app's `HostCard`. Rules (clarify questions, placement, pricing) are written against the card, slots and patterns.
+- **Generated code only runs in the sandbox** (`ModFrame`, opaque-origin iframe, CSP with no network). Never `eval` it or import it in a host or the engine. The engine only *compiles* scripts for a syntax check (`vm.Script`, never run).
+- **Modules touch the app only through the bridge** (`window.mod`). The host checks every call against the manifest: device capabilities, data scope and declared actions.
+- **Money:** debit before paid work, reverse on failure, idempotency keys prefixed with the demo epoch (`idemKey`). Prices are deterministic (`quoteFor`). An LLM never sets a price.
+- **Every external call goes through an adapter** in `apps/engine/src/adapters/` that logs to `call_log`. AI OFF (`aiEnabled()`) must short-circuit model calls.
+- **Colours:** host UI uses token-role CSS variables only (`npm run lint:colors`). Module CSS uses `--mod-*` variables.
+- **One SSE stream per browser tab.** The demo shell subscribes for all actors and relays to the phone iframes over a BroadcastChannel (`?shell=1`).
+- **Secrets:** never print, log or commit keys. They live in `.env.local` (git-ignored) and in Railway variables. `data/` is git-ignored too.
+- **Honest labels:** anything cached, curated, skipped or replayed says so (stage labels, `SourceRef.mode`).
+
+## Architecture
+
+```
+browser tab ──(one SSE stream + fetch /api/*)──► apps/engine (Hono, node:sqlite, port 4000 / $PORT)
+   │                                                  │
+   ├─ /demo        DemoShell: 3 phone iframes          ├─ pipeline.ts     ask → resolve → patterns → quote → build/inherit
+   ├─ /purr?as=x   Purr (chat)        ┐ wrapped in     ├─ manufacture.ts  research → codegen → verify → publish → install → gift seats
+   └─ /palabra     Palabra (cards)    ┘ ModProvider    ├─ adapters/       creem.ts · keenable.ts · llm.ts (Verda + Claude)
+                         │                             ├─ registry.ts     content-addressed artifacts, installs
+              ModFrame (sandboxed iframe)              ├─ hosts.ts        HostCard registry
+                         │ postMessage                 ├─ assets.ts       sticker/asset packs (apps/engine/assets/packs)
+              generated module + kit runtime           ├─ patterns.ts     UI pattern library
+                                                       ├─ messages.ts     generic chat threads
+                                                       └─ demo.ts         reset / first-boot actors
+```
+
+In production a single Railway service runs the engine, which also serves the built apps (`apps/hosts/dist`) from the same origin.
+
+### Request lifecycle
+
+1. **Ask** (`POST /api/ask {actor, host, text, threadId?}` → `pipeline.ask`)
+   - **Resolve:** a local fast path (dark mode) or the model resolver (`RESOLVER_SYSTEM`, task `resolve`, which prefers Verda), giving an `IntentDecision`.
+   - **UI pattern:** `matchPattern` + `applyPattern` re-rank `predictedContributions` to the conventional slots the app offers. Recorded as known `uiPattern`.
+   - **Asset pack:** `matchPack` matches tags. Sets `scope.assets` and known `assetPack`.
+   - **Deterministic scope:** composer/message slots set `hostData`; generated UI sets `research`.
+   - **Collection question:** `ensureCollectionQuestion` turns the decision into `clarify` with "Which decks/playlists…?" when the feature uses the app's own content.
+   - **Registry check:** `findByCapability(capabilityKey)`. A hit becomes `decision: "reuse"` with the inherit price.
+   - **Quote:** `quoteFor(kind, scope)`. The intent is stored with the `thread_id`.
+2. **Build** (`POST /api/builds {intentId, answers}` → `buildFromIntent`)
+   - Clarify answers become knowns, and defaults fill the gaps.
+   - Balance check, then a CREEM **debit**.
+   - `runThemeBuild` (kind `theme`) or `runModuleBuild` (everything else) runs in the background and emits `build.stage` events.
+3. **Manufacture** (`manufacture.ts`)
+   - **Research:** Keenable fetches the capability docs (MDN speech) and the asset licence deed (CC0), with a 25 s timeout and an honest label if skipped. Curated UI-pattern refs are added as sources.
+   - **Codegen:** `generateText` (task `codegen`, which prefers Claude and falls back to Verda) using `CODEGEN_SYSTEM` plus `<host>`, `<placement>`, `<ui_pattern>`, `<capabilities>`, `<actions>`, `<assets>`, `<scope>`. The output is one HTML fragment.
+   - **Verify:** `staticCheck` (no network, storage, eval, remote URLs or direct device APIs), script syntax, data contracts limited to `card.dataShapes`, actions limited to `card.actions`, and capability use. One repair turn is allowed, then the build fails and the credits are reversed.
+   - **Publish:** the manifest holds `config.html`, `config.dataScope`, `config.assets` (data URIs) and `requires.{capabilities,dataScopes,actions}`. Then install, then **gift seats** to the other thread members (`mod.gifted`), then `build.ready`.
+4. **Inherit** (`POST /api/install {actor, host, digest}`): one balanced CREEM transaction. The installer is debited, and the creator gets 20%, the host developer 10% and the house the rest.
+
+### The bridge (`packages/kit/src/runtime.ts`)
+
+A module calls these (all async) and `ModFrame` answers:
+
+| Call | Host check |
+|---|---|
+| `mod.data.get(contract)` | contract in `requires.dataScopes` / `config.dataScope`; the app's `DataProvider` filters by the collection scope (e.g. only the chosen decks) |
+| `mod.assets.list()` | returns the manifest's embedded assets |
+| `mod.host.act(action, args)` | action in `requires.actions`; the app's `actRef` handler performs it (Purr: `chat.send`, which resolves sticker ids itself so modules never inject URLs) |
+| `mod.speech.say / listen` | `speech.speak` / `speech.recognize` in `requires.capabilities`; the host runs the Web Speech API |
+| `mod.state.get/set` | per-actor, per-module localStorage on the host side |
+| `mod.ui.toast / resize` | always allowed |
+| `mod.text.similarity / normalize` | sync helpers inside the module |
+
+Theme tokens are pushed into the iframe on load and on every theme change.
+
+### Adding an app (host)
+
+1. `apps/hosts/src/<app>/host.ts`: export a `HostCard` with:
+   - `slots`: from the shared `SlotId` vocabulary
+   - `dataContracts` + `dataShapes`
+   - `actions`
+   - `collections`
+   - `deviceCapabilities`
+2. Export a `DataProvider` that answers `mod.data.get` and enforces scope.
+3. Wrap the app in `<ModProvider actor card data>` (`main.tsx`).
+4. Render slots with `useSlot("<slot>")` + `<ModScreen install>`. Register actions with `useMod().actRef` and the current thread with `threadRef`.
+
+No engine change is needed. A made-up "Tunes" app was resolved correctly from its card alone.
+
+### Other extension points
+
+- **UI conventions:** add a `UiPattern` in `apps/engine/src/patterns.ts` (signals, kind, slots, do/don't, refs) and add a test in `patterns.test.ts`.
+- **Asset packs:** a folder in `apps/engine/assets/packs/<id>/` with `pack.json` (tags, licence) + files. `scripts/make-cat-pack.mjs` generates `gatos-v1`.
+- **Events:** add to `ModEvent` in the contract. The client listens to every contract event automatically. Route it in `apps/engine/src/events.ts` (`actorsOf`).
+
+## API (engine)
+
+| Route | Purpose |
+|---|---|
+| `GET /api/health` | epoch, AI on/off, which keys are usable (booleans; failed-auth keys show false) |
+| `GET /api/stream?actors=a,b` | SSE (Last-Event-ID resume, 15 s pings) |
+| `POST /api/hosts` | register a HostCard |
+| `POST /api/ask` · `POST /api/builds` · `POST /api/install` | ask, build, inherit |
+| `GET /api/installs?actor&host` · `GET /api/credits/:actor` · `GET /api/ledger` · `GET /api/metrics` | state |
+| `GET/POST /api/threads/:id/messages` | chat (thread ids `dm:<a>:<b>`, sorted) |
+| `GET /api/packs/:pack/:file` | asset files |
+| `POST /api/admin/reset` · `POST /api/admin/ai` | need header `x-admin-token: $ADMIN_TOKEN`; refused in production without a token |
+
+## Data
+
+`data/mod.sqlite` (node:sqlite) holds: intents, builds, artifacts (registry; `visibility` registry/archived; partitions seed/demo), installs, entitlements, messages, call_log, research_cache, hosts and more (see `db.ts`). `data/creem-actors.json` maps leo/mia/sam to CREEM accounts for the current epoch. Everything demo-related is **epoch-scoped**: `demo:reset` bumps the epoch, creates fresh CREEM customers, archives demo artifacts, and phones reload on `demo.reset`.
+
+## Models
+
+`apps/engine/src/adapters/llm.ts`:
+- **Providers:** Verda (Anthropic-compatible API, `VERDA_MODEL`, default `deepseek-4-1-flash-1017`) and Claude (`claude-opus-5-5`).
+- **Routing:** resolve/recipe/review/copy prefer Verda; codegen/contract prefer Claude. `MOD_PROVIDER` forces one.
+- **Auth failures:** a provider that returns 401 is disabled until restart, and the call retries on the other provider (`withFallback`).
+- **Current state:** the team has no working Anthropic API key, so **everything runs on Verda**. Codegen takes about 3–6 s and produces about 5–8 KB modules.
+
+## Deploy (Railway)
+
+- **Where:** project `agile-empathy`, service `@mod/engine`, built from the root `Dockerfile` (Node 22). Volume at `/app/data`. Public URL https://modengine-production.up.railway.app.
+- **Auto-deploy:** pushes to `main` redeploy automatically.
+- **Variables:** CREEM_API_KEY, CREEM_STORE_ID, CREEM_ACCOUNT_HOUSE, CREEM_ACCOUNT_DEV_PURR, CREEM_ACCOUNT_DEV_PALABRA, KEENABLE_API_KEY, VERDA_INFERENCE_API_KEY, ADMIN_TOKEN, NODE_ENV=production, PORT=8080.
+- **First boot:** creates the demo actors if `creem-actors.json` is missing.
+- `railway.json` is "config as code" (deprecated by Railway, works until 2027).
+
+## Status (3 Dec, ~13:00 EET)
+
+**Done and verified live:**
+- dark mode (invent + inherit)
+- speaking practice (invent with deck question + inherit from different wording)
+- cat stickers (invent, gift seat, real sticker messages between phones)
+- clarify UI
+- deterministic pricing
+- CREEM debit/reverse/balanced inherit transactions
+- Keenable research + licence check
+- UI pattern library
+- demo reset
+- production build served from one origin
+
+**Not built yet (roughly in priority order):**
+- **Public-URL protections:** no rate limiting on `/api/ask` and `/api/builds` yet, so anyone with the URL can spend Verda tokens and test credits.
+- **CREEM top-up checkout + webhook:** `needsTopUp` currently only shows a note.
+- **Judge mode / QR guest phones** (spec §36).
+- **Submission site + demo video.**
+- **MCP Apps runtime (spec §38):** the srcdoc sandbox fallback is what runs.
+
+**Known gaps and gotchas:**
+- **Speech:** the microphone path is untested in real Chrome (the in-app browser blocks the mic); the typed fallback works.
+- **Claude provider:** unusable until a real `sk-ant-api…` key is set.
+- **Agent browser clicks:** the Claude desktop in-app browser misplaces clicks inside nested/zoomed iframes (DemoShell phones). Use headless Playwright to drive module UIs (selectors + `frameLocator`) instead of coordinates.
+- **Quotes:** the resolver occasionally varies scope flags. Anything that affects price should be set by rule in `pipeline.ask`, not left to the model.
+- **Content-addressed artifacts:** republishing identical content re-activates the same digest (`on conflict … visibility='registry'`).
 
 ## Commands
-- `npm run dev`: engine on :4000 + hosts on :5173 (`/demo`, `/purr`, `/palabra`)
-- `npm run typecheck`, `npm test`, `npm run lint:colors`
+
+- `npm run dev`: engine :4000 + Vite :5173 (`/demo`, `/purr?as=leo`, `/palabra?as=sam`)
+- `npm test` (Vitest: pricing, theme, patterns) · `npm run typecheck` · `npm run lint:colors` (run all three before committing)
+- `npm run build`: builds `apps/hosts/dist`
+- `npm run demo:reset [-- --keep-registry]` · `npm run setup:creem` (one time)
+- `npx tsx scripts/try-codegen.ts "<request>" <host> [dm:a:b]`: codegen dry run, no charge
 
 ## Sponsor docs
-If the `_prep/docs-cache/` folder exists one level up, read it before writing CREEM, Keenable, Verda, MCP Apps or Hono integration code.
+
+If `../_prep/docs-cache/` exists (one level above the repo), read it before writing CREEM, Keenable, Verda, MCP Apps or Hono integration code.

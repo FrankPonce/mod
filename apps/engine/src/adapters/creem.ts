@@ -42,10 +42,19 @@ export function accountOf(actor: string): string {
 /** Demo reset: fresh customers + credit accounts for a new epoch (persistent house/dev accounts are untouched). */
 export async function createActors(epoch: number, balances: Record<string, number>) {
   const actors: ActorMap["actors"] = {};
-  await Promise.all(Object.entries(balances).map(async ([name, bal]) => {
-    const c = await api<{ id: string }>("POST", "/v1/customers", { email: `${name}+e${epoch}@example.com` });
+  // Each deployment gets its own customer namespace (local and Railway share one CREEM sandbox).
+  const ns = process.env.RAILWAY_SERVICE_ID ? `r${process.env.RAILWAY_SERVICE_ID.slice(0, 6)}` : "";
+  const make = async (name: string, bal: number, salt = "") => {
+    const c = await api<{ id: string }>("POST", "/v1/customers", { email: `${name}+${ns}e${epoch}${salt}@example.com` });
     const a = await api<{ id: string }>("POST", "/v1/customer-credits/accounts", { customer_id: c.id, name: "mod", unit_label: "credits", initial_balance: String(bal) });
-    actors[name] = { customerId: c.id, accountId: a.id };
+    return { customerId: c.id, accountId: a.id };
+  };
+  await Promise.all(Object.entries(balances).map(async ([name, bal]) => {
+    // A customer that already has an account (e.g. a wiped database replaying an old epoch) gets a fresh, salted one.
+    actors[name] = await make(name, bal).catch((e: Error) => {
+      if (!/account_name_conflict|409/.test(e.message)) throw e;
+      return make(name, bal, `-${Date.now().toString(36)}`);
+    });
   }));
   writeFileSync(resolve(env.dataDir, "creem-actors.json"), JSON.stringify({ epoch, actors }, null, 2));
   return actors;
