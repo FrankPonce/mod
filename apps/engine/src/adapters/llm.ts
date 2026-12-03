@@ -52,7 +52,21 @@ function log(provider: Provider, task: Task, ms: number, ok: boolean, buildId?: 
 const stripFences = (s: string) => s.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
 
 /** Generate a value matching `schema`. Throws GenerationDisabled when AI OFF, NoProvider when no keys. */
-export async function generate<S extends z.ZodType>(opts: {
+export async function generate<S extends z.ZodType>(opts: Parameters<typeof generateOnce<S>>[0]): ReturnType<typeof generateOnce<S>> {
+  return withFallback(() => generateOnce(opts));
+}
+
+/** Retry once on the other provider when the first one fails authentication (it is then disabled until restart). */
+async function withFallback<T>(fn: () => Promise<T>): Promise<T> {
+  const before = availableProviders().length;
+  try { return await fn(); }
+  catch (e) {
+    if ((e as { status?: number }).status === 401 && availableProviders().length > 0 && availableProviders().length < before) return fn();
+    throw e;
+  }
+}
+
+async function generateOnce<S extends z.ZodType>(opts: {
   task: Task; schema: S; system: string; user: string; buildId?: string; maxTokens?: number; effort?: "low" | "medium" | "high";
 }): Promise<{ value: z.infer<S>; provider: Provider; model: string; ms: number }> {
   if (!aiEnabled()) throw new GenerationDisabled("AI is off");
@@ -101,4 +115,35 @@ export async function generate<S extends z.ZodType>(opts: {
     messages.push({ role: "user", content: `That JSON did not validate: ${check.error?.message.slice(0, 800) ?? "not JSON"}. Return the corrected JSON object only.` });
   }
   throw new Error(`${provider} output failed validation twice`);
+}
+
+/** Free-text generation (codegen returns an HTML fragment; JSON-escaping code is fragile). */
+type TextOpts = { task: Task; system: string; messages: Anthropic.MessageParam[]; buildId?: string; maxTokens?: number };
+type TextOut = { text: string; provider: Provider; model: string; ms: number; stop: string | null };
+export async function generateText(opts: TextOpts): Promise<TextOut> {
+  return withFallback(() => generateTextOnce(opts));
+}
+async function generateTextOnce(opts: TextOpts): Promise<TextOut> {
+  if (!aiEnabled()) throw new GenerationDisabled("AI is off");
+  const provider = route(opts.task);
+  if (!provider) throw new NoProvider("No model key set (ANTHROPIC_API_KEY or VERDA_INFERENCE_API_KEY)");
+  const client = clients()[provider]!;
+  const model = MODELS[provider].default;
+  const t0 = performance.now();
+  try {
+    const res = await client.messages.create({
+      model, max_tokens: opts.maxTokens ?? 12000,
+      system: provider === "claude" ? [{ type: "text", text: opts.system, cache_control: { type: "ephemeral", ttl: "1h" } }] : opts.system,
+      messages: opts.messages,
+      ...(provider === "claude" && opts.task === "codegen" && process.env.MOD_FAST !== "0" ? { speed: "fast" as const } : {}),
+    });
+    const ms = Math.round(performance.now() - t0);
+    log(provider, opts.task, ms, true, opts.buildId, res.usage);
+    const text = res.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("");
+    return { text, provider, model, ms, stop: res.stop_reason };
+  } catch (e) {
+    log(provider, opts.task, Math.round(performance.now() - t0), false, opts.buildId);
+    markIfAuthError(provider, e);
+    throw e;
+  }
 }

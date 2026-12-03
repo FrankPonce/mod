@@ -63,4 +63,7 @@ body {
   background-size: 400px 100%;
   animation: mod-shimmer 1.2s linear infinite;
 }
-@media (prefers-reduced-motion: reduce) { .mod-skeleton { animation: none; } }
+/* A new mod contribution arrives with a small pop. */
+.mod-pop { animation: mod-pop 0.5s cubic-bezier(.2,1.4,.4,1); }
+@keyframes mod-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mod-skeleton, .mod-pop { animation: none; } }

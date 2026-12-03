@@ -10,4 +10,11 @@ export const purrCard: HostCard = {
   dataContracts: ["threads.v1", "messages.v1"],
   deviceCapabilities: [],
   collections: [],
+  dataShapes: { "messages.v1": "Array<{ id: string; from: string; text: string; at: string }> (current thread, newest last)" },
+};
+
+/** Answers mod.data.get for Purr (thread data is wired with real messaging). */
+export const purrData = (contract: string) => {
+  if (contract === "messages.v1") return [];
+  throw new Error(`unknown contract ${contract}`);
 };

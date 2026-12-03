@@ -10,5 +10,18 @@ export const palabraCard: HostCard = {
   slots: ["header.actions", "nav.tab", "screen", "settings.section", "card.actions", "theme.tokens"],
   dataContracts: ["decks.v1", "cards.v1", "progress.v1"],
   deviceCapabilities: ["speech.speak", "speech.recognize", "audio.level"],
+  dataShapes: {
+    "decks.v1": "Array<{ id: string; title: string; cards: Array<{ id: string; front_es: string /* Spanish */; back_en: string /* English */ }> }> (only the decks the user allowed)",
+    "cards.v1": "Array<{ id: string; deckId: string; front_es: string /* Spanish */; back_en: string /* English */ }> (cards from the allowed decks)",
+  },
   collections: [{ dataContract: "decks.v1", noun: "decks", itemNoun: "cards", items: DECKS.map((d) => ({ id: d.id, label: d.title, count: d.cards.length })) }],
+};
+
+/** Answers mod.data.get. The install's deck scope is enforced here: a mod never sees decks the user didn't pick. */
+export const palabraData = (contract: string, scope: Record<string, string[]>) => {
+  const allowed = scope["decks.v1"] ?? ["all"];
+  const decks = allowed.includes("all") ? DECKS : DECKS.filter((d) => allowed.includes(d.id));
+  if (contract === "decks.v1") return decks;
+  if (contract === "cards.v1") return decks.flatMap((d) => d.cards);
+  throw new Error(`unknown contract ${contract}`);
 };

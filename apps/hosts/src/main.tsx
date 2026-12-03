@@ -5,8 +5,8 @@ import { DemoShell } from "./demo/DemoShell.tsx";
 import { Purr } from "./purr/Purr.tsx";
 import { Palabra } from "./palabra/Palabra.tsx";
 import { ModProvider } from "./mod/ModLayer.tsx";
-import { purrCard } from "./purr/host.ts";
-import { palabraCard } from "./palabra/host.ts";
+import { purrCard, purrData } from "./purr/host.ts";
+import { palabraCard, palabraData } from "./palabra/host.ts";
 
 // Tiny path router: /demo (shell), /purr?as=leo, /palabra?as=sam
 const path = window.location.pathname.replace(/\/$/, "");
@@ -16,8 +16,8 @@ const host = path === "/purr" ? "purr" : path === "/palabra" ? "palabra" : null;
 if (host) document.documentElement.dataset.host = host;
 
 function App() {
-  if (host === "purr") return <ModProvider actor={actor} card={purrCard}><Purr actor={actor} /></ModProvider>;
-  if (host === "palabra") return <ModProvider actor={actor} card={palabraCard}><Palabra actor={actor} /></ModProvider>;
+  if (host === "purr") return <ModProvider actor={actor} card={purrCard} data={purrData}><Purr actor={actor} /></ModProvider>;
+  if (host === "palabra") return <ModProvider actor={actor} card={palabraCard} data={palabraData}><Palabra actor={actor} /></ModProvider>;
   return <DemoShell />;
 }
 

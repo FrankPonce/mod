@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Layers, Settings, Volume2 } from "lucide-react";
 import { subscribeEvents } from "../events.ts";
-import { HeaderActions, StageBar } from "../mod/ModLayer.tsx";
+import { HeaderActions, ModScreen, StageBar, useMod, useSlot } from "../mod/ModLayer.tsx";
+import { ModIcon } from "../mod/ModFrame.tsx";
 import { DECKS, type Deck } from "./decks.ts";
 
 function speak(text: string) {
@@ -48,6 +49,15 @@ function DeckView({ deck, onBack }: { deck: Deck; onBack: () => void }) {
 
 export function Palabra({ actor }: { actor: string }) {
   const [open, setOpen] = useState<Deck | null>(null);
+  const [tab, setTab] = useState<string>("cards"); // "cards" or an installed mod's digest
+  const modTabs = useSlot("nav.tab");
+  const { pending, justInstalled, clearJustInstalled } = useMod();
+  const building = pending && (pending.slot === "nav.tab" || pending.slot === "screen");
+  const activeMod = modTabs.find((t) => t.digest === tab);
+  // A tab installed just now opens itself (the "it just appeared" moment); reloads don't.
+  useEffect(() => {
+    if (justInstalled && modTabs.some((t) => t.digest === justInstalled)) { setTab(justInstalled); clearJustInstalled(); }
+  }, [justInstalled, modTabs, clearJustInstalled]);
   const total = useMemo(() => DECKS.reduce((s, d) => s + d.cards.length, 0), []);
   useEffect(() => subscribeEvents(actor, () => { /* mod events wired in the next slice */ }), [actor]);
 
@@ -62,7 +72,9 @@ export function Palabra({ actor }: { actor: string }) {
       </header>
       <StageBar />
 
-      {open ? (
+      {activeMod ? (
+        <div className="flex min-h-0 flex-1 flex-col"><ModScreen install={activeMod} /></div>
+      ) : open ? (
         <DeckView deck={open} onBack={() => setOpen(null)} />
       ) : (
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
@@ -84,9 +96,20 @@ export function Palabra({ actor }: { actor: string }) {
 
       {/* slot: nav.tab — mods add tabs here (e.g. Speaking) */}
       <nav data-slot="nav.tab" className="flex border-t border-line bg-surface pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5">
-        <button className="flex flex-1 flex-col items-center gap-0.5 py-1 text-accent">
+        <button onClick={() => setTab("cards")} aria-current={tab === "cards" ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 ${tab === "cards" ? "text-accent" : "text-muted"}`}>
           <Layers size={20} /><span className="text-[11px] font-medium">Cards</span>
         </button>
+        {modTabs.map((t) => t.contribution.template === "tab" && (
+          <button key={t.id} onClick={() => setTab(t.digest)} aria-current={tab === t.digest ? "page" : undefined}
+            className={`mod-pop flex flex-1 flex-col items-center gap-0.5 py-1 ${tab === t.digest ? "text-accent" : "text-muted"}`}>
+            <ModIcon name={t.contribution.icon} size={20} /><span className="text-[11px] font-medium">{t.contribution.label}</span>
+          </button>
+        ))}
+        {building && !modTabs.some((t) => t.contribution.template === "tab" && t.contribution.label === pending.label) && (
+          <div aria-label={`${pending.label} is being built`} className="flex flex-1 flex-col items-center gap-1 py-1">
+            <div className="mod-skeleton h-5 w-5 rounded-md" /><div className="mod-skeleton h-2.5 w-12 rounded-full" />
+          </div>
+        )}
         <button className="flex flex-1 flex-col items-center gap-0.5 py-1 text-muted">
           <Settings size={20} /><span className="text-[11px]">Settings</span>
         </button>

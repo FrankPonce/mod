@@ -8,6 +8,7 @@ import { fetchStructured } from "./adapters/keenable.ts";
 import { publish, findByCapability, install, getArtifact, digestOf } from "./registry.ts";
 import { generate, availableProviders } from "./adapters/llm.ts";
 import { getHost, describeHost } from "./hosts.ts";
+import { runModuleBuild } from "./manufacture.ts";
 
 // ---------- resolver (local rules; Claude resolver replaces this when ANTHROPIC_API_KEY is set) ----------
 export function resolveLocal(text: string): IntentDecision {
@@ -119,8 +120,6 @@ export async function buildFromIntent(intentId: string, answers: Record<string, 
   }
   if (decision.decision === "clarify") decision.decision = "build";
   db.prepare("update intents set decision_json = ? where id = ?").run(JSON.stringify(decision), intentId);
-  // Only theme builds are manufactured in this slice; refuse others before any charge.
-  if (decision.kind !== "theme") throw new Error(`Building "${decision.kind}" mods lands in the next slice — nothing was charged.`);
   const actor = intent.actor_id, host = intent.host_id;
   const quote = quoteFor(decision.kind, decision.scope);
   const buildId = crypto.randomUUID();
@@ -135,7 +134,8 @@ export async function buildFromIntent(intentId: string, answers: Record<string, 
   db.prepare("update builds set debited = 1, creem_tx_id = ? where id = ?").run(tx.id, buildId);
   publishEvent({ type: "credits.changed", actor, balance: bal - quote.inventCredits });
 
-  void runThemeBuild({ buildId, actor, host, decision, quote, txId: tx.id, reference });
+  const job = { buildId, actor, host, decision, quote, txId: tx.id, reference };
+  void (decision.kind === "theme" ? runThemeBuild(job) : runModuleBuild(job, getHost(host)));
   return { buildId, needsTopUp: false, txId: tx.id };
 }
 

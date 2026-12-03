@@ -73,6 +73,8 @@ export const HostCard = z.object({
   dataContracts: z.array(z.string()),
   deviceCapabilities: z.array(z.string()), // what the device/app can offer, e.g. "speech.speak"
   collections: z.array(HostCollection),
+  /** What mod.data.get(contract) returns, as a short TypeScript-like shape, so generated code fits any app. */
+  dataShapes: z.record(z.string(), z.string().max(400)).optional(),
 });
 export type HostCard = z.infer<typeof HostCard>;
 
