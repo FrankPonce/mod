@@ -3,6 +3,7 @@ import {
   ArrowRight, BadgeCheck, Bus, Coins, Gift, Github, Layers, Mic, RefreshCw, Search, ShieldCheck, Sparkles, Sticker, Store, Users, Wand2, Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useMotion } from "./motion";
 
 const B = import.meta.env.BASE_URL; // asset base ("/site/" when the engine serves the site)
 const DEMO = "https://modengine-production.up.railway.app/demo";
@@ -38,9 +39,9 @@ function Wordmark({ className = "h-7 w-auto" }: { className?: string }) {
   );
 }
 
-function Star({ className = "" }: { className?: string }) {
+function Star({ className = "", parallax }: { className?: string; parallax?: number }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-parallax={parallax}>
       <path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z" fill="currentColor" />
     </svg>
   );
@@ -57,15 +58,15 @@ function Badge({ children, tone = "lime", className = "" }: { children: ReactNod
 
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-4 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-cyan">
+    <p data-reveal="left" className="mb-4 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-cyan">
       <Star className="size-3" /> {children}
     </p>
   );
 }
 
-function Phone({ src, alt, className = "", style }: { src: string; alt: string; className?: string; style?: React.CSSProperties }) {
+function Phone({ src, alt, className = "", style, parallax }: { src: string; alt: string; className?: string; style?: React.CSSProperties; parallax?: number }) {
   return (
-    <div className={`phone ${className}`} style={style}>
+    <div className={`phone ${className}`} style={style} data-parallax={parallax}>
       <img src={src} alt={alt} loading="lazy" decoding="async" width={390} height={844} />
     </div>
   );
@@ -97,25 +98,25 @@ function Nav() {
 function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
-      <div className="sky absolute inset-0" aria-hidden="true" />
-      <div className="grid-lines absolute inset-0" aria-hidden="true" />
-      <Star className="twinkle absolute left-[8%] top-24 size-5 text-cyan" />
-      <Star className="twinkle absolute right-[12%] top-16 size-7 text-pink [animation-delay:1.2s]" />
-      <Star className="twinkle absolute bottom-24 left-[45%] size-4 text-lime [animation-delay:2s]" />
+      <div className="sky absolute -inset-y-24 inset-x-0" aria-hidden="true" data-parallax="0.3" />
+      <div className="grid-lines absolute inset-0" aria-hidden="true" data-parallax="0.15" />
+      <Star parallax={0.45} className="twinkle absolute left-[8%] top-24 size-5 text-cyan" />
+      <Star parallax={0.7} className="twinkle absolute right-[12%] top-16 size-7 text-pink [animation-delay:1.2s]" />
+      <Star parallax={0.25} className="twinkle absolute bottom-24 left-[45%] size-4 text-lime [animation-delay:2s]" />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 md:pt-20 lg:grid-cols-[1.15fr_1fr]">
         <div className="min-w-0">
-          <Badge tone="lime" className="mb-6 -rotate-2"><Sparkles className="size-3" /> New! Live at NS27 Arctic Express</Badge>
+          <div data-reveal="blur"><Badge tone="lime" className="mb-6 -rotate-2"><Sparkles className="size-3" /> New! Live at NS27 Arctic Express</Badge></div>
           <h1 className="font-display text-[clamp(1.85rem,8.4vw,4.6rem)] lg:text-[clamp(3rem,4.4vw,3.6rem)] font-extrabold uppercase leading-[0.95] tracking-tight">
-            <span className="chrome">The new era of</span>{" "}
-            <span className="holo-text">app development</span>{" "}
-            <span className="chrome">is here.</span>
+            <span data-reveal="blur" style={{ "--d": "80ms" } as React.CSSProperties} className="chrome">The new era of</span>{" "}
+            <span data-reveal="blur" style={{ "--d": "260ms" } as React.CSSProperties} className="holo-text">app development</span>{" "}
+            <span data-reveal="blur" style={{ "--d": "440ms" } as React.CSSProperties} className="chrome">is here.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
+          <p data-reveal="up" style={{ "--d": "600ms" } as React.CSSProperties} className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
             Ask <em className="not-italic text-ink">any app</em> for a feature in plain words. MOD invents it, proves it safe in a sandbox, and installs it live.
             Everyone who asks after you <strong className="text-ink">inherits it in under a second, with zero AI calls</strong>, and you earn on every one.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div data-reveal="up" style={{ "--d": "740ms" } as React.CSSProperties} className="mt-8 flex flex-wrap gap-3">
             <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold">
               <Zap className="size-4" /> Try the live demo
             </a>
@@ -123,15 +124,15 @@ function Hero() {
               <Github className="size-4" /> Read the code
             </a>
           </div>
-          <p className="mt-8 font-display text-sm font-semibold uppercase tracking-wide text-indigo">Invent once. Inherit everywhere.</p>
+          <p data-reveal="left" style={{ "--d": "880ms" } as React.CSSProperties} className="mt-8 font-display text-sm font-semibold uppercase tracking-wide text-indigo">Invent once. Inherit everywhere.</p>
         </div>
 
-        <div className="relative mx-auto h-[440px] w-full max-w-[460px] sm:h-[520px]">
-          <Phone src={`${import.meta.env.BASE_URL}shots/stickers.png`} alt="Messages app with a cat sticker tray that MOD generated on request" className="float absolute left-0 top-6 w-[48%] [--r:-6deg]" style={{ transform: "rotate(-6deg)" }} />
-          <Phone src={`${import.meta.env.BASE_URL}shots/speaking.png`} alt="Speaking lessons tab that MOD added to the Flashcards app" className="float absolute right-0 top-0 w-[48%] [--r:5deg] [animation-delay:1.5s]" style={{ transform: "rotate(5deg)" }} />
-          <Badge tone="pink" className="absolute left-[30%] top-0 rotate-[-8deg]">Invented in ~10 s</Badge>
-          <Badge tone="lime" className="absolute bottom-16 right-[6%] rotate-[6deg]">0 AI calls to inherit</Badge>
-          <Badge tone="cyan" className="absolute bottom-4 left-[10%] rotate-[-3deg]">+20% to the inventor</Badge>
+        <div data-reveal="right" style={{ "--d": "350ms" } as React.CSSProperties} className="relative mx-auto h-[440px] w-full max-w-[460px] sm:h-[520px]">
+          <Phone src={`${import.meta.env.BASE_URL}shots/stickers.png`} alt="Messages app with a cat sticker tray that MOD generated on request" className="float absolute left-0 top-6 w-[48%] [--r:-6deg]" style={{ transform: "rotate(-6deg)" }} parallax={0.06} />
+          <Phone src={`${import.meta.env.BASE_URL}shots/speaking.png`} alt="Speaking lessons tab that MOD added to the Flashcards app" className="float absolute right-0 top-0 w-[48%] [--r:5deg] [animation-delay:1.5s]" style={{ transform: "rotate(5deg)" }} parallax={0.14} />
+          <div className="absolute left-[30%] top-0" data-parallax="0.12"><Badge tone="pink" className="rotate-[-8deg]">Invented in ~10 s</Badge></div>
+          <div className="absolute bottom-16 right-[6%]" data-parallax="0.08"><Badge tone="lime" className="rotate-[6deg]">0 AI calls to inherit</Badge></div>
+          <div className="absolute bottom-4 left-[10%]" data-parallax="0.16"><Badge tone="cyan" className="rotate-[-3deg]">+20% to the inventor</Badge></div>
         </div>
       </div>
     </section>
@@ -171,7 +172,7 @@ const STATS = [
 function Stats() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-16" aria-label="MOD in numbers">
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl data-stagger="110" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {STATS.map((s) => (
           <div key={s.big} className="holo-border rounded-3xl p-5 sm:p-6">
             <dt className="sr-only">{s.label}</dt>
@@ -218,14 +219,14 @@ function Stories() {
   return (
     <section id="stories" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
       <Eyebrow>Three asks. Three new features. Zero developers.</Eyebrow>
-      <h2 className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+      <h2 data-reveal="up" className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
         <span className="chrome">Your users already know what to build.</span>
       </h2>
-      <p className="mt-4 max-w-2xl text-lg text-muted">Everything below is real output from the live demo. Same engine, two apps, no app-specific code.</p>
+      <p data-reveal="up" style={{ "--d": "150ms" } as React.CSSProperties} className="mt-4 max-w-2xl text-lg text-muted">Everything below is real output from the live demo. Same engine, two apps, no app-specific code.</p>
 
       <div className="mt-12 space-y-8">
         {STORIES.map((s, i) => (
-          <article key={s.title} className={`holo-border grid items-center gap-8 overflow-hidden rounded-[2rem] p-6 sm:p-10 ${i % 2 ? "md:grid-cols-[300px_1fr]" : "md:grid-cols-[1fr_300px]"}`}>
+          <article key={s.title} data-reveal={i % 2 ? "right" : "left"} className={`holo-border grid items-center gap-8 overflow-hidden rounded-[2rem] p-6 sm:p-10 ${i % 2 ? "md:grid-cols-[300px_1fr]" : "md:grid-cols-[1fr_300px]"}`}>
             <div className={`min-w-0 ${i % 2 ? "md:order-2" : ""}`}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="grid size-10 place-items-center rounded-2xl bg-surface2 text-cyan">{s.icon}</span>
@@ -238,7 +239,7 @@ function Stories() {
                 {s.proof.map((p) => <li key={p}><Badge tone={s.tone}><BadgeCheck className="size-3" /> {p}</Badge></li>)}
               </ul>
             </div>
-            <Phone src={s.img} alt={s.alt} className={`mx-auto w-[240px] md:w-full ${i % 2 ? "md:order-1 rotate-[-2deg]" : "rotate-[2deg]"}`} />
+            <Phone parallax={0.07} src={s.img} alt={s.alt} className={`mx-auto w-[240px] md:w-full ${i % 2 ? "md:order-1 rotate-[-2deg]" : "rotate-[2deg]"}`} />
           </article>
         ))}
       </div>
@@ -258,10 +259,10 @@ function How() {
     <section id="how" className="relative scroll-mt-20 overflow-hidden border-y border-line bg-surface py-20">
       <div className="mx-auto max-w-6xl px-5">
         <Eyebrow>How it works</Eyebrow>
-        <h2 className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+        <h2 data-reveal="up" className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
           <span className="chrome">From a sentence to a shipped feature.</span>
         </h2>
-        <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol data-stagger="110" className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s) => (
             <li key={s.n} className="relative rounded-3xl border border-line bg-bg p-6">
               <div className="flex items-center justify-between">
@@ -274,7 +275,7 @@ function How() {
           ))}
         </ol>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div data-stagger="140" className="mt-6 grid gap-4 md:grid-cols-2">
           <div className="rounded-3xl border border-line bg-bg p-6 sm:p-8">
             <Badge tone="spark">AI off</Badge>
             <p className="mt-4 font-display text-2xl font-extrabold uppercase leading-tight">The AI is the developer, <span className="holo-text">not the product.</span></p>
@@ -296,18 +297,18 @@ const MARKET = "https://modengine-production.up.railway.app/market";
 function Marketplace() {
   return (
     <section id="market" className="relative scroll-mt-20 overflow-hidden py-20">
-      <div className="sky absolute inset-0 opacity-60" aria-hidden="true" />
+      <div className="sky absolute -inset-y-24 inset-x-0 opacity-60" aria-hidden="true" data-parallax="0.25" />
       <div className="relative mx-auto max-w-6xl px-5">
         <Eyebrow>The marketplace</Eyebrow>
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-          <h2 className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+          <h2 data-reveal="up" className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
             <span className="chrome">The app store where </span><span className="holo-text">users write the apps.</span>
           </h2>
-          <a href={MARKET} className="btn-chrome inline-flex w-fit items-center gap-2 rounded-full px-6 py-3.5 font-bold"><Store className="size-4" /> Browse the marketplace</a>
+          <a data-reveal="right" href={MARKET} className="btn-chrome inline-flex w-fit items-center gap-2 rounded-full px-6 py-3.5 font-bold"><Store className="size-4" /> Browse the marketplace</a>
         </div>
-        <p className="mt-5 max-w-2xl text-lg text-muted">Every feature anyone invents lands in a public registry the moment it passes verification. Browse what people asked for, see who made it and what it earned, and inherit it for a quarter of the price.</p>
+        <p data-reveal="up" style={{ "--d": "150ms" } as React.CSSProperties} className="mt-5 max-w-2xl text-lg text-muted">Every feature anyone invents lands in a public registry the moment it passes verification. Browse what people asked for, see who made it and what it earned, and inherit it for a quarter of the price.</p>
 
-        <figure className="mt-10">
+        <figure data-reveal="zoom" className="mt-10">
           <div className="holo-border overflow-hidden rounded-[1.6rem] p-1.5">
             <div className="flex items-center gap-2 rounded-t-[1.2rem] bg-surface2 px-4 py-2.5" aria-hidden="true">
               <span className="size-2.5 rounded-full bg-spark" /><span className="size-2.5 rounded-full bg-lime" /><span className="size-2.5 rounded-full bg-cyan" />
@@ -321,7 +322,7 @@ function Marketplace() {
           <figcaption className="mt-3 text-center text-sm text-muted">Live from the demo registry. Every card is a mod someone asked for.</figcaption>
         </figure>
 
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul data-stagger="100" className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: <Users className="size-5" />, t: "Made by users", b: "Each listing shows who asked for it, which app it's for, and where it lives: a header button, a tab, the composer." },
             { icon: <Coins className="size-5" />, t: "Creators get paid", b: "Downloads and creator earnings are on every card. 20% of each inherit goes straight to the inventor." },
@@ -354,12 +355,12 @@ function Money() {
   return (
     <section id="money" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
       <Eyebrow>Business model, powered by CREEM</Eyebrow>
-      <h2 className="max-w-4xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+      <h2 data-reveal="up" className="max-w-4xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
         <span className="chrome">Every reuse is </span><span className="holo-text">almost pure margin.</span>
       </h2>
-      <p className="mt-5 max-w-2xl text-lg text-muted">AI features usually pay for inference on every single use. MOD pays for it once, when a feature is invented. After that it's ordinary software: an inherit costs roughly nothing to serve, so the bigger the registry gets, the cheaper features get for users and the more profitable each one is.</p>
+      <p data-reveal="up" style={{ "--d": "150ms" } as React.CSSProperties} className="mt-5 max-w-2xl text-lg text-muted">AI features usually pay for inference on every single use. MOD pays for it once, when a feature is invented. After that it's ordinary software: an inherit costs roughly nothing to serve, so the bigger the registry gets, the cheaper features get for users and the more profitable each one is.</p>
 
-      <div className="mt-10 grid gap-4 lg:grid-cols-3">
+      <div data-stagger="140" className="mt-10 grid gap-4 lg:grid-cols-3">
         <div className="holo-border rounded-[2rem] p-6 sm:p-8 lg:col-span-2">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Speaking practice, from the demo</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -394,7 +395,7 @@ function Money() {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div data-stagger="120" className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="rounded-[2rem] border border-line bg-surface p-6 sm:p-8">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Itemised quote, never set by an LLM</p>
           <ul className="mt-4 divide-y divide-line text-sm">
@@ -422,7 +423,7 @@ function Money() {
         </div>
       </div>
 
-      <div className="holo-fill mt-4 flex flex-col items-start gap-4 rounded-[2rem] p-6 text-paper-ink sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <div data-reveal="zoom" className="holo-fill mt-4 flex flex-col items-start gap-4 rounded-[2rem] p-6 text-paper-ink sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <p className="font-display text-xl font-extrabold uppercase leading-tight sm:text-2xl">The flywheel: more mods → more inherits → cheaper features → more users → more mods.</p>
         <RefreshCw className="size-10 shrink-0" aria-hidden="true" />
       </div>
@@ -444,18 +445,18 @@ function Developers() {
       <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div className="min-w-0">
           <Eyebrow>For developers · the MOD SDK</Eyebrow>
-          <h2 className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+          <h2 data-reveal="up" className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
             <span className="chrome">Make your app </span><span className="holo-text">moddable.</span>
           </h2>
-          <p className="mt-5 text-lg text-muted">Describe your app once with a host card: the slots you offer, the data a mod may read, the actions it may take. Wrap your app, render the slots. That's the whole integration. Your users build your backlog, and you earn 10% of every inherit in your app.</p>
-          <ul className="mt-6 space-y-3 text-sm">
+          <p data-reveal="up" style={{ "--d": "150ms" } as React.CSSProperties} className="mt-5 text-lg text-muted">Describe your app once with a host card: the slots you offer, the data a mod may read, the actions it may take. Wrap your app, render the slots. That's the whole integration. Your users build your backlog, and you earn 10% of every inherit in your app.</p>
+          <ul data-stagger="70" className="mt-6 space-y-3 text-sm">
             {SDK_POINTS.map(([t, b]) => (
               <li key={t} className="flex gap-3"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-lime" /><span><strong>{t}:</strong> <span className="text-muted">{b}</span></span></li>
             ))}
           </ul>
           <p className="mt-6 text-sm text-muted">Proof it's app-agnostic: the engine never names an app, and a made-up “Tunes” app was resolved correctly from its card alone.</p>
         </div>
-        <div className="min-w-0 rounded-[1.6rem] border border-line bg-bg p-1.5 shadow-2xl">
+        <div data-reveal="right" data-parallax="0.05" className="min-w-0 rounded-[1.6rem] border border-line bg-bg p-1.5 shadow-2xl">
           <div className="flex items-center gap-2 px-4 py-2.5" aria-hidden="true">
             <span className="size-2.5 rounded-full bg-spark" /><span className="size-2.5 rounded-full bg-lime" /><span className="size-2.5 rounded-full bg-cyan" />
             <span className="ml-3 font-mono text-[11px] text-muted">host.ts · main.tsx</span>
@@ -496,8 +497,8 @@ function BuiltWith() {
     <section id="built-with" className="scroll-mt-20 border-t border-line bg-surface py-20">
       <div className="mx-auto max-w-6xl px-5">
         <Eyebrow>Built with</Eyebrow>
-        <h2 className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl"><span className="chrome">The stack behind the magic.</span></h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
+        <h2 data-reveal="up" className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl"><span className="chrome">The stack behind the magic.</span></h2>
+        <div data-stagger="120" className="mt-10 grid gap-4 md:grid-cols-3">
           {SPONSORS.map((s) => (
             <div key={s.name} className="rounded-3xl border border-line bg-bg p-6">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-cyan">{s.role}</p>
@@ -517,20 +518,20 @@ const TEAM = [{ name: "Frank Ponce", role: "Builder", href: "https://github.com/
 function Finale() {
   return (
     <section className="relative overflow-hidden py-24">
-      <div className="sky absolute inset-0 opacity-80" aria-hidden="true" />
+      <div className="sky absolute -inset-y-24 inset-x-0 opacity-80" aria-hidden="true" data-parallax="0.25" />
       <div className="relative mx-auto max-w-4xl px-5 text-center">
-        <Mark className="mx-auto size-16" />
-        <h2 className="mt-6 font-display text-4xl font-extrabold uppercase leading-[0.95] sm:text-6xl">
+        <div data-reveal="zoom"><Mark className="mx-auto size-16" /></div>
+        <h2 data-reveal="up" className="mt-6 font-display text-4xl font-extrabold uppercase leading-[0.95] sm:text-6xl">
           <span className="chrome">Invent once.</span><br /><span className="holo-text">Inherit everywhere.</span>
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-lg text-muted">Three phones, two apps, one engine. Open the demo on a laptop and ask for something.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div data-reveal="up" style={{ "--d": "200ms" } as React.CSSProperties} className="mt-8 flex flex-wrap justify-center gap-3">
           <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-7 py-4 font-bold"><Zap className="size-4" /> Open the live demo</a>
           <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-7 py-4 font-semibold hover:border-indigo"><Github className="size-4" /> FrankPonce/mod</a>
         </div>
         <div className="mt-16">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted">Team</p>
-          <ul className="mt-4 flex flex-wrap justify-center gap-3">
+          <ul data-stagger="90" className="mt-4 flex flex-wrap justify-center gap-3">
             {TEAM.map((t) => (
               <li key={t.name}>
                 <a href={t.href} className="inline-flex items-center gap-3 rounded-full border border-line bg-surface px-4 py-2 hover:border-indigo">
@@ -558,6 +559,7 @@ function Footer() {
 }
 
 export default function App() {
+  useMotion();
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">Skip to content</a>
