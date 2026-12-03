@@ -154,7 +154,7 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
       location.reload();
     }
     if (ev.type === "mod.gifted" && ev.to === actor && ev.host === host) { setGift({ from: ev.from, title: ev.title, digest: ev.digest }); setJustInstalled(ev.digest); void refresh(); }
-  }), [actor, host, refresh]);
+  }, () => void refresh()), [actor, host, refresh]);
 
   // The most recently installed theme wins (e.g. a custom "dark + orange + flowers" over a plain dark mode).
   const themes = installs.filter((i) => i.manifest.kind === "theme");

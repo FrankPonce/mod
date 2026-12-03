@@ -56,10 +56,15 @@ export function Purr({ actor }: { actor: string }) {
 
   // Live conversation: initial load + msg.new events (one SSE stream per tab, relayed by the shell).
   useEffect(() => { threadRef.current = thread; void api<ChatMessage[]>(`/api/threads/${thread}/messages`).then(setMsgs); }, [thread, threadRef]);
+  const addMsg = useCallback((msg: ChatMessage) => setMsgs((m) => (m.some((x) => x.id === msg.id) ? m : [...m, msg])), []);
   useEffect(() => subscribeEvents(actor, (ev) => {
-    if (ev.type === "msg.new" && ev.threadId === thread) setMsgs((m) => (m.some((x) => x.id === ev.message.id) ? m : [...m, ev.message]));
+    if (ev.type === "msg.new" && ev.threadId === thread) addMsg(ev.message);
     if (ev.type === "msg.reacted" && ev.threadId === thread) setReactions((r) => ({ ...r, [ev.messageId]: ev.reactions }));
-  }), [actor, thread]);
+  }, () => {
+    // Reconnected or back in the foreground: catch up on anything the stream missed.
+    void api<ChatMessage[]>(`/api/threads/${thread}/messages`).then(setMsgs);
+    void api<Record<string, Record<string, string>>>(`/api/threads/${thread}/reactions`).then(setReactions);
+  }), [actor, thread, addMsg]);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }); }, [msgs, tray]);
 
   // A tray mod installed just now (built or gifted) opens itself once.
@@ -67,8 +72,12 @@ export function Purr({ actor }: { actor: string }) {
     if (justInstalled && trayFrames.some((t) => t.digest === justInstalled)) { setTray(justInstalled); clearJustInstalled(); }
   }, [justInstalled, trayFrames, clearJustInstalled]);
 
-  const post = useCallback((m: { type?: string; text: string; payload?: Record<string, unknown>; moduleDigest?: string }) =>
-    api<ChatMessage>(`/api/threads/${thread}/messages`, { from: actor, ...m }), [thread, actor]);
+  // The sender sees their message as soon as the server stores it (not only when the stream echoes it back).
+  const post = useCallback(async (m: { type?: string; text: string; payload?: Record<string, unknown>; moduleDigest?: string }) => {
+    const saved = await api<ChatMessage>(`/api/threads/${thread}/messages`, { from: actor, ...m });
+    if (saved && (saved as { id?: string }).id) addMsg(saved);
+    return saved;
+  }, [thread, actor, addMsg]);
 
   // What mods may do in Purr (declared in purr/host.ts). Purr resolves asset ids itself, so mods never inject URLs.
   useEffect(() => {
