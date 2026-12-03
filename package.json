@@ -14,7 +14,7 @@
   },
   "scripts": {
     "dev": "concurrently -n engine,hosts -c blue,magenta \"npm run dev -w @mod/engine\" \"npm run dev -w @mod/hosts\"",
-    "build": "npm run build -w @mod/hosts && npm run build -w @mod/site",
+    "build": "npm run build -w @mod/hosts && npm run build -w @mod/site && npm run build -w @mod/deck",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "lint:colors": "node scripts/lint-colors.mjs",

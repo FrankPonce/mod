@@ -7,6 +7,7 @@ import { accentFromHex, darkPalette, DEFAULT_RECIPE, lightAccent, ROLE_VARS, typ
 import { backgroundCss, safeHex, safeImageUrl, withAppearanceActions, type Look } from "@mod/sdk";
 import { subscribeEvents } from "../events.ts";
 import { ModFrame, ModIcon, type ActionHandler, type DataProvider } from "./ModFrame.tsx";
+import { CheckoutSheet, FullscreenHint, isPhoneMode } from "./phone.tsx";
 
 type Install = { id: string; digest: string; via: string; manifest: ModManifest };
 type AskResult = { intentId: string; decision: IntentDecision; quote: Quote; registry: { digest: string; title: string; price: number; creator: string } | null; balance: number | null };
@@ -52,10 +53,13 @@ function readLightPalette(): Palette {
 // ---------- Top-up (CREEM test checkout in a new tab; verified when the user comes back) ----------
 const PENDING = "mod.topup.pending";
 export async function startTopup(actor: string, host: string, size: 1000 | 3000) {
-  const r = await json<{ url?: string; checkoutId?: string; error?: string }>("/api/topup", { actor, size, returnUrl: `${location.origin}/${host}?as=${actor}&topup=1` });
+  const inApp = isPhoneMode(); // QR-opened phones: checkout as a sheet inside the app; elsewhere a new tab
+  const r = await json<{ url?: string; checkoutId?: string; error?: string }>("/api/topup", { actor, size, returnUrl: `${location.origin}/${host}?as=${actor}&topup=1${inApp ? "&embedded=1" : ""}` });
   if (r.error || !r.url) throw new Error(r.error ?? "checkout failed");
   localStorage.setItem(PENDING, JSON.stringify({ actor, checkoutId: r.checkoutId, at: Date.now() }));
-  window.open(r.url, "_blank", "noopener");
+  if (inApp) dispatchEvent(new CustomEvent("mod:checkout", { detail: r.url }));
+  else window.open(r.url, "_blank", "noopener");
+  return { inApp };
 }
 async function checkPendingTopup(actor: string, onDone: (granted: number, balance: number) => void) {
   const fromUrl = new URLSearchParams(location.search).get("checkout_id");
@@ -115,14 +119,19 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
   const [pending, setPending] = useState<Pending>(null);
   const [stage, setStage] = useState<string | null>(null);
   const [askOpen, setAskOpen] = useState(false);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const checkRef = useRef<() => void>(() => undefined);
   const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem(`mod.theme.${actor}.${host}`) as "dark") ?? "light");
   const light = useRef<Palette | null>(null);
 
   useEffect(() => {
     const check = () => void checkPendingTopup(actor, (granted, bal) => { setBalance(bal); toast(`+${granted.toLocaleString()} credits added 🎉`); });
     check();
+    const open = (e: Event) => setCheckoutUrl((e as CustomEvent<string>).detail);
     addEventListener("focus", check);
-    return () => removeEventListener("focus", check);
+    addEventListener("mod:checkout", open);
+    checkRef.current = check;
+    return () => { removeEventListener("focus", check); removeEventListener("mod:checkout", open); };
   }, [actor]); // eslint-disable-line react-hooks/exhaustive-deps
   const refresh = useCallback(async () => {
     setInstalls(await json<Install[]>(`/api/installs?actor=${actor}&host=${host}`));
@@ -237,6 +246,8 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
     <ModCtx.Provider value={ctx}>
       {children}
       {askOpen && <AskSheet onClose={() => setAskOpen(false)} onSketch={setPending} onDone={refresh} onInstalled={setJustInstalled} />}
+      {checkoutUrl && <CheckoutSheet url={checkoutUrl} onClose={(paid) => { setCheckoutUrl(null); if (paid) checkRef.current(); }} />}
+      {!checkoutUrl && <FullscreenHint />}
       {screenInstall && (
         <div className="fixed inset-0 z-40 flex flex-col bg-bg" role="dialog" aria-label={screenInstall.manifest.title}>
           <div className="flex items-center justify-between border-b border-line bg-surface px-4 pb-2.5 pt-[max(12px,env(safe-area-inset-top))]">
@@ -442,7 +453,7 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
           <div className="mt-3 grid grid-cols-2 gap-2">
             {([1000, 3000] as const).map((size) => (
               <button key={size} type="button" disabled={busy}
-                onClick={async () => { setBusy(true); try { await startTopup(actor, host, size); setNote("Checkout opened in a new tab (test card 4111 1111 1111 1111, any future date and CVC). Your credits appear here when you come back."); } catch (e) { setNote((e as Error).message); } finally { setBusy(false); } }}
+                onClick={async () => { setBusy(true); try { const { inApp } = await startTopup(actor, host, size); setNote(inApp ? "Pay with test card 4111 1111 1111 1111 (any future date and CVC). Your credits appear here when you're done." : "Checkout opened in a new tab (test card 4111 1111 1111 1111, any future date and CVC). Your credits appear here when you come back."); } catch (e) { setNote((e as Error).message); } finally { setBusy(false); } }}
                 className="rounded-mod border border-line bg-surface2 px-3 py-2.5 text-left transition active:scale-[0.98] disabled:opacity-60">
                 <div className="text-sm font-semibold">{size.toLocaleString()} credits</div>
                 <div className="text-xs text-muted">{size === 1000 ? "€10" : "€25 · best value"} · CREEM test mode</div>

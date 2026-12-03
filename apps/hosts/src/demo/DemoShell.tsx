@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ModEvent } from "@mod/contract";
+import qrcode from "qrcode-generator";
 import { startShellStream } from "../events.ts";
 
 type Phone = { actor: string; name: string; host: "purr" | "palabra" | "pet" };
@@ -11,6 +12,21 @@ const INITIAL: Phone[] = [
 
 const NEXT = { purr: "palabra", palabra: "pet", pet: "purr" } as const;
 const LABEL = { purr: "Messages", palabra: "Flashcards", pet: "Mochi" } as const;
+
+// QR codes open a phone's app full screen on a real phone (phone mode). Local dev points at the live deploy.
+const PUBLIC_ORIGIN = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? "https://modengine-production.up.railway.app" : location.origin;
+export const phoneUrl = (host: string, actor: string) => `${PUBLIC_ORIGIN}/${host}?as=${actor}&qr=1`;
+function Qr({ url, label }: { url: string; label: string }) {
+  const q = qrcode(0, "M");
+  q.addData(url);
+  q.make();
+  return (
+    <a href={url} target="_blank" rel="noopener" className="flex flex-col items-center gap-1 rounded-mod bg-surface p-2 text-[11px] text-muted shadow-lg" aria-label={`Open ${label} on your phone`}>
+      <span className="block h-36 w-36 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) }} />
+      {label}
+    </a>
+  );
+}
 
 type Health = { ok: boolean; epoch: number; ai: boolean; keys: Record<string, boolean> };
 
@@ -31,6 +47,7 @@ export function DemoShell() {
 
   // Phones scale to fit the window (projectors, laptops), keeping their real 352×760 layout inside.
   const [zoom, setZoom] = useState(1);
+  const [qrFor, setQrFor] = useState<string | null>(null);
   useEffect(() => {
     const fit = () => setZoom(Math.max(0.55, Math.min(1, (innerHeight - 90) / 780, (innerWidth - (innerWidth >= 1100 ? 480 : 60)) / (phones.length * 400))));
     fit();
@@ -42,13 +59,15 @@ export function DemoShell() {
     <div className="flex h-full gap-6 overflow-auto bg-surface2 p-6">
       <div className="flex flex-1 items-start justify-center gap-6">
         {phones.map((p) => (
-          <div key={p.actor} className="flex flex-col items-center gap-2">
+          <div key={p.actor} className="relative flex flex-col items-center gap-2">
             <div className="flex items-center gap-2 text-sm">
               <span className="font-semibold">{p.name}</span>
               <button onClick={() => toggleHost(p.actor)} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-muted">
                 {LABEL[p.host]} ⇄
               </button>
+              <button onClick={() => setQrFor((a) => (a === p.actor ? null : p.actor))} aria-expanded={qrFor === p.actor} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-muted">📱 QR</button>
             </div>
+            {qrFor === p.actor && <div className="mod-pop absolute z-10 mt-8"><Qr url={phoneUrl(p.host, p.actor)} label={`${p.name} · ${LABEL[p.host]}`} /></div>}
             <div className="overflow-hidden rounded-[44px] border-[10px] border-ink bg-ink shadow-xl" style={{ zoom }}>
               {/* same-origin phone iframe; mic delegated for speaking practice (§37 R5) */}
               <iframe

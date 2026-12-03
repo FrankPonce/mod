@@ -18,7 +18,12 @@ const host = path === "/purr" ? "purr" : path === "/palabra" ? "palabra" : path 
 // Host brand tokens live on <html data-host> so the theme engine reads this app's light palette.
 if (host) document.documentElement.dataset.host = host;
 
+// CREEM redirected back inside the in-app checkout sheet: tell the app and show a tiny confirmation.
+const embeddedReturn = new URLSearchParams(window.location.search).get("embedded") === "1" && window.parent !== window;
+if (embeddedReturn) window.parent.postMessage({ mod: "topup-done" }, window.location.origin);
+
 function App() {
+  if (embeddedReturn) return <div className="grid h-full place-items-center bg-bg p-8 text-center text-sm text-muted">Payment complete ✓ Returning to the app…</div>;
   if (host === "purr") return <ModProvider actor={actor} card={purrCard} data={purrData}><Purr actor={actor} /></ModProvider>;
   if (host === "palabra") return <ModProvider actor={actor} card={palabraCard} data={palabraData}><Palabra actor={actor} /></ModProvider>;
   if (host === "pet") return <ModProvider actor={actor} card={petCard} data={petData(actor)}><Pet actor={actor} /></ModProvider>;

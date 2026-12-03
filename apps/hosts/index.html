@@ -7,6 +7,23 @@
     <script>
       // Apply the saved theme before first paint (no flash). Theme mods set data-theme on <html>.
       try { const t = localStorage.getItem("mod.theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+      // Phone mode: opened from a QR code (?qr=1, remembered) or launched from the home screen. Each app gets its own
+      // manifest so "Add to Home Screen" installs that app, full screen, as that person.
+      (function () {
+        var q = new URLSearchParams(location.search), app = location.pathname.replace(/\/$/, "").slice(1);
+        try { if (q.get("qr") === "1") localStorage.setItem("mod.phone", "1"); if (q.get("qr") === "0") localStorage.removeItem("mod.phone"); } catch (e) {}
+        var phone = q.get("qr") === "1" || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+        try { phone = phone || localStorage.getItem("mod.phone") === "1"; } catch (e) {}
+        if (phone && window.parent === window) document.documentElement.dataset.phone = "1";
+        if (["purr", "palabra", "pet"].indexOf(app) < 0) return;
+        var add = function (tag, attrs) { var el = document.createElement(tag); for (var k in attrs) el.setAttribute(k, attrs[k]); document.head.appendChild(el); };
+        add("link", { rel: "manifest", href: "/api/manifest?app=" + app + "&as=" + encodeURIComponent(q.get("as") || "leo") });
+        add("link", { rel: "apple-touch-icon", href: "/icon-180.png" });
+        add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+        add("meta", { name: "mobile-web-app-capable", content: "yes" });
+        add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" });
+        add("meta", { name: "apple-mobile-web-app-title", content: { purr: "Messages", palabra: "Flashcards", pet: "Mochi" }[app] });
+      })();
     </script>
   </head>
   <body>

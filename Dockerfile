@@ -6,6 +6,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/engine/package.json apps/engine/
 COPY apps/hosts/package.json apps/hosts/
+COPY apps/site/package.json apps/site/
+COPY apps/deck/package.json apps/deck/
 COPY packages/contract/package.json packages/contract/
 COPY packages/kit/package.json packages/kit/
 COPY packages/sdk/package.json packages/sdk/

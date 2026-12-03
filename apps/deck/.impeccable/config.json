@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-03T14:17:16.357Z",
+        "reason": "brand kit sanctioned: docs/brand/README.md 'Chrome display type and holo gradient borders for the hero and key numbers'; same .chrome/.holo-text classes as apps/site"
+      }
+    ]
+  }
+}

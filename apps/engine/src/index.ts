@@ -204,6 +204,20 @@ app.post("/api/admin/reset", async (c) => {
 // Marketplace: the registry as a browsable gallery (read-only).
 app.get("/api/market", (c) => c.json(listMarket({ sort: c.req.query("sort") === "new" ? "new" : "popular", app: c.req.query("app") || undefined, kind: c.req.query("kind") || undefined })));
 
+// Phone mode (PWA): a per-app manifest so "Add to Home Screen" opens that app full screen as that person.
+const APP_NAMES: Record<string, string> = { purr: "Messages", palabra: "Flashcards", pet: "Mochi" };
+app.get("/api/manifest", (c) => {
+  const id = c.req.query("app") ?? "";
+  const as = (c.req.query("as") ?? "leo").replace(/[^\w-]/g, "").slice(0, 32);
+  if (!APP_NAMES[id]) return c.json({ error: "unknown app" }, 404);
+  c.header("Content-Type", "application/manifest+json");
+  return c.body(JSON.stringify({
+    name: `${APP_NAMES[id]} · MOD`, short_name: APP_NAMES[id], id: `/${id}?as=${as}`, start_url: `/${id}?as=${as}&qr=1`, scope: "/",
+    display: "standalone", display_override: ["fullscreen", "standalone"], orientation: "portrait", background_color: "#ffffff", theme_color: "#ffffff",
+    icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }],
+  }));
+});
+
 // Landing site (apps/site) at "/", its files under /site/; everything else falls through to the apps.
 const siteDist = resolve(env.root, "apps/site/dist");
 if (existsSync(siteDist)) {
@@ -212,12 +226,22 @@ if (existsSync(siteDist)) {
   app.use("/site/*", serveStatic({ root: siteRoot, rewriteRequestPath: (p) => p.replace(/^\/site/, "") }));
 }
 
+// Pitch deck (apps/deck, built with base /deck/).
+const deckDist = resolve(env.root, "apps/deck/dist");
+if (existsSync(deckDist)) {
+  const deckRoot = relative(process.cwd(), deckDist).split("\\").join("/");
+  app.get("/deck", (c) => c.redirect("/deck/"));
+  app.get("/deck/", serveStatic({ root: deckRoot, path: "index.html" }));
+  app.use("/deck/*", serveStatic({ root: deckRoot, rewriteRequestPath: (p) => p.replace(/^\/deck/, "") }));
+}
+
 // Production: the built apps are served from the same origin as the API and SSE (one origin, §37 R1).
 const dist = resolve(env.root, "apps/hosts/dist");
 if (existsSync(dist)) {
   const root = relative(process.cwd(), dist).split("\\").join("/");
   app.use("/assets/*", serveStatic({ root }));
   app.use("/favicon.svg", serveStatic({ root }));
+  app.use("/icon-*", serveStatic({ root }));
   app.get("*", serveStatic({ root, path: "index.html" })); // client routes: /demo, /purr, /palabra, /pet
 }
 

@@ -1,0 +1,244 @@
+@import "tailwindcss";
+/* tones picked from data in slides.tsx */
+@source inline("text-{cyan,lime,pink,spark,indigo}");
+
+/* Same token roles as the landing site (docs/brand). No raw colours in .tsx. */
+:root {
+  --mod-bg: #0a0b18;
+  --mod-surface: #13152a;
+  --mod-surface2: #1c1f3a;
+  --mod-text: #f4f4fa;
+  --mod-text-muted: #a3a8c3;
+  --mod-border: #2a2e52;
+  --mod-accent: #4f46e5;
+  --mod-paper: #f7f7fb;
+  --mod-ink: #14161f;
+
+  --brand-indigo-bright: #8b84ff;
+  --brand-spark: #ff6b4a;
+  --brand-holo-cyan: #7cf7ff;
+  --brand-holo-pink: #ff7ad9;
+  --brand-holo-lime: #d4ff5a;
+  --brand-chrome-1: #ffffff;
+  --brand-chrome-2: #c9cfdf;
+  --brand-chrome-3: #8d96ad;
+  --brand-device: #050507;
+  --brand-device-edge: #2b2d36;
+
+  --ease: cubic-bezier(.22, .9, .24, 1);
+  --spring: cubic-bezier(.2, 1.4, .4, 1);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--mod-bg);
+  --color-surface: var(--mod-surface);
+  --color-surface2: var(--mod-surface2);
+  --color-ink: var(--mod-text);
+  --color-muted: var(--mod-text-muted);
+  --color-line: var(--mod-border);
+  --color-accent: var(--mod-accent);
+  --color-paper: var(--mod-paper);
+  --color-paper-ink: var(--mod-ink);
+  --color-indigo: var(--brand-indigo-bright);
+  --color-spark: var(--brand-spark);
+  --color-cyan: var(--brand-holo-cyan);
+  --color-pink: var(--brand-holo-pink);
+  --color-lime: var(--brand-holo-lime);
+  --font-display: "Unbounded", system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
+body {
+  background: var(--mod-bg);
+  color: var(--mod-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+::selection { background: var(--brand-holo-pink); color: var(--mod-ink); }
+:focus-visible { outline: 3px solid var(--brand-holo-cyan); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------------------------------------------------------------- stage */
+.viewport { position: fixed; inset: 0; overflow: hidden; cursor: default; }
+.stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1920px; height: 1080px;
+  transform-origin: 50% 50%;
+  perspective: 2200px;
+  perspective-origin: 50% 40%;
+}
+
+/* ---------------------------------------------------------------- sky (persistent background) */
+.sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.glow {
+  position: absolute; width: 70vmax; height: 70vmax; left: 0; top: 0;
+  border-radius: 50%;
+  filter: blur(40px);
+  transform: translate3d(calc(var(--gx) - 50%), calc(var(--gy) - 50%), 0);
+  transition: transform 1.8s var(--ease), opacity 1.4s var(--ease);
+}
+.glow.g1 { background: radial-gradient(closest-side, color-mix(in oklch, var(--mod-accent) 55%, transparent), transparent); }
+.glow.g2 { background: radial-gradient(closest-side, color-mix(in oklch, var(--brand-holo-pink) 30%, transparent), transparent); width: 55vmax; height: 55vmax; }
+.glow.g3 { background: radial-gradient(closest-side, color-mix(in oklch, var(--brand-holo-cyan) 22%, transparent), transparent); width: 60vmax; height: 60vmax; }
+.floor {
+  position: absolute; left: -50%; right: -50%; bottom: -10%; height: 60%;
+  background-image:
+    linear-gradient(color-mix(in oklch, var(--brand-holo-cyan) 16%, transparent) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, color-mix(in oklch, var(--brand-holo-cyan) 16%, transparent) 1.5px, transparent 1.5px);
+  background-size: 90px 90px;
+  transform: perspective(600px) rotateX(64deg);
+  transform-origin: 50% 0;
+  mask-image: linear-gradient(to bottom, transparent, black 35%, black 60%, transparent);
+  animation: floor 6s linear infinite;
+  opacity: var(--floor, .5);
+  transition: opacity 1.4s var(--ease);
+}
+@keyframes floor { to { background-position: 0 90px; } }
+.stars { position: absolute; inset: 0; }
+.stars i {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: var(--mod-text); opacity: .5;
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- slides: 3D push between them */
+.slide {
+  position: absolute; inset: 0;
+  padding: 110px 130px 120px;
+  box-sizing: border-box;
+  opacity: 0; visibility: hidden;
+  transform-style: preserve-3d;
+  transition: opacity .7s var(--ease), transform 1.1s var(--ease), filter .8s var(--ease), visibility 0s linear 1.1s;
+  will-change: transform, opacity;
+}
+.slide.after  { transform: translate3d(0, 9%, -160px) rotateX(-9deg); filter: blur(14px); }
+.slide.before { transform: translate3d(0, -7%, -320px) rotateX(10deg) scale(.96); filter: blur(14px); }
+.slide.active {
+  opacity: 1; visibility: visible; transform: none; filter: none;
+  transition: opacity .8s var(--ease) .12s, transform 1.1s var(--ease) .05s, filter .8s var(--ease) .05s, visibility 0s;
+}
+
+/* ---------------------------------------------------------------- build steps (.fx + .in) */
+.fx { transition-delay: var(--d, 0ms); }
+.fx-rise  { opacity: 0; transform: translateY(36px); transition: opacity .7s var(--ease), transform .9s var(--ease); }
+.fx-left  { opacity: 0; transform: translateX(-60px); transition: opacity .7s var(--ease), transform .9s var(--ease); }
+.fx-right { opacity: 0; transform: translateX(80px); transition: opacity .7s var(--ease), transform .9s var(--ease); }
+.fx-fade  { opacity: 0; transition: opacity .9s var(--ease); }
+.fx-blur  { opacity: 0; filter: blur(18px); transform: scale(1.04); transition: opacity .8s var(--ease), filter .9s var(--ease), transform 1.1s var(--ease); }
+.fx-pop   { opacity: 0; transform: scale(.82) translateY(24px); transition: opacity .6s var(--ease), transform .8s var(--spring); }
+.fx-stamp { opacity: 0; transform: rotate(var(--rot, -10deg)) scale(1.9); transition: opacity .35s var(--ease), transform .55s var(--spring); }
+.fx-phone { opacity: 0; transform: translateY(80px) rotateY(var(--ry, -18deg)) rotateX(8deg); transition: opacity .8s var(--ease), transform 1.2s var(--ease); }
+.fx-growx { transform: scaleX(0); transform-origin: left center; transition: transform 1.1s var(--ease); }
+.fx-draw  { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.2s var(--ease); }
+.fx.in { opacity: 1; transform: none; filter: none; }
+.fx-stamp.in { transform: rotate(var(--rot, -10deg)) scale(1); }
+.fx-growx.in { transform: scaleX(1); }
+.fx-draw.in { stroke-dashoffset: 0; }
+/* An element that dims once later steps take over */
+.dim { transition: opacity .7s var(--ease), filter .7s var(--ease); }
+.dim.out { opacity: .28; filter: saturate(.2); }
+
+/* ---------------------------------------------------------------- brand pieces */
+.display { font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: .98; text-transform: uppercase; }
+.chrome {
+  background: linear-gradient(180deg, var(--brand-chrome-1) 0%, var(--brand-chrome-2) 48%, var(--brand-chrome-3) 52%, var(--brand-chrome-1) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.holo-text {
+  background: linear-gradient(90deg, var(--brand-holo-cyan), var(--brand-holo-pink), var(--brand-holo-lime), var(--brand-holo-cyan));
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: holo 8s linear infinite;
+}
+.holo-border {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--mod-surface), var(--mod-surface)) padding-box,
+    linear-gradient(120deg, var(--brand-holo-cyan), var(--brand-holo-pink), var(--brand-holo-lime)) border-box;
+}
+.holo-fill { background: linear-gradient(120deg, var(--brand-holo-cyan), var(--brand-holo-pink) 55%, var(--brand-holo-lime)); }
+.card { background: color-mix(in oklch, var(--mod-surface) 88%, transparent); border: 1.5px solid var(--mod-border); border-radius: 28px; backdrop-filter: blur(10px); }
+.eyebrow { font-family: ui-monospace, "SF Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .14em; font-size: 22px; color: var(--brand-indigo-bright); }
+.mono { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+.sticker {
+  display: inline-flex; align-items: center; gap: .4em;
+  font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em;
+  border-radius: 999px; padding: .45em 1.05em;
+  box-shadow: 0 14px 40px -14px var(--mod-bg);
+}
+.sticker.lime { background: var(--brand-holo-lime); color: var(--mod-ink); }
+.sticker.spark { background: var(--brand-spark); color: var(--mod-ink); }
+.sticker.cyan { background: var(--brand-holo-cyan); color: var(--mod-ink); }
+.sticker.pink { background: var(--brand-holo-pink); color: var(--mod-ink); }
+.sticker.chromebg { background: linear-gradient(180deg, var(--brand-chrome-1), var(--brand-chrome-2) 55%, var(--brand-chrome-3)); color: var(--mod-ink); }
+
+.bubble {
+  background: var(--mod-accent); color: var(--mod-text);
+  border-radius: 34px 34px 10px 34px;
+  padding: 22px 32px;
+  box-shadow: 0 24px 60px -24px var(--mod-accent);
+}
+
+.phone {
+  border-radius: 46px;
+  padding: 11px;
+  background: linear-gradient(160deg, var(--brand-device-edge), var(--brand-device) 18%, var(--brand-device) 82%, var(--brand-device-edge));
+  box-shadow: 0 60px 100px -40px var(--mod-bg), 0 0 0 1.5px var(--mod-border), inset 0 0 0 1px var(--brand-device-edge);
+}
+.phone img { border-radius: 36px; display: block; width: 100%; height: auto; background: var(--mod-paper); }
+
+.browser { border-radius: 22px; overflow: hidden; background: var(--mod-paper); box-shadow: 0 60px 120px -40px var(--mod-bg), 0 0 0 1.5px var(--mod-border); }
+.browser .bar { height: 44px; background: var(--mod-surface2); display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.browser .bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--mod-border); }
+.browser img { display: block; width: 100%; }
+
+.float { animation: float 7s ease-in-out infinite; }
+.twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+.marquee { animation: marquee 50s linear infinite; }
+
+/* pointer parallax: elements with --z drift with the pointer (set on .viewport) */
+.depth { translate: calc(var(--px, 0) * var(--z, 10) * 1px) calc(var(--py, 0) * var(--z, 10) * 1px); transition: translate .6s var(--ease); }
+
+/* ---------------------------------------------------------------- HUD */
+.hud { position: absolute; pointer-events: none; }
+.hud button, .hud a { pointer-events: auto; }
+.progress { display: flex; gap: 8px; }
+.progress button {
+  width: 46px; height: 6px; border-radius: 3px; border: 0; padding: 0; cursor: pointer;
+  background: color-mix(in oklch, var(--mod-text) 18%, transparent); position: relative; overflow: hidden;
+}
+.progress button span { position: absolute; inset: 0; transform-origin: left; background: var(--brand-holo-cyan); transition: transform .6s var(--ease); }
+.progress button.done span { background: var(--brand-indigo-bright); }
+.hint { transition: opacity .8s var(--ease); }
+
+.notes {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  width: min(1100px, 92vw); max-height: 34vh; overflow: auto;
+  background: color-mix(in oklch, var(--mod-bg) 92%, transparent); border: 1.5px solid var(--mod-border); border-radius: 18px;
+  padding: 18px 24px; font-size: 18px; line-height: 1.5; color: var(--mod-text); z-index: 10; user-select: text;
+}
+
+@keyframes holo { to { background-position: 300% 0; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(var(--r, 0deg)); } }
+@keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1) rotate(0); } 50% { opacity: .45; transform: scale(.7) rotate(45deg); } }
+
+/* ---------------------------------------------------------------- reduced motion: fades only */
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide.active { transition: opacity .35s linear, visibility 0s; }
+  .slide.after, .slide.before { transform: none; filter: none; }
+  .slide.active { transition: opacity .35s linear, visibility 0s; }
+  .fx { transform: none !important; filter: none !important; transition: opacity .3s linear !important; transition-delay: 0ms !important; }
+  .fx-growx, .fx-draw { opacity: 0; }
+  .fx-growx.in, .fx-draw.in { opacity: 1; stroke-dashoffset: 0; }
+  .fx-draw { stroke-dashoffset: 0; }
+  .fx-stamp.in { transform: rotate(var(--rot, -10deg)) !important; }
+  .float, .twinkle, .holo-text, .marquee, .floor, .stars i { animation: none; }
+  .glow { transition: none; }
+  .depth { translate: none; }
+}
+/* capture mode (?capture): no transitions, for screenshots */
+.capture .slide, .capture .fx, .capture .glow, .capture .progress span { transition: none !important; }
