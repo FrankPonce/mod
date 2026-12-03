@@ -238,7 +238,8 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
     onSketch(sketch(text)); // placeholder appears immediately
     setBusy(true);
     try {
-      const r = await json<AskResult>("/api/ask", { actor, host, text, threadId: threadRef.current });
+      const r = await json<AskResult & { error?: string }>("/api/ask", { actor, host, text, threadId: threadRef.current });
+      if (r.error) { setNote(r.error); onSketch(null); return; } // e.g. rate limited
       setPicks(Object.fromEntries(r.decision.questions.map((q) => [q.id, q.defaultValue ? [q.defaultValue] : []])));
       setRes(r);
     } finally { setBusy(false); }
