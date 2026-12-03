@@ -13,6 +13,7 @@
     "@mod/contract": "*",
     "@mod/kit": "*",
     "hono": "^4.13.23",
+    "linkedom": "^0.18.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {

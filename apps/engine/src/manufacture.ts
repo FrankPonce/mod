@@ -14,6 +14,7 @@ import { getPack, embedPack, LICENSE_PAGES } from "./assets.ts";
 import { PATTERNS } from "./patterns.ts";
 import { makePack } from "./artwork.ts";
 import { researchWeb } from "./webresearch.ts";
+import { renderCheck } from "./rendercheck.ts";
 
 // Research sources per device capability (generic: keyed by capability, never by app).
 const CAPABILITY_DOCS: Record<string, string> = {
@@ -136,6 +137,15 @@ export async function manufactureFragment(
     fragment = extractFragment(g.text);
     onStage("testing", `Verifying in isolation (${(fragment.length / 1024).toFixed(1)} KB · ${provider} · ${(g.ms / 1000).toFixed(1)} s)…`);
     ({ problems, checks } = verifyFragment(fragment, caps, Object.keys(card?.dataShapes ?? {}), (card?.actions ?? []).map((a) => a.id)));
+    // Live-data mods must actually show live values: run once with real responses and inspect the rendered text.
+    if (!problems.length && caps.includes("net.connector") && webSources.length) {
+      onStage("testing", "Running the card once with live data to check it shows real values…");
+      const hosts = [...new Set(webSources.map((s) => { try { return new URL(s.url).hostname; } catch { return ""; } }).filter(Boolean))];
+      const r = await renderCheck(fragment, hosts).catch((e: Error) => ({ ok: false, text: "", matched: [], fetched: 0, errors: [e.message] }));
+      checks += 1;
+      if (r.ok) onStage("testing", `Live check passed: shows ${r.matched.slice(0, 3).join(", ")}…`);
+      else problems.push(`live check failed: after loading, the card ${r.fetched ? "fetched data but" : "made no successful mod.net.get call and"} shows no real values from it. Rendered text: "${r.text.slice(0, 300)}". ${r.errors.length ? `Errors: ${r.errors.join("; ")}. ` : ""}Use the sample_response structure in <web_sources> to pick the right fields, and load data immediately on start (not only on click).`);
+    }
     if (!problems.length) break;
     const feedback = ["The verifier rejected it:", ...problems.map((p) => `- ${p}`), `Return the full corrected fragment in one ${FENCE}html block.`].join("\n");
     messages.push({ role: "assistant", content: g.text }, { role: "user", content: feedback });
