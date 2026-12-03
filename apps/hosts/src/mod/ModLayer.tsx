@@ -398,7 +398,7 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
               {res.quote.lines.map((l) => <div key={l.label} className="flex justify-between"><span>{l.label}</span><span>{l.credits}</span></div>)}
             </div>
             <button onClick={build} disabled={busy || res.decision.questions.some((q) => q.kind === "text" && !(picks[q.id]?.[0] ?? "").trim())} className="mt-3 h-11 w-full rounded-full bg-accent text-sm font-semibold text-on-accent disabled:opacity-60">
-              {busy ? "Starting…" : `Build · ${res.quote.inventCredits} credits`}
+              {busy ? "Starting…" : res.decision.decision === "adapt" ? `Update · ${res.quote.adaptCredits} credits` : `Build · ${res.quote.inventCredits} credits`}
             </button>
             <p className="mt-2 text-center text-[11px] text-muted">Charged only now; refunded automatically if the build fails.</p>
           </div>

@@ -51,6 +51,8 @@ export const PLAN_RULES = `Choose exactly one route:
 - "setting": the request matches one of the app's declared <settings> by meaning. Put its id in settingId.
 - "content": the user wants new items of the app's OWN content (e.g. in a flashcards app "a card/deck for vehicles" = new flashcards about vehicles) and the app declares an action with content: true for it. Put that action id in contentAction and a one-line brief in contentBrief (subject, size, language).
 - "module": anything else the app can host. Choose component (from the COMPONENT LIBRARY) and patternId (from <patterns>, or null), and the slot for its entry point (slot, one of the app's offered slots), and explain placement in one sentence (placementReason) using the principles. assetSubject = what pictures/stickers should depict when artwork is needed (else null).
+- FIRST check <installed_mods>: if the request changes, extends, removes from or refers back to something the user already has ("that deck", "it", "my stickers", "add more X to the Y deck", "make it bigger"), the route is ALWAYS "refine" — even for content (adding cards to an existing deck is a refine of that deck, not a new deck).
+- "refine": the user wants to CHANGE one of their <installed_mods> ("make it bigger", "use beach photos instead", "add a reset button to it", "the stickers should be purple"). Put its id in refineId and the change in refineChange. Prefer this over building something new whenever the request refers to an existing mod (it, that, the stickers, the card…).
 - "unsupported": see the vocabulary.`;
 
 export const COMPONENT_LIBRARY = `COMPONENT LIBRARY

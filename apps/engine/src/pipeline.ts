@@ -6,7 +6,7 @@ import { db, currentEpoch } from "./db.ts";
 import { publish as publishEvent } from "./events.ts";
 import { debit, reverse, balance, inheritTransaction } from "./adapters/creem.ts";
 import { fetchStructured } from "./adapters/keenable.ts";
-import { publish, findByCapability, install, getArtifact, digestOf } from "./registry.ts";
+import { publish, findByCapability, install, getArtifact, digestOf, installsFor } from "./registry.ts";
 import { generate, availableProviders } from "./adapters/llm.ts";
 import { getHost, describeHost } from "./hosts.ts";
 import { runModuleBuild } from "./manufacture.ts";
@@ -16,6 +16,7 @@ import { PATTERNS, PATTERN_CATALOG, matchPattern, applyPattern } from "./pattern
 import { DESIGN_GLOSSARY, PLAN_RULES, COMPONENT_LIBRARY, HCI_PRINCIPLES, COMPONENTS } from "./design.ts";
 import { accentFromHex } from "@mod/sdk/theme";
 import { settingDecision, runSettingBuild, runContentBuild } from "./surfaces.ts";
+import { runRefineBuild } from "./refine.ts";
 
 // ---------- resolver (local rules; Claude resolver replaces this when ANTHROPIC_API_KEY is set) ----------
 export function resolveLocal(text: string): IntentDecision {
@@ -84,7 +85,10 @@ export function ensureCollectionQuestion(d: IntentDecision, card: HostCard | nul
 }
 
 export const Plan = z.object({
-  route: z.enum(["appearance", "setting", "content", "module", "unsupported"]),
+  route: z.enum(["appearance", "setting", "content", "module", "refine", "unsupported"]),
+  /** For route "refine": the id of one of <installed_mods> and the change the user wants, in their words. */
+  refineId: z.string().nullable(),
+  refineChange: z.string().max(300).nullable(),
   contentAction: z.string().nullable(),
   contentBrief: z.string().max(300).nullable(),
   settingId: z.string().nullable(),
@@ -117,6 +121,7 @@ async function resolveWithModel(text: string, host: string, actor: string): Prom
       `<anatomy>${card?.anatomy ?? "not described"}</anatomy>`,
       `<settings>${JSON.stringify(card?.settings ?? [])}</settings>`,
       `<regions>${JSON.stringify(card?.regions ?? [])}</regions>`,
+      `<installed_mods>${JSON.stringify(installsFor(actor, host).filter((i) => i.manifest.kind !== "theme").map((i) => ({ id: i.digest.slice(0, 8), title: i.manifest.title, kind: i.manifest.kind, what: i.manifest.description.slice(0, 120) })))}</installed_mods>`,
       `<registry>${JSON.stringify(registry)}</registry>`,
       `<actor>${actor}</actor>`,
       `<request>${text}</request>`,
@@ -142,6 +147,20 @@ export async function ask(actor: string, host: string, text: string, threadId: s
   if (plan) decision.knowns.push({ name: "plan", value: JSON.stringify(plan), source: "inferred" });
 
   if (plan?.route === "unsupported") decision.decision = "unsupported";
+  // Route: refine one of the user's own mods ("make it bigger", "use beach photos instead").
+  const target = plan?.route === "refine" && plan.refineId ? installsFor(actor, host).find((i) => i.digest.startsWith(plan!.refineId!)) : null;
+  if (target && (target.manifest.kind === "content" || target.manifest.kind === "feature" || target.manifest.kind === "card" || target.manifest.kind === "section")) {
+    const change = plan!.refineChange ?? text;
+    decision = {
+      ...decision, decision: "adapt", kind: target.manifest.kind, summary: `${target.manifest.title}: ${change}`,
+      capabilityKey: `${target.manifest.capabilityKey}.r-${change.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`,
+      predictedContributions: [], questions: [],
+      assumptions: [`✏️ Updates your "${target.manifest.title}": ${change}`, "Keeps its placement, data and assets; re-checked before it replaces the old version"],
+      scope: { ...decision.scope, generatedUI: target.manifest.kind !== "content", research: false, assets: false, capabilities: target.manifest.requires.capabilities.map((c) => c.id) },
+      knowns: [...decision.knowns, { name: "refineFrom", value: target.digest, source: "inferred" }, { name: "refineChange", value: change, source: "user" }],
+    };
+  }
+  const refining = decision.decision === "adapt" && decision.knowns.some((k) => k.name === "refineFrom");
   // Route: app setting (declarative, the app implements it).
   const setting = plan?.route === "setting" ? card?.settings?.find((s) => s.id === plan!.settingId) : null;
   if (setting) { const sd = settingDecision(host, setting); decision = { ...sd, knowns: [...decision.knowns, ...sd.knowns] }; }
@@ -174,7 +193,7 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     ];
   }
   // Route: module. Pattern from the planner (fallback: catalogue match), placement limited to the app's slots.
-  const pattern = decision.decision === "unsupported" || decision.kind === "theme" || decision.kind === "setting" || decision.kind === "content" ? null
+  const pattern = refining || decision.decision === "unsupported" || decision.kind === "theme" || decision.kind === "setting" || decision.kind === "content" ? null
     : PATTERNS.find((p) => p.id === plan?.patternId) ?? (plan ? null : matchPattern(text));
   if (plan?.route === "module" && plan.component) {
     const c = COMPONENTS.find((x) => x.id === plan!.component);
@@ -186,7 +205,7 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     decision = applyPattern(decision, pattern, card?.slots ?? []);
     decision.knowns.push({ name: "uiPattern", value: pattern.id, source: "inferred" });
   }
-  decision = ensureCollectionQuestion(decision, card);
+  if (!refining) decision = ensureCollectionQuestion(decision, card);
   // Artwork-backed modules (stickers, photo galleries…) always ship with images: library match, else Keenable finds them.
   if (decision.decision !== "unsupported" && pattern?.needsAssets) {
     decision.scope.assets = true;
@@ -213,7 +232,7 @@ export async function ask(actor: string, host: string, text: string, threadId: s
   decision.scope.research ||= decision.scope.generatedUI || decision.researchNeeds.length > 0;
   const intentId = crypto.randomUUID();
   let registry: { digest: string; title: string; price: number; creator: string } | null = null;
-  if (decision.decision !== "unsupported") {
+  if (decision.decision !== "unsupported" && !refining) {
     const hit = findByCapability(decision.capabilityKey);
     if (hit) {
       const m = JSON.parse(hit.manifest_json) as ModManifest;
@@ -252,12 +271,15 @@ export async function buildFromIntent(intentId: string, answers: Record<string, 
 
   // Debit before paid work (§19.6).
   const bal = await balance(actor);
-  if (bal < quote.inventCredits) return { buildId, needsTopUp: true, balance: bal, price: quote.inventCredits };
-  const tx = await debit(actor, quote.inventCredits, reference, ["invent", actor, intentId]);
+  const refineFrom = decision.decision === "adapt" ? decision.knowns.find((k) => k.name === "refineFrom")?.value : undefined;
+  const price = refineFrom ? quote.adaptCredits : quote.inventCredits;
+  if (bal < price) return { buildId, needsTopUp: true, balance: bal, price };
+  const tx = await debit(actor, price, reference, [refineFrom ? "adapt" : "invent", actor, intentId]);
   db.prepare("update builds set debited = 1, creem_tx_id = ? where id = ?").run(tx.id, buildId);
-  publishEvent({ type: "credits.changed", actor, balance: bal - quote.inventCredits });
+  publishEvent({ type: "credits.changed", actor, balance: bal - price });
 
   const job = { buildId, actor, host, decision, quote, txId: tx.id, reference, threadId: intent.thread_id };
+  if (refineFrom) { void runRefineBuild(job, getHost(host), refineFrom); return { buildId, needsTopUp: false, txId: tx.id }; }
   void (decision.kind === "theme" ? runThemeBuild(job) : decision.kind === "setting" ? runSettingBuild(job) : decision.kind === "content" ? runContentBuild(job, getHost(host)) : runModuleBuild(job, getHost(host)));
   return { buildId, needsTopUp: false, txId: tx.id };
 }

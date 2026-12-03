@@ -25,7 +25,7 @@ const CAPABILITY_DOCS: Record<string, string> = {
 
 const FENCE = "```";
 
-const CODEGEN_SYSTEM = `You write ONE small, polished mini-app ("mod") that runs inside another app, in a sandboxed iframe.
+export const CODEGEN_SYSTEM = `You write ONE small, polished mini-app ("mod") that runs inside another app, in a sandboxed iframe.
 Output: a single HTML fragment in one ${FENCE}html block: optional <style>, markup, then ONE <script> (plain modern JS, no modules, no frameworks). No <html>/<head>/<body> tags. No prose outside the block.
 
 The runtime already provides (do not redefine):
@@ -58,7 +58,7 @@ type StageName = "researching" | "manufacturing" | "testing" | "publishing";
 const stage = (b: Build, state: StageName, label: string, ms?: number) =>
   publishEvent({ type: "build.stage", buildId: b.buildId, actor: b.actor, state, label, ms });
 
-const extractFragment = (text: string) => {
+export const extractFragment = (text: string) => {
   const m = text.match(/```(?:html)?\s*\n([\s\S]*?)```/i);
   return (m?.[1] ?? text).trim();
 };
