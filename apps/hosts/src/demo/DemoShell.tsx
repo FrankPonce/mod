@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import type { ModEvent } from "@mod/contract";
 import { startShellStream } from "../events.ts";
 
-type Phone = { actor: string; name: string; host: "purr" | "palabra" };
+type Phone = { actor: string; name: string; host: "purr" | "palabra" | "pet" };
 const INITIAL: Phone[] = [
   { actor: "leo", name: "Leo", host: "purr" },
   { actor: "mia", name: "Mia", host: "purr" },
   { actor: "sam", name: "Sam", host: "palabra" },
 ];
+
+const NEXT = { purr: "palabra", palabra: "pet", pet: "purr" } as const;
+const LABEL = { purr: "Messages", palabra: "Flashcards", pet: "Mochi" } as const;
 
 type Health = { ok: boolean; epoch: number; ai: boolean; keys: Record<string, boolean> };
 
@@ -24,7 +27,7 @@ export function DemoShell() {
   }, []);
 
   const toggleHost = (actor: string) =>
-    setPhones((ps) => ps.map((p) => (p.actor === actor ? { ...p, host: p.host === "purr" ? "palabra" : "purr" } : p)));
+    setPhones((ps) => ps.map((p) => (p.actor === actor ? { ...p, host: NEXT[p.host] } : p)));
 
   // Phones scale to fit the window (projectors, laptops), keeping their real 352×760 layout inside.
   const [zoom, setZoom] = useState(1);
@@ -43,7 +46,7 @@ export function DemoShell() {
             <div className="flex items-center gap-2 text-sm">
               <span className="font-semibold">{p.name}</span>
               <button onClick={() => toggleHost(p.actor)} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-muted">
-                {p.host === "purr" ? "Messages" : "Flashcards"} ⇄
+                {LABEL[p.host]} ⇄
               </button>
             </div>
             <div className="overflow-hidden rounded-[44px] border-[10px] border-ink bg-ink shadow-xl" style={{ zoom }}>

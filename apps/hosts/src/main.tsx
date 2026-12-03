@@ -8,17 +8,20 @@ import { Palabra } from "./palabra/Palabra.tsx";
 import { ModProvider } from "./mod/ModLayer.tsx";
 import { purrCard, purrData } from "./purr/host.ts";
 import { palabraCard, palabraData } from "./palabra/host.ts";
+import { Pet } from "./pet/Pet.tsx";
+import { petCard, petData } from "./pet/host.ts";
 
-// Tiny path router: /demo (shell), /purr?as=leo, /palabra?as=sam
+// Tiny path router: /demo (shell), /purr?as=leo, /palabra?as=sam, /pet?as=sam
 const path = window.location.pathname.replace(/\/$/, "");
 const actor = new URLSearchParams(window.location.search).get("as") ?? "leo";
-const host = path === "/purr" ? "purr" : path === "/palabra" ? "palabra" : null;
+const host = path === "/purr" ? "purr" : path === "/palabra" ? "palabra" : path === "/pet" ? "pet" : null;
 // Host brand tokens live on <html data-host> so the theme engine reads this app's light palette.
 if (host) document.documentElement.dataset.host = host;
 
 function App() {
   if (host === "purr") return <ModProvider actor={actor} card={purrCard} data={purrData}><Purr actor={actor} /></ModProvider>;
   if (host === "palabra") return <ModProvider actor={actor} card={palabraCard} data={palabraData}><Palabra actor={actor} /></ModProvider>;
+  if (host === "pet") return <ModProvider actor={actor} card={petCard} data={petData(actor)}><Pet actor={actor} /></ModProvider>;
   if (path === "/market") return <Market />;
   return <DemoShell />;
 }

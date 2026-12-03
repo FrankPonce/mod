@@ -218,7 +218,7 @@ if (existsSync(dist)) {
   const root = relative(process.cwd(), dist).split("\\").join("/");
   app.use("/assets/*", serveStatic({ root }));
   app.use("/favicon.svg", serveStatic({ root }));
-  app.get("*", serveStatic({ root, path: "index.html" })); // client routes: /demo, /purr, /palabra
+  app.get("*", serveStatic({ root, path: "index.html" })); // client routes: /demo, /purr, /palabra, /pet
 }
 
 await ensureActors().catch((e) => console.error(`[engine] CREEM actors not ready: ${(e as Error).message}`));

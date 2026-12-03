@@ -87,3 +87,36 @@ html[data-mod-scale] #root > div {
 .mod-heart { animation: mod-heart 0.7s cubic-bezier(.2,1.4,.4,1) forwards; }
 @keyframes mod-heart { 0% { transform: scale(0.3); opacity: 0; } 40% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mod-heart { animation: none; opacity: 0; } }
+
+/* Mochi (virtual pet): brand accent + the pet's own colour roles. Defined on .pet-root so the fur-colour setting
+   (an inline --pet-fur) re-derives the darker fur and belly. */
+html[data-host="pet"] {
+  --mod-accent: #d9468f;
+  --mod-bubble-out: #d9468f;
+  --mod-bg: #fdf6fa;
+}
+.pet-root {
+  --pet-fur: #f6c7a8;
+  --pet-fur-dark: color-mix(in oklab, var(--pet-fur) 72%, #5b3a2e);
+  --pet-belly: color-mix(in oklab, var(--pet-fur) 45%, #fffaf3);
+  --pet-line: color-mix(in oklab, var(--pet-fur) 35%, #3b2620);
+  --pet-blush: #ff8fab;
+  --pet-eye: #ffffff;
+  --pet-pupil: #2b2230;
+  --pet-mouth: #b8325a;
+  --pet-shadow: color-mix(in oklab, var(--mod-text) 14%, transparent);
+  --pet-item-a: #57b8ff;
+  --pet-item-b: #ff6f61;
+  --pet-room: linear-gradient(180deg, color-mix(in oklab, var(--mod-accent) 10%, var(--mod-bg)) 0%, var(--mod-bg) 62%, color-mix(in oklab, var(--mod-accent) 16%, var(--mod-surface2)) 62%);
+}
+.pet-bob { animation: pet-bob 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes pet-bob { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.03,0.97); } }
+.pet-jump { animation: pet-jump 0.6s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% 100%; }
+@keyframes pet-jump { 0% { transform: translateY(0) scale(1.08,0.9); } 45% { transform: translateY(-38px) scale(0.95,1.06); } 100% { transform: translateY(0) scale(1); } }
+.pet-blink { animation: pet-blink 4.5s infinite; }
+@keyframes pet-blink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.pet-bubble { animation: pet-bubble 1.4s ease-out forwards; }
+@keyframes pet-bubble { from { transform: translateY(0) scale(0.6); opacity: 0.9; } to { transform: translateY(-120px) scale(1.2); opacity: 0; } }
+.pet-star { animation: pet-star 1.6s ease-in forwards; }
+@keyframes pet-star { from { transform: scale(0.3) rotate(0); opacity: 0; } 20% { transform: scale(1) rotate(20deg); opacity: 1; } to { transform: scale(0.8) rotate(-10deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pet-bob, .pet-jump, .pet-blink, .pet-bubble, .pet-star { animation: none; } }
