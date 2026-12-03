@@ -17,7 +17,8 @@
     "build": "npm run build -w @mod/hosts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "lint:colors": "node scripts/lint-colors.mjs"
+    "lint:colors": "node scripts/lint-colors.mjs",
+    "setup:creem": "tsx scripts/setup-creem.ts"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
