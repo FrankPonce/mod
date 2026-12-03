@@ -15,7 +15,7 @@ MOD plans the request like a UI designer: it knows a dark mode is a header toggl
 The magic is that everything is saved, not regenerated. The next person who asks for the same feature **inherits it in about a second, with no AI call**, and one balanced CREEM transaction pays the creator 20% and the app developer 10%. The more people use MOD, the less AI it needs.
 
 We built one app-agnostic engine and three real apps on top of it, all live:
-- **Messages:** stickers from Keenable art, double-tap hearts, send location, live bus cards, custom themes with photo backgrounds.
+- **Messages:** stickers from Keenable art, double-tap hearts, send location, live bus cards, custom themes with photo backgrounds, and "make it look like Instagram DMs": Keenable reads the reference's real design pages and MOD maps its colours and gradient onto the app (WhatsApp, Discord… too; nothing hardcoded).
 - **Flashcards:** decks on any topic, speaking practice with ElevenLabs voices and speech recognition.
 - **Mochi, a virtual-pet game:** "a pirate outfit" draws a hat, eyepatch and shirt that fit the pet, "make Mochi a cat" redraws the pet itself, and "add a whack-a-mole game" adds a mini-game tab that pays coins. For game studios this is DLC on autopilot: players make the skins, add-ons and mini-games, and the studio earns on every one.
 
@@ -43,7 +43,7 @@ Main track: Keenable × CREEM
 
 ## GitHub URL
 
-https://github.com/FrankPonce/mod (⚠ currently **private**; make it public before submitting)
+https://github.com/FrankPonce/mod (public)
 
 ## Demo Link (YouTube/Loom)
 
