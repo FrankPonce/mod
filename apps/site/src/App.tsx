@@ -215,7 +215,7 @@ const STORIES: Story[] = [
     ask: "a pirate outfit",
     body: "Mochi is a pet game whose wardrobe MOD fills. Ask for a pirate outfit and you get a hat, an eyepatch and a striped shirt drawn to fit the pet, each sorted into a 9-slot clothing taxonomy: hats, face, neck, tops, shoes, ears, fur pattern, back and held items. Ask for “a whack-a-mole game” and a working mini-game tab appears that pays out coins. The game dev never had to build either; creators earn 20% on every inherit and the game dev 10%.",
     proof: ["Drawn to fit the pet", "9-slot clothing taxonomy", "Mini-games that pay coins"],
-    img: `${import.meta.env.BASE_URL}shots/mochi-wardrobe.png`, alt: "Mochi's wardrobe: the pet with outfit cards for a party hat, round glasses, a cosy scarf and sneakers, and a prompt to ask for any outfit",
+    img: `${import.meta.env.BASE_URL}shots/mochi-pirate.png`, alt: "Mochi wearing a generated pirate tricorn hat, eyepatch and striped shirt, with the three new items marked Wearing in the wardrobe",
   },
   {
     icon: <Bus className="size-5" />, tag: "Live data · Miami", tone: "cyan",
