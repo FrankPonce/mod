@@ -40,6 +40,7 @@ The runtime already provides (do not redefine):
   mod.host.act(action, args)             → ask the app to do an action listed in <actions> (e.g. send a message)
   mod.speech.say(text, {lang})           → speaks text (text-to-speech)
   mod.speech.listen({lang})              → {transcript, confidence} from the microphone; REJECTS if unavailable or denied
+  mod.geo.get()                          → {lat, lon, accuracy} after the user allows it; REJECTS if denied (only with geo.location)
   mod.state.get(key) / mod.state.set(key, value) → small persistent JSON state for this mod
   mod.ui.toast(text)
   mod.text.similarity(a, b)              → 0..1, accent- and case-insensitive (sync)
@@ -77,15 +78,19 @@ export function verifyFragment(fragment: string, allowedCaps: string[], dataCont
   if (/mod\.speech\.listen/.test(fragment) && !allowedCaps.includes("speech.recognize")) problems.push("uses mod.speech.listen without speech.recognize");
   if (/mod\.speech\.say/.test(fragment) && !allowedCaps.includes("speech.speak")) problems.push("uses mod.speech.say without speech.speak");
   if (/mod\.net\.get/.test(fragment) && !allowedCaps.includes("net.connector")) problems.push("uses mod.net.get without net.connector");
+  if (/mod\.geo\.get/.test(fragment) && !allowedCaps.includes("geo.location")) problems.push("uses mod.geo.get without geo.location");
   return { problems, checks: 15 };
 }
 
 function contributionsFor(d: IntentDecision, label: string, icon: string, key: string, card: HostCard | null): Contribution[] {
   // First predicted slot the app actually offers; otherwise a screen behind a header button.
   const offered = card?.slots ?? [];
-  const slot = d.predictedContributions.map((c) => c.slot).find((s) => offered.includes(s)) ?? (d.kind === "section" && offered.includes("nav.tab") ? "nav.tab" : "screen");
+  // The planner's explicit slot wins (it reasoned about placement), then predicted contributions, then defaults.
+  const planned = d.knowns.find((k) => k.name === "slot")?.value;
+  const slot = (planned && offered.includes(planned as never) ? planned : null) ?? d.predictedContributions.map((c) => c.slot).find((s) => offered.includes(s)) ?? (d.kind === "section" && offered.includes("nav.tab") ? "nav.tab" : "screen");
   const height = d.predictedContributions[0]?.heightHint ?? 320;
-  if (slot === "nav.tab" || ((slot === "screen" || d.kind === "section") && offered.includes("nav.tab")))
+  if (d.kind === "card" && offered.includes("inline.card") && slot !== "header.actions") return [{ template: "frame", slot: "inline.card", entry: "index", heightHint: Math.min(height, 400) }];
+  if (d.kind !== "card" && (slot === "nav.tab" || ((slot === "screen" || d.kind === "section") && offered.includes("nav.tab"))))
     return [{ template: "tab", slot: "nav.tab", icon, label, route: `/mod/${key}` }, { template: "frame", slot: "screen", entry: "index", heightHint: 600 }];
   if (slot === "composer.tray" || slot === "composer.actions")
     return [{ template: "button", slot: "composer.actions", icon, label, opens: "composer.tray" }, { template: "frame", slot: "composer.tray", entry: "index", heightHint: 280 }];
@@ -144,6 +149,9 @@ export async function manufactureFragment(
     provider = `${g.provider}:${g.model}`;
     fragment = extractFragment(g.text);
     onStage("testing", `Verifying in isolation (${(fragment.length / 1024).toFixed(1)} KB · ${provider} · ${(g.ms / 1000).toFixed(1)} s)…`);
+    // Low-risk capabilities the app itself offers (text-to-speech) are granted when the code uses them;
+    // the microphone (speech.recognize) and the network must still be planned explicitly.
+    if (/mod\.speech\.say/.test(fragment) && !caps.includes("speech.speak") && card?.deviceCapabilities.includes("speech.speak")) caps.push("speech.speak");
     ({ problems, checks } = verifyFragment(fragment, caps, Object.keys(card?.dataShapes ?? {}), (card?.actions ?? []).map((a) => a.id)));
     if (pattern?.id === "appearance-controls") {
       checks += 1;
@@ -152,6 +160,9 @@ export async function manufactureFragment(
       }
     }
     // Live-data mods must actually show live values: run once with real responses and inspect the rendered text.
+    const sendAction = (card?.actions ?? []).find((a) => /\.send$/.test(a.id))?.id;
+    if (sendAction && /composer\./.test(frameSlotOf(d, card)) && !new RegExp(`mod\\.host\\.act\\(\\s*["'\`]${sendAction.replace(".", "\\.")}["'\`]`).test(fragment))
+      problems.push(`this feature lives in the message composer: it must send its result into the conversation with mod.host.act("${sendAction}", ...) and must not draw its own chat or message list`);
     if (!problems.length && caps.includes("net.connector") && webSources.length) {
       onStage("testing", "Running the card once with live data to check it shows real values…");
       const hosts = [...new Set(webSources.map((s) => { try { return new URL(s.url).hostname; } catch { return ""; } }).filter(Boolean))];
@@ -170,7 +181,7 @@ export async function manufactureFragment(
 export async function runModuleBuild(b: Build, card: HostCard | null) {
   const timings: Record<string, number> = {};
   const d = b.decision;
-  const caps = d.scope.capabilities.filter((c): c is CapabilityReq["id"] => ["speech.recognize", "speech.speak", "audio.level", "net.connector"].includes(c));
+  const caps = d.scope.capabilities.filter((c): c is CapabilityReq["id"] => ["speech.recognize", "speech.speak", "audio.level", "net.connector", "geo.location"].includes(c));
   try {
     // 1. Research (Keenable): guidance for the device capabilities involved. Honest label when skipped.
     stage(b, "researching", caps.length ? `Keenable is reading ${caps.join(" + ")} docs…` : "Reading the app's profile…");

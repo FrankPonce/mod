@@ -6,9 +6,12 @@ export const palabraCard: HostCard = {
   hostId: "palabra",
   name: "Flashcards",
   summary: "Spanish flashcards (Spanish ↔ English) with text-to-speech, for learners preparing real conversations.",
-  anatomy: "Header with the app title, word count and icon buttons (header.actions). Main area: a list of deck rows (title, card count, 'Study' link) or a flashcard view (big word, flip on tap, listen button, back/next). Bottom navigation bar with tabs (nav.tab): Cards, Settings, plus any mod tabs. Accent colour on links, buttons and the active tab. Full screens via tabs or sheets (screen).",
+  anatomy: "In this app a 'card' is a FLASHCARD (Spanish word on the front, English on the back) and a 'deck' is a set of flashcards on one topic; asking for 'a card/deck for X' means new flashcards about X (use the decks.add content action). Header with the app title, word count and icon buttons (header.actions). Main area: a list of deck rows (title, card count, 'Study' link) or a flashcard view (big word, flip on tap, listen button, back/next). Bottom navigation bar with tabs (nav.tab): Cards, Settings, plus any mod tabs. Accent colour on links, buttons and the active tab. Full screens via tabs or sheets (screen).",
   locale: "es-ES",
-  slots: ["header.actions", "nav.tab", "screen", "settings.section", "card.actions", "theme.tokens"],
+  slots: ["header.actions", "nav.tab", "screen", "inline.card", "settings.section", "card.actions", "theme.tokens"],
+  actions: [
+    { id: "decks.add", content: true, description: "Add a new flashcard deck on a topic (Spanish front, English back).", args: '{ title: string /* Spanish topic name */; cards: { es: string /* Spanish, with article for nouns */; en: string }[] /* 8-20 cards */ }' },
+  ],
   dataContracts: ["decks.v1", "cards.v1", "progress.v1"],
   deviceCapabilities: ["speech.speak", "speech.recognize", "audio.level"],
   dataShapes: {

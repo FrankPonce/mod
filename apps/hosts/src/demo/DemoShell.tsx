@@ -51,7 +51,7 @@ export function DemoShell() {
               <iframe
                 title={`${p.name} · ${p.host}`}
                 src={`/${p.host}?as=${p.actor}&shell=1`}
-                allow="microphone; autoplay; on-device-speech-recognition"
+                allow="microphone; geolocation; autoplay; on-device-speech-recognition"
                 className="block h-[760px] w-[352px] bg-bg"
               />
             </div>

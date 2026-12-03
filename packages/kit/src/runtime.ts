@@ -5,7 +5,7 @@
 export const BRIDGE_VERSION = "mod.bridge.v1";
 
 /** Methods a module may call. The host checks each against the module's manifest. */
-export const BRIDGE_METHODS = ["data.get", "net.get", "assets.list", "host.act", "speech.say", "speech.listen", "state.get", "state.set", "ui.toast", "ui.resize"] as const;
+export const BRIDGE_METHODS = ["data.get", "net.get", "geo.get", "assets.list", "host.act", "speech.say", "speech.listen", "state.get", "state.set", "ui.toast", "ui.resize"] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** CSP for module documents: inline code only, no network of any kind. */
@@ -16,6 +16,7 @@ export const MODULE_CSP =
 export const KIT_CSS = `
 :root{color-scheme:light dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0;background:var(--mod-bg);color:var(--mod-text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 body{padding:16px}
 .stack{display:flex;flex-direction:column;gap:12px}.row{display:flex;align-items:center;gap:8px}.center{display:grid;place-items:center;text-align:center}
@@ -49,6 +50,7 @@ window.mod={ctx:{},
  assets:{list:()=>call("assets.list",{})},
  net:{get:(url,opts={})=>call("net.get",{url,...opts})},
  host:{act:(action,args={})=>call("host.act",{action,args})},
+ geo:{get:()=>call("geo.get",{})},
  speech:{say:(text,opts={})=>call("speech.say",{text,...opts}),listen:(opts={})=>call("speech.listen",opts)},
  state:{get:(key)=>call("state.get",{key}),set:(key,value)=>call("state.set",{key,value})},
  ui:{toast:(text)=>call("ui.toast",{text}),resize:(height)=>call("ui.resize",{height})},

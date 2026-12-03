@@ -38,16 +38,19 @@ Appearance layer (route "appearance", no code; per user; works in light AND dark
 - A colour for a specific element ("make the send button green", "my bubbles purple") = the accent, which colours primary buttons and my bubbles.
 - theme / skin / look = a combination of the above.
 App settings (route "setting"): native behaviours the app declares in <settings> (e.g. rich-text formatting). Pick by meaning.
-Generated modules (route "module"): pick the right COMPONENT for the job, then the slot. Examples:
+App nouns come first: read <anatomy>. Words like card, deck, note, playlist, list or post may be the app's own content objects (in a flashcards app a "card" is a flashcard, not a UI card). If the app has a content action for it, use route "content".
+Generated modules (route "module"): pick the right COMPONENT for the job, then the slot. A UI card is never a tab. Examples:
 - "a menu / picker / chooser / switcher / let me choose" = an interactive control (menu, bottom sheet or gallery) — when it changes the look it calls the appearance actions. A "background menu" is a module (gallery in a sheet), never a one-off background change.
 - "a card with X" = a card; "a tab / section / page for X" = a tab; "a button that…" = an icon button in the header; stickers/emoji/GIFs = a tray gallery.
 - live info (buses, weather, prices, scores, news, any public data) = module with net.connector.
+- "send X" / "share X" in a chat (location, a poll, a photo, a sticker) = a composer button whose result is SENT INTO the conversation via the app's send action, never a separate chat. Location needs geo.location.
 Unsupported: login, payments/money transfers, other people's private data, changing the app outside its declared surfaces.`;
 
 export const PLAN_RULES = `Choose exactly one route:
 - "appearance": the user wants the app to LOOK different now (background, accent, mode). Fill appearance.* with only what they asked for (others null).
 - "setting": the request matches one of the app's declared <settings> by meaning. Put its id in settingId.
-- "module": anything else the app can host. Choose component (from the COMPONENT LIBRARY) and patternId (from <patterns>, or null), and explain placement in one sentence (placementReason) using the principles. assetSubject = what pictures/stickers should depict when artwork is needed (else null).
+- "content": the user wants new items of the app's OWN content (e.g. in a flashcards app "a card/deck for vehicles" = new flashcards about vehicles) and the app declares an action with content: true for it. Put that action id in contentAction and a one-line brief in contentBrief (subject, size, language).
+- "module": anything else the app can host. Choose component (from the COMPONENT LIBRARY) and patternId (from <patterns>, or null), and the slot for its entry point (slot, one of the app's offered slots), and explain placement in one sentence (placementReason) using the principles. assetSubject = what pictures/stickers should depict when artwork is needed (else null).
 - "unsupported": see the vocabulary.`;
 
 export const COMPONENT_LIBRARY = `COMPONENT LIBRARY

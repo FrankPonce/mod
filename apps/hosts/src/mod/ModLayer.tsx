@@ -435,6 +435,13 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
 type Installed = Install & { contribution: ModManifest["contributions"][number] };
 /** Installed mods contributing to a slot (any app, any slot). */
 /** Native app behaviours switched on by "setting" mods (the app decides what each id does). */
+/** Content added by "content" mods for one of the app's content actions (the app renders it natively). */
+export function useContent(action: string): { digest: string; title: string; args: Record<string, unknown> }[] {
+  const { installs } = useMod();
+  return installs.filter((i) => i.manifest.kind === "content" && (i.manifest.config as { action?: string }).action === action)
+    .map((i) => ({ digest: i.digest, title: i.manifest.title, args: (i.manifest.config as { args: Record<string, unknown> }).args }));
+}
+
 export function useSetting(id: string): boolean {
   const { installs } = useMod();
   return installs.some((i) => i.manifest.kind === "setting" && (i.manifest.config as { settings?: Record<string, boolean> }).settings?.[id] === true);

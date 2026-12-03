@@ -97,6 +97,8 @@ export async function renderCheck(fragment: string, hosts: string[], waitMs = 15
   // Only values that came from the data count: anything also written in the module's own code is ignored.
   const code = fragment.toLowerCase();
   const matched = [...values].filter((v) => v.length >= 2 && !/^(true|false|null|0|1)$/.test(v) && lower.includes(v) && !code.includes(v)).slice(0, 12);
-  const ok = fetched > 0 && matched.length >= 2;
+  // Single-digit values (e.g. "7°" on a cold day) count only as whole numbers in the text, and need more of them.
+  const digits = [...values].filter((v) => /^[2-9]$/.test(v) && new RegExp(`(^|[^0-9.:])${v}([^0-9:]|$)`).test(lower)).slice(0, 6);
+  const ok = fetched > 0 && (matched.length >= 2 || (matched.length >= 1 && digits.length >= 1) || digits.length >= 3);
   return { ok, text: text.slice(0, 600), matched, fetched, attempts, errors: errors.slice(0, 5) };
 }

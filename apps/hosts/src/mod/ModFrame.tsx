@@ -107,6 +107,12 @@ export function ModFrame({ manifest, digest, actor, locale, data, act, theme, on
             if (!act || !(manifest.requires.actions ?? []).includes(String(p.action))) throw new Error(`action ${String(p.action)} not granted`);
             result = await act(String(p.action), (p.args ?? {}) as Record<string, unknown>, { digest, manifest });
             break;
+          case "geo.get":
+            if (!caps.has("geo.location")) throw new Error("geo.location not granted");
+            result = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
+              (p) => resolve({ lat: Math.round(p.coords.latitude * 1e5) / 1e5, lon: Math.round(p.coords.longitude * 1e5) / 1e5, accuracy: Math.round(p.coords.accuracy) }),
+              (e) => reject(new Error(e.message || "location unavailable")), { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 }));
+            break;
           case "speech.say":
             if (!caps.has("speech.speak")) throw new Error("speech.speak not granted");
             await say(String(p.text ?? ""), String(p.lang ?? lang));

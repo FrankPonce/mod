@@ -15,7 +15,7 @@ import { subjectOf, findBackground } from "./artwork.ts";
 import { PATTERNS, PATTERN_CATALOG, matchPattern, applyPattern } from "./patterns.ts";
 import { DESIGN_GLOSSARY, PLAN_RULES, COMPONENT_LIBRARY, HCI_PRINCIPLES, COMPONENTS } from "./design.ts";
 import { accentFromHex } from "@mod/sdk/theme";
-import { settingDecision, runSettingBuild } from "./surfaces.ts";
+import { settingDecision, runSettingBuild, runContentBuild } from "./surfaces.ts";
 
 // ---------- resolver (local rules; Claude resolver replaces this when ANTHROPIC_API_KEY is set) ----------
 export function resolveLocal(text: string): IntentDecision {
@@ -58,7 +58,7 @@ Decision fields:
 - kind: "theme" for route appearance, "setting" for route setting, else "card" (live-data card), "feature" (interactive UI) or "section" (new tab/screen).
 - summary: one sentence restating what the user asked, faithfully (keep their specifics: colours, subjects, places).
 - predictedContributions: where a module appears (slot ids the app offers), short label, lucide icon name. Empty for appearance/setting.
-- scope.capabilities: only "speech.recognize", "speech.speak", "audio.level", "net.connector" (live web data); never app features.
+- scope.capabilities: only "speech.recognize", "speech.speak", "audio.level", "net.connector" (live web data), "geo.location" (the user's current location, e.g. "send my location", "nearby"); never app features.
 - scope.hostData: true when a module works on the user's own content in this app. scope.seats: 2 when the request names one other person.
 - Never ask about layout, colours or counts; state assumptions instead.
 
@@ -84,7 +84,9 @@ export function ensureCollectionQuestion(d: IntentDecision, card: HostCard | nul
 }
 
 export const Plan = z.object({
-  route: z.enum(["appearance", "setting", "module", "unsupported"]),
+  route: z.enum(["appearance", "setting", "content", "module", "unsupported"]),
+  contentAction: z.string().nullable(),
+  contentBrief: z.string().max(300).nullable(),
   settingId: z.string().nullable(),
   patternId: z.string().nullable(),
   appearance: z.object({
@@ -99,6 +101,8 @@ export const Plan = z.object({
   assetSubject: z.string().max(60).nullable(),
   component: z.enum(COMPONENTS.map((c) => c.id) as [string, ...string[]]).nullable(),
   placementReason: z.string().max(200).nullable(),
+  /** The slot (from the app's offered slots) where the module's entry point goes, e.g. composer.actions for "send X" in a chat. */
+  slot: z.string().nullable(),
 });
 export type Plan = z.infer<typeof Plan>;
 const Planned = IntentDecision.extend({ plan: Plan });
@@ -141,6 +145,16 @@ export async function ask(actor: string, host: string, text: string, threadId: s
   // Route: app setting (declarative, the app implements it).
   const setting = plan?.route === "setting" ? card?.settings?.find((s) => s.id === plan!.settingId) : null;
   if (setting) { const sd = settingDecision(host, setting); decision = { ...sd, knowns: [...decision.knowns, ...sd.knowns] }; }
+  // Route: app content (the app adds it natively, e.g. a new flashcard deck); MOD generates the action's arguments.
+  const contentAction = plan?.route === "content" ? card?.actions?.find((a) => a.id === plan!.contentAction && a.content) : null;
+  if (contentAction) {
+    decision.kind = "content";
+    decision.predictedContributions = [];
+    decision.scope = { generatedUI: false, hostData: true, research: false, assets: false, capabilities: [], seats: 1 };
+    decision.capabilityKey = `content.${host}.${contentAction.id}.${(plan!.contentBrief ?? text).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
+    decision.knowns.push({ name: "contentAction", value: contentAction.id, source: "inferred" }, { name: "contentBrief", value: plan!.contentBrief ?? text, source: "inferred" });
+    decision.assumptions = [`📚 Adds to ${card?.name ?? host} itself: ${plan!.contentBrief ?? text}`, ...decision.assumptions.slice(0, 2)];
+  }
   // Route: appearance (declarative). The key reflects exactly what was asked, so variants never collide.
   if (plan?.route === "appearance") {
     const a = plan.appearance;
@@ -160,12 +174,13 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     ];
   }
   // Route: module. Pattern from the planner (fallback: catalogue match), placement limited to the app's slots.
-  const pattern = decision.decision === "unsupported" || decision.kind === "theme" || decision.kind === "setting" ? null
+  const pattern = decision.decision === "unsupported" || decision.kind === "theme" || decision.kind === "setting" || decision.kind === "content" ? null
     : PATTERNS.find((p) => p.id === plan?.patternId) ?? (plan ? null : matchPattern(text));
   if (plan?.route === "module" && plan.component) {
     const c = COMPONENTS.find((x) => x.id === plan!.component);
     if (c) decision.assumptions = [`🧩 ${c.name}${plan.placementReason ? `: ${plan.placementReason}` : ""}`, ...decision.assumptions.slice(0, 3)];
     decision.knowns.push({ name: "component", value: plan.component, source: "inferred" });
+    if (plan.slot && card?.slots.includes(plan.slot as never)) decision.knowns.push({ name: "slot", value: plan.slot, source: "inferred" });
   }
   if (pattern) {
     decision = applyPattern(decision, pattern, card?.slots ?? []);
@@ -243,7 +258,7 @@ export async function buildFromIntent(intentId: string, answers: Record<string, 
   publishEvent({ type: "credits.changed", actor, balance: bal - quote.inventCredits });
 
   const job = { buildId, actor, host, decision, quote, txId: tx.id, reference, threadId: intent.thread_id };
-  void (decision.kind === "theme" ? runThemeBuild(job) : decision.kind === "setting" ? runSettingBuild(job) : runModuleBuild(job, getHost(host)));
+  void (decision.kind === "theme" ? runThemeBuild(job) : decision.kind === "setting" ? runSettingBuild(job) : decision.kind === "content" ? runContentBuild(job, getHost(host)) : runModuleBuild(job, getHost(host)));
   return { buildId, needsTopUp: false, txId: tx.id };
 }
 

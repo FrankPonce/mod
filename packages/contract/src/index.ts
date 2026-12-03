@@ -83,13 +83,14 @@ export const HostCard = z.object({
   settings: z.array(z.object({ id: z.string(), description: z.string().max(200) })).optional(),
   /** Named parts of the app's UI (mark elements with data-region="id"); hideable ones can be hidden by appearance mods. */
   regions: z.array(z.object({ id: z.string(), description: z.string().max(120), hideable: z.boolean() })).optional(),
-  /** Actions a mod may ask the app to perform via mod.host.act(id, args); the app checks each call. */
-  actions: z.array(z.object({ id: z.string(), description: z.string().max(200), args: z.string().max(300) })).optional(),
+  /** Actions a mod may ask the app to perform via mod.host.act(id, args); the app checks each call.
+   *  Actions marked content: true add the app's own content (e.g. a flashcard deck); "content" mods carry their args. */
+  actions: z.array(z.object({ id: z.string(), description: z.string().max(200), args: z.string().max(300), content: z.boolean().optional() })).optional(),
 });
 export type HostCard = z.infer<typeof HostCard>;
 
 // ---------- Module kinds & manifest (§11.1, §11.3) ----------
-export const ModKind = z.enum(["theme", "card", "feature", "section", "setting"]);
+export const ModKind = z.enum(["theme", "card", "feature", "section", "setting", "content"]);
 export type ModKind = z.infer<typeof ModKind>;
 
 export const ThemeRecipe = z.object({
@@ -112,7 +113,7 @@ export const ThemeRecipe = z.object({
 export type ThemeRecipe = z.infer<typeof ThemeRecipe>;
 
 export const CapabilityReq = z.object({
-  id: z.enum(["speech.recognize", "speech.speak", "audio.level", "media.lottie", "net.connector"]),
+  id: z.enum(["speech.recognize", "speech.speak", "audio.level", "media.lottie", "net.connector", "geo.location"]),
   lang: z.string().optional(),
   prefer: z.enum(["privacy", "compat"]).optional(),
   providers: z.array(z.string()).optional(),
@@ -328,6 +329,7 @@ export type ModEvent = z.infer<typeof ModEvent>;
 export function quoteFor(kind: ModKind, scope: IntentDecision["scope"]): Quote {
   const lines: z.infer<typeof QuoteLine>[] = [];
   if (kind === "theme" || kind === "card" || kind === "setting") lines.push({ label: "Declarative module", credits: 10 });
+  else if (kind === "content") lines.push({ label: "Generated content", credits: 20 });
   else lines.push({ label: "Generated UI module", credits: 60 });
   if (scope.hostData) lines.push({ label: "Host data / shared state", credits: 20 });
   if (scope.research) lines.push({ label: "Research (Keenable)", credits: 10 });

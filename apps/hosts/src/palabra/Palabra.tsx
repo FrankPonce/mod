@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Layers, Settings, Volume2 } from "lucide-react";
 import { subscribeEvents } from "../events.ts";
-import { HeaderActions, ModScreen, StageBar, useMod, useSlot } from "../mod/ModLayer.tsx";
+import { HeaderActions, ModScreen, StageBar, useContent, useMod, useSlot } from "../mod/ModLayer.tsx";
 import { ModIcon } from "../mod/ModFrame.tsx";
 import { DECKS, type Deck } from "./decks.ts";
 
@@ -58,7 +58,15 @@ export function Palabra({ actor }: { actor: string }) {
   useEffect(() => {
     if (justInstalled && modTabs.some((t) => t.digest === justInstalled)) { setTab(justInstalled); clearJustInstalled(); }
   }, [justInstalled, modTabs, clearJustInstalled]);
-  const total = useMemo(() => DECKS.reduce((s, d) => s + d.cards.length, 0), []);
+  // Decks = built-in decks + decks added by content mods (rendered natively, removed with the mod).
+  const added = useContent("decks.add");
+  const decks = useMemo<Deck[]>(() => [...DECKS, ...added.map((c) => {
+    const a = c.args as { title?: string; cards?: { es?: string; en?: string }[] };
+    const id = `mod-${c.digest.slice(0, 8)}`;
+    return { id, title: a.title ?? c.title, cards: (a.cards ?? []).filter((x) => x.es && x.en).map((x, i) => ({ id: `${id}-${i}`, deckId: id, front_es: String(x.es), back_en: String(x.en) })) };
+  }).filter((d) => d.cards.length)], [added]);
+  const inlineCards = useSlot("inline.card");
+  const total = useMemo(() => decks.reduce((s, d) => s + d.cards.length, 0), [decks]);
   useEffect(() => subscribeEvents(actor, () => { /* mod events wired in the next slice */ }), [actor]);
 
   return (
@@ -78,7 +86,9 @@ export function Palabra({ actor }: { actor: string }) {
         <DeckView deck={open} onBack={() => setOpen(null)} />
       ) : (
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
-          {DECKS.map((d) => (
+          {/* slot: inline.card — mod cards sit above the decks */}
+          {inlineCards.map((c) => <div key={c.id} data-slot="inline.card" className="overflow-hidden rounded-mod border border-line bg-surface"><ModScreen install={c} fill={false} /></div>)}
+          {decks.map((d) => (
             <button
               key={d.id}
               onClick={() => setOpen(d)}
