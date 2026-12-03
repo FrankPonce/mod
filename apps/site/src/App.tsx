@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import {
-  ArrowRight, BadgeCheck, Bus, Coins, Gift, Github, Layers, Mic, Play, RefreshCw, Search, ShieldCheck, Sparkles, Sticker, Store, Users, Wand2, X, Zap,
+  ArrowRight, BadgeCheck, Bus, Coins, Gamepad2, Gift, Github, Layers, Mic, Play, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Sticker, Store, Users, Wand2, X, Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMotion } from "./motion";
@@ -81,6 +81,7 @@ function Nav() {
         <a href="#top" className="flex items-center gap-2 rounded-md" aria-label="MOD home"><Wordmark className="h-6 w-auto" /></a>
         <div className="hidden items-center gap-7 text-sm text-muted md:flex">
           <a className="hover:text-ink" href="#stories">Stories</a>
+          <a className="hover:text-ink" href="#phone">On your phone</a>
           <a className="hover:text-ink" href="#how">How it works</a>
           <a className="hover:text-ink" href="#market">Marketplace</a>
           <a className="hover:text-ink" href="#money">Business</a>
@@ -209,6 +210,14 @@ const STORIES: Story[] = [
     img: `${import.meta.env.BASE_URL}shots/speaking.png`, alt: "Generated Speaking lessons tab in the Flashcards app, with the decks Leo chose",
   },
   {
+    icon: <Gamepad2 className="size-5" />, tag: "Mochi · a virtual-pet game", tone: "pink",
+    title: "Cosmetics and mini-games, on demand.",
+    ask: "a pirate outfit",
+    body: "Mochi is a pet game whose wardrobe MOD fills. Ask for a pirate outfit and you get a hat, an eyepatch and a striped shirt drawn to fit the pet, each sorted into a 9-slot clothing taxonomy: hats, face, neck, tops, shoes, ears, fur pattern, back and held items. Ask for “a whack-a-mole game” and a working mini-game tab appears that pays out coins. The game dev never had to build either; creators earn 20% on every inherit and the game dev 10%.",
+    proof: ["Drawn to fit the pet", "9-slot clothing taxonomy", "Mini-games that pay coins"],
+    img: `${import.meta.env.BASE_URL}shots/mochi-wardrobe.png`, alt: "Mochi's wardrobe: the pet with outfit cards for a party hat, round glasses, a cosy scarf and sneakers, and a prompt to ask for any outfit",
+  },
+  {
     icon: <Bus className="size-5" />, tag: "Live data · Miami", tone: "cyan",
     title: "Real-time data, zero backend.",
     ask: "I want a card with the Miami bus arrivals",
@@ -221,11 +230,11 @@ const STORIES: Story[] = [
 function Stories() {
   return (
     <section id="stories" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
-      <Eyebrow>Three asks. Three new features. Zero developers.</Eyebrow>
+      <Eyebrow>Four asks. Four new features. Zero developers.</Eyebrow>
       <h2 data-reveal="up" className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
         <span className="chrome">Your users already know what to build.</span>
       </h2>
-      <p data-reveal="up" style={{ "--d": "75ms" } as React.CSSProperties} className="mt-4 max-w-2xl text-lg text-muted">Everything below is real output from the live demo. Same engine, two apps, no app-specific code.</p>
+      <p data-reveal="up" style={{ "--d": "75ms" } as React.CSSProperties} className="mt-4 max-w-2xl text-lg text-muted">Real screens from the live demo. One engine, three apps (Messages, Flashcards and Mochi), no app-specific code.</p>
 
       <div className="mt-12 space-y-8">
         {STORIES.map((s, i) => (
@@ -287,7 +296,7 @@ function How() {
           <div className="rounded-3xl border border-line bg-bg p-6 sm:p-8">
             <Badge tone="cyan">Any app</Badge>
             <p className="mt-4 font-display text-2xl font-extrabold uppercase leading-tight">One host card. <span className="holo-text">Your app is moddable.</span></p>
-            <p className="mt-3 text-muted">An app describes its slots, data and actions once. The engine never names an app: Messages and Flashcards run on exactly the same pipeline.</p>
+            <p className="mt-3 text-muted">An app describes its slots, data and actions once. The engine never names an app: Messages, Flashcards and Mochi run on exactly the same pipeline.</p>
           </div>
         </div>
       </div>
@@ -336,6 +345,41 @@ function Marketplace() {
               <span className="grid size-10 place-items-center rounded-2xl bg-surface2 text-pink">{f.icon}</span>
               <p className="mt-4 font-display text-base font-extrabold uppercase">{f.t}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">{f.b}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+const APP_ORIGIN = "https://modengine-production.up.railway.app";
+const PHONE_LINKS = [
+  { id: "leo", who: "Leo", app: "Messages", href: `${APP_ORIGIN}/purr?as=leo&qr=1`, note: "Chat as Leo. Ask ✨ for cat stickers." },
+  { id: "mia", who: "Mia", app: "Messages", href: `${APP_ORIGIN}/purr?as=mia&qr=1`, note: "Give this one to a friend: Leo and Mia message each other." },
+  { id: "mochi", who: "Sam", app: "Mochi", href: `${APP_ORIGIN}/pet?as=sam&qr=1`, note: "Raise Mochi. Ask for a pirate outfit or a mini-game." },
+];
+
+function TryOnPhone() {
+  return (
+    <section id="phone" className="relative scroll-mt-20 overflow-hidden border-y border-line bg-surface py-20">
+      <div className="mx-auto max-w-6xl px-5">
+        <Eyebrow>Try it on your phone</Eyebrow>
+        <h2 data-reveal="up" className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+          <span className="chrome">Scan it. </span><span className="holo-text">Ask it. Keep it.</span>
+        </h2>
+        <p data-reveal="up" style={{ "--d": "75ms" } as React.CSSProperties} className="mt-4 max-w-2xl text-lg text-muted">
+          Scan Leo on your phone and Mia on a friend's, and message each other for real. Each app opens full screen; use Add to Home Screen to install it, and the CREEM checkout opens right inside the app.
+        </p>
+        <ul data-stagger="80" className="mt-10 grid gap-4 sm:grid-cols-3">
+          {PHONE_LINKS.map((l) => (
+            <li key={l.id} className="holo-border flex flex-col items-center rounded-[2rem] p-6 text-center">
+              <img src={`${import.meta.env.BASE_URL}qr/${l.id}.svg`} alt={`QR code that opens ${l.app} as ${l.who}`} width={176} height={176} loading="lazy" className="size-44 rounded-2xl bg-paper p-2" />
+              <p className="mt-5 font-display text-lg font-extrabold uppercase">{l.who} · {l.app}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{l.note}</p>
+              <a href={l.href} className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-4 py-2 text-sm font-semibold hover:border-indigo">
+                <Smartphone className="size-4" /> Open as {l.who}
+              </a>
             </li>
           ))}
         </ul>
@@ -527,7 +571,7 @@ function Finale() {
         <h2 data-reveal="up" className="mt-6 font-display text-4xl font-extrabold uppercase leading-[0.95] sm:text-6xl">
           <span className="chrome">Invent once.</span><br /><span className="holo-text">Inherit everywhere.</span>
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-muted">Three phones, two apps, one engine. Open the demo on a laptop and ask for something.</p>
+        <p className="mx-auto mt-5 max-w-xl text-lg text-muted">Three apps, one engine. Open the demo on a laptop, or scan a QR code and ask for something.</p>
         <div data-reveal="up" style={{ "--d": "100ms" } as React.CSSProperties} className="mt-8 flex flex-wrap justify-center gap-3">
           <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-7 py-4 font-bold"><Zap className="size-4" /> Open the live demo</a>
           <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-7 py-4 font-semibold hover:border-indigo"><Github className="size-4" /> FrankPonce/mod</a>
@@ -622,6 +666,7 @@ export default function App() {
         <Promo />
         <Stats />
         <Stories />
+        <TryOnPhone />
         <Marketplace />
         <How />
         <Money />
