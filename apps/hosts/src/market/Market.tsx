@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Coins, Download, Gift, Store, User } from "lucide-react";
 import { ModIcon } from "../mod/ModFrame.tsx";
+import { PetSvg, type Worn } from "../pet/art.tsx";
+import { sanitizeSvg } from "../pet/sanitize.ts";
+import { slotOf } from "../pet/wardrobe.ts";
 
 // Mirrors apps/engine/src/market.ts (GET /api/market). Kept local so the host bundle never imports engine code.
 type Preview =
@@ -8,8 +11,10 @@ type Preview =
   | { type: "pack"; thumbs: string[]; total: number }
   | { type: "ui"; placement: string; slots: string[] }
   | { type: "setting"; keys: string[] }
-  | { type: "content"; action: string; label: string | null; count: number | null }
+  | { type: "content"; action: string; label: string | null; count: number | null; items?: ContentItem[] }
   | { type: "none" };
+
+type ContentItem = { name: string; slot: string | null; category: string | null; svg: string | null };
 
 type Item = {
   digest: string; kind: string; title: string; description: string; icon: string; capabilityKey: string;
@@ -24,6 +29,10 @@ const KIND_LABEL: Record<string, string> = {
   theme: "Theme", setting: "App setting", content: "App content", feature: "Feature", card: "Live card", section: "Section",
 };
 const kindLabel = (k: string) => KIND_LABEL[k] ?? k;
+
+// The demo apps' display names (a host card's own name is used for any other app).
+const APP_NAME: Record<string, string> = { purr: "Messages", palabra: "Flashcards", pet: "Mochi" };
+const appName = (a: { id: string; name: string }) => APP_NAME[a.id] ?? a.name;
 
 // Engine timestamps are SQLite `datetime('now')`: UTC without a zone marker.
 const toDate = (s: string) => new Date(s.includes("T") ? s : `${s.replace(" ", "T")}Z`);
@@ -74,6 +83,12 @@ export function Market() {
     () => (data?.items ?? []).filter((i) => (!app || i.app?.id === app) && (!kind || i.kind === kind)),
     [data, app, kind],
   );
+  // Known apps are always offered, even before anyone has published a mod for them.
+  const appOptions = useMemo(() => {
+    const m = new Map(Object.entries(APP_NAME));
+    for (const a of data?.apps ?? []) m.set(a.id, appName(a));
+    return [...m].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [data]);
   const totals = useMemo(() => {
     const all = data?.items ?? [];
     return { mods: all.length, installs: all.reduce((n, i) => n + i.installs, 0), earned: all.reduce((n, i) => n + i.creatorEarned, 0) };
@@ -116,7 +131,7 @@ export function Market() {
                 </label>
               ))}
             </fieldset>
-            <Select label="App" value={app} onChange={setApp} options={(data?.apps ?? []).map((a) => ({ value: a.id, label: a.name }))} all="All apps" />
+            <Select label="App" value={app} onChange={setApp} options={appOptions} all="All apps" />
             <Select label="Kind" value={kind} onChange={setKind} options={(data?.kinds ?? []).map((k) => ({ value: k, label: kindLabel(k) }))} all="All kinds" />
           </div>
         </div>
@@ -194,7 +209,7 @@ function ModCard({ item: i }: { item: Item }) {
             <ModIcon name={i.icon.replace(/^lucide-/, "")} className="size-4" />
           </span>
           <span className="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-muted">{kindLabel(i.kind)}</span>
-          {i.app && <span className="truncate text-xs text-muted">for {i.app.name}</span>}
+          {i.app && <span className="truncate text-xs text-muted">for {appName(i.app)}</span>}
         </div>
         <h2 id={titleId} className="line-clamp-2 font-semibold leading-snug">{i.title}</h2>
         {i.description && <p className="line-clamp-2 text-sm text-muted">{i.description}</p>}
@@ -254,6 +269,7 @@ function PreviewArt({ item: i }: { item: Item }) {
     );
   }
   if (p.type === "ui") return <PlacementArt placement={p.placement} slots={p.slots} icon={i.icon} />;
+  if (p.type === "content" && p.items?.some((it) => it.svg && slotOf(it.slot))) return <WardrobeArt item={i} items={p.items} />;
   const label = p.type === "setting" ? p.keys.join(", ") || "App setting"
     : p.type === "content" ? `${p.label ?? p.action}${p.count ? ` · ${plural(p.count, "item")}` : ""}` : kindLabel(i.kind);
   return (
@@ -297,6 +313,34 @@ function PlacementArt({ placement, slots, icon }: { placement: string; slots: st
         <p className="text-xs text-muted">Lives in</p>
         <p className="text-sm font-medium text-ink">{placement}</p>
       </div>
+    </div>
+  );
+}
+
+// Drawn clothing (wardrobe.add): sanitize each item's SVG exactly like the pet app does, then show Mochi wearing it.
+function WardrobeArt({ item: i, items }: { item: Item; items: ContentItem[] }) {
+  const worn = useMemo(() => {
+    const out: Worn[] = [];
+    items.forEach((it, n) => {
+      const slot = slotOf(it.slot);
+      if (!slot || !it.svg || out.some((w) => w.slot === slot)) return; // one item per slot, like an outfit
+      const svg = sanitizeSvg(it.svg, `mk-${i.digest.slice(0, 8)}-${n}`);
+      if (svg) out.push({ slot, key: `${n}`, node: <g dangerouslySetInnerHTML={{ __html: svg }} /> });
+    });
+    return out;
+  }, [i.digest, items]);
+  const names = items.map((it) => it.name);
+  return (
+    <div className="relative flex h-28 shrink-0 items-center gap-3 overflow-hidden border-b border-line bg-surface2 px-3"
+      role="img" aria-label={`Mochi wearing ${names.join(", ")}`}>
+      <div className="pet-root size-24 shrink-0" aria-hidden>
+        <PetSvg mood="happy" asleep={false} eating={false} worn={worn} className="size-full" />
+      </div>
+      <ul className="flex min-w-0 flex-wrap gap-1" aria-hidden>
+        {names.map((n, k) => (
+          <li key={k} className="truncate rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-ink">{n}</li>
+        ))}
+      </ul>
     </div>
   );
 }

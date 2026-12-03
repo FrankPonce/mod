@@ -8,8 +8,11 @@ export type MarketPreview =
   | { type: "pack"; thumbs: string[]; total: number }
   | { type: "ui"; placement: string; slots: string[] }
   | { type: "setting"; keys: string[] }
-  | { type: "content"; action: string; label: string | null; count: number | null }
+  | { type: "content"; action: string; label: string | null; count: number | null; items: ContentItem[] }
   | { type: "none" };
+
+/** Items a content mod adds (e.g. drawn clothing). Raw markup: the client must sanitize `svg` before rendering it. */
+export type ContentItem = { name: string; slot: string | null; category: string | null; svg: string | null };
 
 export type MarketItem = {
   digest: string;
@@ -81,7 +84,14 @@ function previewOf(m: ModManifest): MarketPreview {
   if (m.kind === "setting") return { type: "setting", keys: Object.keys(asObj(cfg.settings)) };
   if (m.kind === "content" && typeof cfg.action === "string") {
     const args = asObj(cfg.args);
-    return { type: "content", action: cfg.action, label: typeof args.title === "string" ? args.title : null, count: Array.isArray(args.cards) ? args.cards.length : null };
+    const str = (v: unknown, max: number) => (typeof v === "string" && v ? v.slice(0, max) : null);
+    const list = Array.isArray(args.items) ? args.items.map(asObj) : [];
+    const items = list.slice(0, 6).map((it) => ({
+      name: str(it.name, 40) ?? "Item", slot: str(it.slot, 24), category: str(it.category, 24),
+      svg: typeof it.svg === "string" && it.svg.length <= 20_000 ? it.svg : null,
+    }));
+    const count = Array.isArray(args.cards) ? args.cards.length : list.length || null;
+    return { type: "content", action: cfg.action, label: typeof args.title === "string" ? args.title : null, count, items };
   }
   const slots = [...new Set(m.contributions.map((c) => c.slot))];
   // The slot where the UI actually lives (frame/tab) beats the button that opens it.
