@@ -1,5 +1,5 @@
 import {
-  ArrowRight, BadgeCheck, Bus, Coins, Github, Mic, Search, ShieldCheck, Sparkles, Sticker, Wand2, Zap,
+  ArrowRight, BadgeCheck, Bus, Coins, Gift, Github, Layers, Mic, RefreshCw, Search, ShieldCheck, Sparkles, Sticker, Store, Users, Wand2, Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -79,8 +79,9 @@ function Nav() {
         <div className="hidden items-center gap-7 text-sm text-muted md:flex">
           <a className="hover:text-ink" href="#stories">Stories</a>
           <a className="hover:text-ink" href="#how">How it works</a>
-          <a className="hover:text-ink" href="#money">Economics</a>
-          <a className="hover:text-ink" href="#built-with">Built with</a>
+          <a className="hover:text-ink" href="#market">Marketplace</a>
+          <a className="hover:text-ink" href="#money">Business</a>
+          <a className="hover:text-ink" href="#sdk">SDK</a>
         </div>
         <div className="flex items-center gap-2">
           <a href={GITHUB} className="hidden rounded-full border border-line p-2.5 text-muted hover:text-ink sm:inline-flex" aria-label="MOD on GitHub"><Github className="size-4" /></a>
@@ -124,8 +125,8 @@ function Hero() {
         </div>
 
         <div className="relative mx-auto h-[440px] w-full max-w-[460px] sm:h-[520px]">
-          <Phone src="/shots/stickers.png" alt="Messages app with a cat sticker tray that MOD generated on request" className="float absolute left-0 top-6 w-[48%] [--r:-6deg]" style={{ transform: "rotate(-6deg)" }} />
-          <Phone src="/shots/speaking.png" alt="Speaking lessons tab that MOD added to the Flashcards app" className="float absolute right-0 top-0 w-[48%] [--r:5deg] [animation-delay:1.5s]" style={{ transform: "rotate(5deg)" }} />
+          <Phone src={`${import.meta.env.BASE_URL}shots/stickers.png`} alt="Messages app with a cat sticker tray that MOD generated on request" className="float absolute left-0 top-6 w-[48%] [--r:-6deg]" style={{ transform: "rotate(-6deg)" }} />
+          <Phone src={`${import.meta.env.BASE_URL}shots/speaking.png`} alt="Speaking lessons tab that MOD added to the Flashcards app" className="float absolute right-0 top-0 w-[48%] [--r:5deg] [animation-delay:1.5s]" style={{ transform: "rotate(5deg)" }} />
           <Badge tone="pink" className="absolute left-[30%] top-0 rotate-[-8deg]">Invented in ~10 s</Badge>
           <Badge tone="lime" className="absolute bottom-16 right-[6%] rotate-[6deg]">0 AI calls to inherit</Badge>
           <Badge tone="cyan" className="absolute bottom-4 left-[10%] rotate-[-3deg]">+20% to the inventor</Badge>
@@ -191,7 +192,7 @@ const STORIES: Story[] = [
     ask: "add cat stickers so I can send them to Mia",
     body: "MOD finds an original sticker pack, Keenable confirms its CC0 licence, and a sticker tray drops into Leo's composer, right where stickers belong. Leo's purchase includes a second seat, so Mia gets a gift banner and the same tray. The stickers arrive as real messages.",
     proof: ["Licence checked by Keenable", "Gift seat for the other person", "Placed by UI-pattern rules"],
-    img: "/shots/stickers.png", alt: "Mia's chat with a cat sticker tray and a sent sticker",
+    img: `${import.meta.env.BASE_URL}shots/stickers.png`, alt: "Mia's chat with a cat sticker tray and a sent sticker",
   },
   {
     icon: <Mic className="size-5" />, tag: "Flashcards · Leo → Sam", tone: "lime",
@@ -199,7 +200,7 @@ const STORIES: Story[] = [
     ask: "add a speaking practice section",
     body: "MOD asks one question (which decks?) with real counts, then builds a Speaking tab with text-to-speech, the microphone and scoring. Later Sam, a stranger, asks “I want to practise pronunciation.” MOD recognises the same feature: Sam inherits it instantly, and Leo earns credits.",
     proof: ["Clarifies only what matters", "Same feature, different words", "Creator gets 20%"],
-    img: "/shots/speaking.png", alt: "Generated Speaking lessons tab in the Flashcards app, with the decks Leo chose",
+    img: `${import.meta.env.BASE_URL}shots/speaking.png`, alt: "Generated Speaking lessons tab in the Flashcards app, with the decks Leo chose",
   },
   {
     icon: <Bus className="size-5" />, tag: "Live data · Miami", tone: "cyan",
@@ -207,7 +208,7 @@ const STORIES: Story[] = [
     ask: "I want a card with the Miami bus arrivals",
     body: "MOD researches a public transit feed and generates a live card. The module never touches the network itself: it asks the app, the app asks the engine, and the engine fetches only from approved HTTPS hosts. Refresh it, or drop it into the chat.",
     proof: ["Approved hosts only", "Server-side fetch, no cookies", "Share it into the chat"],
-    img: "/shots/bus.png", alt: "Generated Miami bus arrivals card showing the next bus in 29 minutes",
+    img: `${import.meta.env.BASE_URL}shots/bus.png`, alt: "Generated Miami bus arrivals card showing the next bus in 29 minutes",
   },
 ];
 
@@ -288,6 +289,60 @@ function How() {
   );
 }
 
+const MARKET = "https://modengine-production.up.railway.app/market";
+
+function Marketplace() {
+  return (
+    <section id="market" className="relative scroll-mt-20 overflow-hidden py-20">
+      <div className="sky absolute inset-0 opacity-60" aria-hidden="true" />
+      <div className="relative mx-auto max-w-6xl px-5">
+        <Eyebrow>The marketplace</Eyebrow>
+        <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+          <h2 className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+            <span className="chrome">The app store where </span><span className="holo-text">users write the apps.</span>
+          </h2>
+          <a href={MARKET} className="btn-chrome inline-flex w-fit items-center gap-2 rounded-full px-6 py-3.5 font-bold"><Store className="size-4" /> Browse the marketplace</a>
+        </div>
+        <p className="mt-5 max-w-2xl text-lg text-muted">Every feature anyone invents lands in a public registry the moment it passes verification. Browse what people asked for, see who made it and what it earned, and inherit it for a quarter of the price.</p>
+
+        <figure className="mt-10">
+          <div className="holo-border overflow-hidden rounded-[1.6rem] p-1.5">
+            <div className="flex items-center gap-2 rounded-t-[1.2rem] bg-surface2 px-4 py-2.5" aria-hidden="true">
+              <span className="size-2.5 rounded-full bg-spark" /><span className="size-2.5 rounded-full bg-lime" /><span className="size-2.5 rounded-full bg-cyan" />
+              <span className="ml-3 truncate rounded-full bg-bg px-3 py-1 font-mono text-[11px] text-muted">modengine-production.up.railway.app/market</span>
+            </div>
+            <picture>
+              <source media="(max-width: 639px)" srcSet="/shots/market-mobile.png" />
+              <img src="/shots/market.png" alt="MOD Marketplace: cards for Cat sticker tray, Send location, Speaking, Vehicles and two dark modes, each with creator, app, placement, inherit price, downloads and creator earnings" loading="lazy" decoding="async" width={1280} height={860} className="block w-full rounded-b-[1.2rem] bg-paper" />
+            </picture>
+          </div>
+          <figcaption className="mt-3 text-center text-sm text-muted">Live from the demo registry. Every card is a mod someone asked for.</figcaption>
+        </figure>
+
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: <Users className="size-5" />, t: "Made by users", b: "Each listing shows who asked for it, which app it's for, and where it lives: a header button, a tab, the composer." },
+            { icon: <Coins className="size-5" />, t: "Creators get paid", b: "Downloads and creator earnings are on every card. 20% of each inherit goes straight to the inventor." },
+            { icon: <Gift className="size-5" />, t: "Gifts and spread", b: "Sticker trays come with a seat for your friend, and a message sent with a mod offers “Get this feature” to whoever receives it." },
+            { icon: <Layers className="size-5" />, t: "Cross-app by design", b: "Themes work in any app with token roles: Flashcards' dark mode and Messages' pink dark come from one theme engine." },
+          ].map((f) => (
+            <li key={f.t} className="rounded-3xl border border-line bg-surface p-6">
+              <span className="grid size-10 place-items-center rounded-2xl bg-surface2 text-pink">{f.icon}</span>
+              <p className="mt-4 font-display text-base font-extrabold uppercase">{f.t}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{f.b}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+const PRICE_LINES = [
+  ["Generated UI module", 60], ["Declarative (theme, card, setting)", 10], ["Your app's data", 20],
+  ["Keenable research", 10], ["Licensed or drawn artwork", 10], ["Mic / speech", 20], ["Live web data", 20],
+] as const;
+
 function Money() {
   const split = [
     { label: "Inventor", pct: 20, cls: "bg-spark" },
@@ -296,22 +351,20 @@ function Money() {
   ];
   return (
     <section id="money" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-      <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-        <div>
-          <Eyebrow>Economics, powered by CREEM</Eyebrow>
-          <h2 className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
-            <span className="chrome">Pay to invent. Pay less to inherit.</span>
-          </h2>
-          <p className="mt-5 text-lg text-muted">Prices come from fixed rules, never from a model. Credits are taken before the build and handed back if it fails. Every inherit is one balanced transaction that pays the people who made it happen.</p>
-          <p className="mt-3 text-sm text-muted">Credits are CREEM test mode in the demo.</p>
-        </div>
-        <div className="holo-border rounded-[2rem] p-6 sm:p-8">
+      <Eyebrow>Business model, powered by CREEM</Eyebrow>
+      <h2 className="max-w-4xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+        <span className="chrome">Every reuse is </span><span className="holo-text">almost pure margin.</span>
+      </h2>
+      <p className="mt-5 max-w-2xl text-lg text-muted">AI features usually pay for inference on every single use. MOD pays for it once, when a feature is invented. After that it's ordinary software: an inherit costs roughly nothing to serve, so the bigger the registry gets, the cheaper features get for users and the more profitable each one is.</p>
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-3">
+        <div className="holo-border rounded-[2rem] p-6 sm:p-8 lg:col-span-2">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Speaking practice, from the demo</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-2xl bg-surface2 p-5">
               <p className="text-sm text-muted">Leo invents</p>
               <p className="chrome font-display text-4xl font-extrabold">110</p>
-              <p className="text-sm text-muted">credits</p>
+              <p className="text-sm text-muted">credits · ≈ €1.10</p>
             </div>
             <div className="rounded-2xl bg-surface2 p-5">
               <p className="text-sm text-muted">Sam inherits</p>
@@ -326,11 +379,109 @@ function Money() {
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
             {split.map((s) => <li key={s.label} className="flex items-center gap-2"><span className={`size-2.5 rounded-full ${s.cls}`} />{s.label} {s.pct}%</li>)}
           </ul>
+          <p className="mt-4 text-sm text-muted">One balanced CREEM transaction. Model calls for this inherit: <strong className="text-ink">zero.</strong></p>
+        </div>
+
+        <div className="rounded-[2rem] border border-line bg-surface p-6 sm:p-8">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Credit packs · CREEM checkout</p>
+          <ul className="mt-5 space-y-3">
+            <li className="flex items-baseline justify-between rounded-2xl bg-surface2 px-4 py-3"><span className="font-display font-extrabold">1,000 credits</span><span className="text-muted">€10</span></li>
+            <li className="flex items-baseline justify-between rounded-2xl bg-surface2 px-4 py-3"><span className="font-display font-extrabold">3,000 credits</span><span className="text-muted">€25</span></li>
+          </ul>
+          <p className="mt-4 text-sm leading-relaxed text-muted">Packs, not per-feature checkouts: CREEM's 3.9% + $0.40 per order drops to about 7.9% on a €10 pack and 5.5% on €25. Credits also make rebates and agent payments possible.</p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <div className="rounded-[2rem] border border-line bg-surface p-6 sm:p-8">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Itemised quote, never set by an LLM</p>
+          <ul className="mt-4 divide-y divide-line text-sm">
+            {PRICE_LINES.map(([l, c]) => <li key={l} className="flex justify-between py-2"><span className="text-muted">{l}</span><span className="font-semibold">{c}</span></li>)}
+          </ul>
+          <p className="mt-3 text-sm text-muted">Inherit = 25% of invent. Adapt an existing mod = 50%.</p>
+        </div>
+        <div className="rounded-[2rem] border border-line bg-surface p-6 sm:p-8">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Unit economics (estimates)</p>
+          <dl className="mt-4 space-y-4 text-sm">
+            <div><dt className="text-muted">Code invent: ≈ $0.30–0.60 model + ≈ $0.03 research</dt><dd className="font-semibold">priced 100–110 credits (≈ €1.00–1.10)</dd></div>
+            <div><dt className="text-muted">Theme invent: ≈ $0.02–0.05</dt><dd className="font-semibold">priced 20 credits (≈ €0.20)</dd></div>
+            <div><dt className="text-muted">Inherit: ≈ $0.00 inference</dt><dd className="font-semibold">priced 5–30 credits, ~100% gross margin</dd></div>
+          </dl>
+          <p className="mt-4 text-xs text-muted">From the spec's cost model, 1 credit = €0.01. Credits are CREEM test mode in the demo.</p>
+        </div>
+        <div className="rounded-[2rem] border border-line bg-surface p-6 sm:p-8">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Who pays, who earns</p>
+          <ul className="mt-4 space-y-3 text-sm">
+            <li><strong>Users</strong> <span className="text-muted">buy credit packs and spend them in any MOD app.</span></li>
+            <li><strong>Creators</strong> <span className="text-muted">earn 20% of every inherit, so publishing pays.</span></li>
+            <li><strong>App developers</strong> <span className="text-muted">earn 10% of every inherit inside their app.</span></li>
+            <li><strong>Next</strong> <span className="text-muted">SDK Pro for app teams and pay-per-call access for AI agents (roadmap).</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="holo-fill mt-4 flex flex-col items-start gap-4 rounded-[2rem] p-6 text-paper-ink sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <p className="font-display text-xl font-extrabold uppercase leading-tight sm:text-2xl">The flywheel: more mods → more inherits → cheaper features → more users → more mods.</p>
+        <RefreshCw className="size-10 shrink-0" aria-hidden="true" />
+      </div>
+    </section>
+  );
+}
+
+const SDK_POINTS = [
+  ["Slots", "header.actions, nav.tab, screen, inline.card, composer tray, settings.section, theme.tokens and more."],
+  ["Data contracts", "your DataProvider answers mod.data.get and enforces the scope the user picked."],
+  ["Bridge", "mod.data · mod.net · mod.host.act · mod.speech · mod.state · mod.ui, each checked against the manifest."],
+  ["Sandbox", "opaque-origin iframe with a no-network CSP. Generated code never runs in your app."],
+  ["Themes", "token-role CSS variables, so dark modes and fonts fit your app, with WCAG contrast fixed."],
+] as const;
+
+function Developers() {
+  return (
+    <section id="sdk" className="scroll-mt-20 border-y border-line bg-surface py-20">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+        <div className="min-w-0">
+          <Eyebrow>For developers · the MOD SDK</Eyebrow>
+          <h2 className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+            <span className="chrome">Make your app </span><span className="holo-text">moddable.</span>
+          </h2>
+          <p className="mt-5 text-lg text-muted">Describe your app once with a host card: the slots you offer, the data a mod may read, the actions it may take. Wrap your app, render the slots. That's the whole integration. Your users build your backlog, and you earn 10% of every inherit in your app.</p>
+          <ul className="mt-6 space-y-3 text-sm">
+            {SDK_POINTS.map(([t, b]) => (
+              <li key={t} className="flex gap-3"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-lime" /><span><strong>{t}:</strong> <span className="text-muted">{b}</span></span></li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm text-muted">Proof it's app-agnostic: the engine never names an app, and a made-up “Tunes” app was resolved correctly from its card alone.</p>
+        </div>
+        <div className="min-w-0 rounded-[1.6rem] border border-line bg-bg p-1.5 shadow-2xl">
+          <div className="flex items-center gap-2 px-4 py-2.5" aria-hidden="true">
+            <span className="size-2.5 rounded-full bg-spark" /><span className="size-2.5 rounded-full bg-lime" /><span className="size-2.5 rounded-full bg-cyan" />
+            <span className="ml-3 font-mono text-[11px] text-muted">host.ts · main.tsx</span>
+          </div>
+          <pre className="overflow-x-auto rounded-[1.2rem] bg-surface p-5 font-mono text-[12.5px] leading-relaxed sm:text-[13px]"><code>{SDK_CODE}</code></pre>
         </div>
       </div>
     </section>
   );
 }
+
+const SDK_CODE = `// 1. Describe your app once
+export const card: HostCard = {
+  hostId: "flashcards",
+  slots: ["header.actions", "nav.tab", "inline.card"],
+  dataContracts: ["decks.v1", "cards.v1"],
+  actions: [{ id: "decks.add", /* … */ }],
+  deviceCapabilities: ["speech.speak", "speech.recognize"],
+};
+
+// 2. Wrap your app
+<ModProvider actor={user.id} card={card} data={myData}>
+  <App />
+</ModProvider>
+
+// 3. Render a slot wherever mods may appear
+const tabs = useSlot("nav.tab");
+tabs.map((m) => <ModScreen install={m} />);`;
 
 const SPONSORS = [
   { name: "Keenable", role: "Research", body: "Reads API docs, design and accessibility guidance, and asset licences before anything is generated. Sources are stored with the module." },
@@ -414,8 +565,10 @@ export default function App() {
         <Ticker />
         <Stats />
         <Stories />
+        <Marketplace />
         <How />
         <Money />
+        <Developers />
         <BuiltWith />
         <Finale />
       </main>

@@ -181,6 +181,14 @@ app.post("/api/admin/reset", async (c) => {
 // Marketplace: the registry as a browsable gallery (read-only).
 app.get("/api/market", (c) => c.json(listMarket({ sort: c.req.query("sort") === "new" ? "new" : "popular", app: c.req.query("app") || undefined, kind: c.req.query("kind") || undefined })));
 
+// Landing site (apps/site) at "/", its files under /site/; everything else falls through to the apps.
+const siteDist = resolve(env.root, "apps/site/dist");
+if (existsSync(siteDist)) {
+  const siteRoot = relative(process.cwd(), siteDist).split("\\").join("/");
+  app.get("/", serveStatic({ root: siteRoot, path: "index.html" }));
+  app.use("/site/*", serveStatic({ root: siteRoot, rewriteRequestPath: (p) => p.replace(/^\/site/, "") }));
+}
+
 // Production: the built apps are served from the same origin as the API and SSE (one origin, §37 R1).
 const dist = resolve(env.root, "apps/hosts/dist");
 if (existsSync(dist)) {
