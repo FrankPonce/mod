@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "apps/site/src/styles.css"
+        ],
+        "createdAt": "2026-12-03T13:18:10.247Z",
+        "reason": "main session: deliberate chrome/holographic display type from the brand kit (docs/brand); reviewed at 1440/1280/390, text stays legible"
+      }
+    ]
+  }
+}

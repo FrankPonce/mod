@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/* Token roles, same names as the apps (§4, §11.2a), with marketing-surface values.
+   Components use these through Tailwind theme colours only; no raw colours in .tsx. */
+:root {
+  --mod-bg: #0a0b18;
+  --mod-surface: #13152a;
+  --mod-surface2: #1c1f3a;
+  --mod-text: #f4f4fa;
+  --mod-text-muted: #a3a8c3;
+  --mod-border: #2a2e52;
+  --mod-accent: #4f46e5;
+  --mod-accent-text: #ffffff;
+  --mod-paper: #f7f7fb;
+  --mod-ink: #14161f;
+
+  --brand-indigo-bright: #8b84ff;
+  --brand-spark: #ff6b4a;
+  --brand-holo-cyan: #7cf7ff;
+  --brand-holo-pink: #ff7ad9;
+  --brand-holo-lime: #d4ff5a;
+  --brand-chrome-1: #ffffff;
+  --brand-chrome-2: #c9cfdf;
+  --brand-chrome-3: #8d96ad;
+
+  --font-display: "Unbounded", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--mod-bg);
+  --color-surface: var(--mod-surface);
+  --color-surface2: var(--mod-surface2);
+  --color-ink: var(--mod-text);
+  --color-muted: var(--mod-text-muted);
+  --color-line: var(--mod-border);
+  --color-accent: var(--mod-accent);
+  --color-on-accent: var(--mod-accent-text);
+  --color-paper: var(--mod-paper);
+  --color-paper-ink: var(--mod-ink);
+  --color-indigo: var(--brand-indigo-bright);
+  --color-spark: var(--brand-spark);
+  --color-cyan: var(--brand-holo-cyan);
+  --color-pink: var(--brand-holo-pink);
+  --color-lime: var(--brand-holo-lime);
+  --font-display: var(--font-display);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--mod-bg);
+  color: var(--mod-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--brand-holo-pink); color: var(--mod-ink); }
+:focus-visible { outline: 3px solid var(--brand-holo-cyan); outline-offset: 3px; border-radius: 6px; }
+
+/* Chrome display type */
+.chrome {
+  background: linear-gradient(180deg, var(--brand-chrome-1) 0%, var(--brand-chrome-2) 48%, var(--brand-chrome-3) 52%, var(--brand-chrome-1) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.holo-text {
+  background: linear-gradient(90deg, var(--brand-holo-cyan), var(--brand-holo-pink), var(--brand-holo-lime), var(--brand-holo-cyan));
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: holo 8s linear infinite;
+}
+/* Iridescent 1px border around a card */
+.holo-border {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--mod-surface), var(--mod-surface)) padding-box,
+    linear-gradient(120deg, var(--brand-holo-cyan), var(--brand-holo-pink), var(--brand-holo-lime)) border-box;
+}
+.holo-fill { background: linear-gradient(120deg, var(--brand-holo-cyan), var(--brand-holo-pink) 55%, var(--brand-holo-lime)); }
+.btn-chrome {
+  background: linear-gradient(180deg, var(--brand-chrome-1), var(--brand-chrome-2) 55%, var(--brand-chrome-3));
+  color: var(--mod-ink);
+  box-shadow: inset 0 1px 0 var(--brand-chrome-1), 0 8px 30px -8px var(--brand-holo-cyan);
+}
+.btn-spark {
+  background: linear-gradient(180deg, color-mix(in oklch, var(--brand-spark) 80%, var(--brand-chrome-1)), var(--brand-spark));
+  color: var(--mod-ink);
+  box-shadow: 0 10px 34px -10px var(--brand-spark);
+}
+
+/* Night sky: soft glows + a faint grid */
+.sky {
+  background:
+    radial-gradient(60% 50% at 15% 10%, color-mix(in oklch, var(--mod-accent) 45%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 90% 20%, color-mix(in oklch, var(--brand-holo-pink) 28%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 60% 100%, color-mix(in oklch, var(--brand-holo-cyan) 18%, transparent), transparent 70%);
+}
+.grid-lines {
+  background-image:
+    linear-gradient(color-mix(in oklch, var(--mod-text) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklch, var(--mod-text) 6%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black 20%, transparent 75%);
+}
+
+.phone {
+  border-radius: 2.4rem;
+  padding: 0.55rem;
+  background: linear-gradient(160deg, var(--brand-chrome-1), var(--brand-chrome-3) 40%, var(--brand-chrome-2) 70%, var(--brand-chrome-3));
+  box-shadow: 0 40px 80px -30px var(--mod-bg), 0 0 0 1px var(--mod-border);
+}
+.phone img { border-radius: 1.9rem; display: block; width: 100%; height: auto; background: var(--mod-paper); }
+
+@keyframes holo { to { background-position: 300% 0; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+@keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1) rotate(0); } 50% { opacity: .5; transform: scale(.7) rotate(45deg); } }
+.marquee { animation: marquee 40s linear infinite; }
+.float { animation: float 7s ease-in-out infinite; }
+.twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee, .float, .twinkle, .holo-text { animation: none; }
+}

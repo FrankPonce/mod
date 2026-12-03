@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 48" role="img" aria-labelledby="t">
+  <title id="t">MOD</title>
+  <defs>
+    <mask id="gap"><rect width="136" height="48" fill="#fff"/><rect x="66" y="0" width="26" height="26" rx="8" fill="#000"/></mask>
+  </defs>
+  <g fill="none" stroke="#14161f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 42V9l16 19 16-19v33"/>
+    <path d="M100 9v33h9a16.5 16.5 0 0 0 0-33z"/>
+  </g>
+  <rect x="50" y="13" width="30" height="30" rx="8.5" fill="#4f46e5" mask="url(#gap)"/>
+  <rect x="70" y="4" width="17" height="17" rx="5" fill="#ff6b4a"/>
+</svg>

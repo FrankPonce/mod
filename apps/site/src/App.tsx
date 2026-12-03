@@ -1,0 +1,425 @@
+import {
+  ArrowRight, BadgeCheck, Bus, Coins, Github, Mic, Search, ShieldCheck, Sparkles, Sticker, Wand2, Zap,
+} from "lucide-react";
+import type { ReactNode } from "react";
+
+const DEMO = "https://modengine-production.up.railway.app/demo";
+const GITHUB = "https://github.com/FrankPonce/mod";
+
+/* ---------- small brand pieces ---------- */
+
+function Mark({ className = "size-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <defs>
+        <mask id="mk-gap"><rect width="48" height="48" fill="white" /><rect x="21" y="0" width="27" height="27" rx="8" fill="black" /></mask>
+      </defs>
+      <rect x="4" y="12" width="32" height="32" rx="9" className="fill-accent" mask="url(#mk-gap)" />
+      <rect x="26" y="4" width="18" height="18" rx="5" className="fill-spark" />
+    </svg>
+  );
+}
+
+function Wordmark({ className = "h-7 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 136 48" className={className} role="img" aria-label="MOD">
+      <defs>
+        <mask id="wm-gap"><rect width="136" height="48" fill="white" /><rect x="66" y="0" width="26" height="26" rx="8" fill="black" /></mask>
+      </defs>
+      <g fill="none" className="stroke-ink" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 42V9l16 19 16-19v33" />
+        <path d="M100 9v33h9a16.5 16.5 0 0 0 0-33z" />
+      </g>
+      <rect x="50" y="13" width="30" height="30" rx="8.5" className="fill-accent" mask="url(#wm-gap)" />
+      <rect x="70" y="4" width="17" height="17" rx="5" className="fill-spark" />
+    </svg>
+  );
+}
+
+function Star({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function Badge({ children, tone = "lime", className = "" }: { children: ReactNode; tone?: "lime" | "pink" | "cyan" | "spark"; className?: string }) {
+  const tones = { lime: "bg-lime", pink: "bg-pink", cyan: "bg-cyan", spark: "bg-spark" } as const;
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-paper-ink shadow-lg ${tones[tone]} ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-4 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-cyan">
+      <Star className="size-3" /> {children}
+    </p>
+  );
+}
+
+function Phone({ src, alt, className = "", style }: { src: string; alt: string; className?: string; style?: React.CSSProperties }) {
+  return (
+    <div className={`phone ${className}`} style={style}>
+      <img src={src} alt={alt} loading="lazy" decoding="async" width={390} height={844} />
+    </div>
+  );
+}
+
+/* ---------- sections ---------- */
+
+function Nav() {
+  return (
+    <header className="sticky top-0 z-30 border-b border-line/60 bg-bg/75 backdrop-blur-md">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3" aria-label="Main">
+        <a href="#top" className="flex items-center gap-2 rounded-md" aria-label="MOD home"><Wordmark className="h-6 w-auto" /></a>
+        <div className="hidden items-center gap-7 text-sm text-muted md:flex">
+          <a className="hover:text-ink" href="#stories">Stories</a>
+          <a className="hover:text-ink" href="#how">How it works</a>
+          <a className="hover:text-ink" href="#money">Economics</a>
+          <a className="hover:text-ink" href="#built-with">Built with</a>
+        </div>
+        <div className="flex items-center gap-2">
+          <a href={GITHUB} className="hidden rounded-full border border-line p-2.5 text-muted hover:text-ink sm:inline-flex" aria-label="MOD on GitHub"><Github className="size-4" /></a>
+          <a href={DEMO} className="btn-spark inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">Live demo <ArrowRight className="size-4" /></a>
+        </div>
+      </nav>
+    </header>
+  );
+}
+
+function Hero() {
+  return (
+    <section id="top" className="relative overflow-hidden">
+      <div className="sky absolute inset-0" aria-hidden="true" />
+      <div className="grid-lines absolute inset-0" aria-hidden="true" />
+      <Star className="twinkle absolute left-[8%] top-24 size-5 text-cyan" />
+      <Star className="twinkle absolute right-[12%] top-16 size-7 text-pink [animation-delay:1.2s]" />
+      <Star className="twinkle absolute bottom-24 left-[45%] size-4 text-lime [animation-delay:2s]" />
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 md:pt-20 lg:grid-cols-[1.15fr_1fr]">
+        <div className="min-w-0">
+          <Badge tone="lime" className="mb-6 -rotate-2"><Sparkles className="size-3" /> New! Live at NS27 Arctic Express</Badge>
+          <h1 className="font-display text-[clamp(1.85rem,8.4vw,4.6rem)] lg:text-[clamp(3rem,4.4vw,3.6rem)] font-extrabold uppercase leading-[0.95] tracking-tight">
+            <span className="chrome">The new era of</span>{" "}
+            <span className="holo-text">app development</span>{" "}
+            <span className="chrome">is here.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
+            Ask <em className="not-italic text-ink">any app</em> for a feature in plain words. MOD invents it, proves it safe in a sandbox, and installs it live.
+            Everyone who asks after you <strong className="text-ink">inherits it in under a second, with zero AI calls</strong>, and you earn on every one.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold">
+              <Zap className="size-4" /> Try the live demo
+            </a>
+            <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-6 py-3.5 font-semibold hover:border-indigo">
+              <Github className="size-4" /> Read the code
+            </a>
+          </div>
+          <p className="mt-8 font-display text-sm font-semibold uppercase tracking-wide text-indigo">Invent once. Inherit everywhere.</p>
+        </div>
+
+        <div className="relative mx-auto h-[440px] w-full max-w-[460px] sm:h-[520px]">
+          <Phone src="/shots/stickers.png" alt="Messages app with a cat sticker tray that MOD generated on request" className="float absolute left-0 top-6 w-[48%] [--r:-6deg]" style={{ transform: "rotate(-6deg)" }} />
+          <Phone src="/shots/speaking.png" alt="Speaking lessons tab that MOD added to the Flashcards app" className="float absolute right-0 top-0 w-[48%] [--r:5deg] [animation-delay:1.5s]" style={{ transform: "rotate(5deg)" }} />
+          <Badge tone="pink" className="absolute left-[30%] top-0 rotate-[-8deg]">Invented in ~10 s</Badge>
+          <Badge tone="lime" className="absolute bottom-16 right-[6%] rotate-[6deg]">0 AI calls to inherit</Badge>
+          <Badge tone="cyan" className="absolute bottom-4 left-[10%] rotate-[-3deg]">+20% to the inventor</Badge>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const REQUESTS = [
+  "add cat stickers so I can send them to Mia", "dark mode", "add a speaking practice section",
+  "I want a card with the Miami bus arrivals", "make everything bigger for my dad", "night mode",
+  "I want to practise pronunciation", "let me change the background",
+];
+
+function Ticker() {
+  const row = [...REQUESTS, ...REQUESTS];
+  return (
+    <div className="relative border-y border-line bg-surface py-4" aria-label="Real requests people typed into the demo">
+      <div className="overflow-hidden">
+        <ul className="marquee flex w-max gap-8">
+          {row.map((r, i) => (
+            <li key={i} aria-hidden={i >= REQUESTS.length} className="flex items-center gap-8 whitespace-nowrap font-display text-sm font-semibold uppercase tracking-wide text-muted">
+              <span>“{r}”</span><Star className="size-3 text-spark" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+const STATS = [
+  { big: "< 1 s", label: "to inherit a feature someone already invented" },
+  { big: "0", label: "model calls on inherit. Turn the AI off: every mod still runs" },
+  { big: "20%", label: "of every inherit goes to the person who asked first" },
+  { big: "100%", label: "refund, automatically, if a build fails verification" },
+];
+
+function Stats() {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-16" aria-label="MOD in numbers">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {STATS.map((s) => (
+          <div key={s.big} className="holo-border rounded-3xl p-5 sm:p-6">
+            <dt className="sr-only">{s.label}</dt>
+            <dd>
+              <span className="chrome block font-display text-4xl font-extrabold sm:text-5xl">{s.big}</span>
+              <span className="mt-2 block text-sm leading-snug text-muted">{s.label}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+type Story = { icon: ReactNode; tag: string; title: string; ask: string; body: string; proof: string[]; img: string; alt: string; tone: "pink" | "lime" | "cyan" };
+const STORIES: Story[] = [
+  {
+    icon: <Sticker className="size-5" />, tag: "Messages · Leo & Mia", tone: "pink",
+    title: "Stickers for two, in one ask.",
+    ask: "add cat stickers so I can send them to Mia",
+    body: "MOD finds an original sticker pack, Keenable confirms its CC0 licence, and a sticker tray drops into Leo's composer, right where stickers belong. Leo's purchase includes a second seat, so Mia gets a gift banner and the same tray. The stickers arrive as real messages.",
+    proof: ["Licence checked by Keenable", "Gift seat for the other person", "Placed by UI-pattern rules"],
+    img: "/shots/stickers.png", alt: "Mia's chat with a cat sticker tray and a sent sticker",
+  },
+  {
+    icon: <Mic className="size-5" />, tag: "Flashcards · Leo → Sam", tone: "lime",
+    title: "Invent it for 110. Inherit it for 30.",
+    ask: "add a speaking practice section",
+    body: "MOD asks one question (which decks?) with real counts, then builds a Speaking tab with text-to-speech, the microphone and scoring. Later Sam, a stranger, asks “I want to practise pronunciation.” MOD recognises the same feature: Sam inherits it instantly, and Leo earns credits.",
+    proof: ["Clarifies only what matters", "Same feature, different words", "Creator gets 20%"],
+    img: "/shots/speaking.png", alt: "Generated Speaking lessons tab in the Flashcards app, with the decks Leo chose",
+  },
+  {
+    icon: <Bus className="size-5" />, tag: "Live data · Miami", tone: "cyan",
+    title: "Real-time data, zero backend.",
+    ask: "I want a card with the Miami bus arrivals",
+    body: "MOD researches a public transit feed and generates a live card. The module never touches the network itself: it asks the app, the app asks the engine, and the engine fetches only from approved HTTPS hosts. Refresh it, or drop it into the chat.",
+    proof: ["Approved hosts only", "Server-side fetch, no cookies", "Share it into the chat"],
+    img: "/shots/bus.png", alt: "Generated Miami bus arrivals card showing the next bus in 29 minutes",
+  },
+];
+
+function Stories() {
+  return (
+    <section id="stories" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
+      <Eyebrow>Three asks. Three new features. Zero developers.</Eyebrow>
+      <h2 className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+        <span className="chrome">Your users already know what to build.</span>
+      </h2>
+      <p className="mt-4 max-w-2xl text-lg text-muted">Everything below is real output from the live demo. Same engine, two apps, no app-specific code.</p>
+
+      <div className="mt-12 space-y-8">
+        {STORIES.map((s, i) => (
+          <article key={s.title} className={`holo-border grid items-center gap-8 overflow-hidden rounded-[2rem] p-6 sm:p-10 ${i % 2 ? "md:grid-cols-[300px_1fr]" : "md:grid-cols-[1fr_300px]"}`}>
+            <div className={`min-w-0 ${i % 2 ? "md:order-2" : ""}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="grid size-10 place-items-center rounded-2xl bg-surface2 text-cyan">{s.icon}</span>
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">{s.tag}</span>
+              </div>
+              <h3 className="mt-5 font-display text-2xl font-extrabold uppercase leading-tight sm:text-3xl">{s.title}</h3>
+              <p className="mt-4 inline-block rounded-2xl rounded-bl-md bg-accent px-4 py-3 text-on-accent">“{s.ask}”</p>
+              <p className="mt-5 leading-relaxed text-muted">{s.body}</p>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {s.proof.map((p) => <li key={p}><Badge tone={s.tone}><BadgeCheck className="size-3" /> {p}</Badge></li>)}
+              </ul>
+            </div>
+            <Phone src={s.img} alt={s.alt} className={`mx-auto w-[240px] md:w-full ${i % 2 ? "md:order-1 rotate-[-2deg]" : "rotate-[2deg]"}`} />
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const STEPS = [
+  { icon: <Wand2 className="size-5" />, n: "01", title: "Plan", body: "A planner that knows UI and HCI design, plus your app's own anatomy (its slots, data and actions), decides the route: a theme, a setting, content, or a brand-new module. Stickers go in the composer, never a tab." },
+  { icon: <Search className="size-5" />, n: "02", title: "Research", body: "Keenable reads the real sources before a line is written: API docs, design guidelines, accessibility rules, asset licences. Every source is recorded on the module." },
+  { icon: <ShieldCheck className="size-5" />, n: "03", title: "Build & verify", body: "An LLM writes one small module. It runs in an opaque-origin sandbox with no network, and reaches the app only through a bridge that checks every call against its manifest." },
+  { icon: <Coins className="size-5" />, n: "04", title: "Pay & spread", body: "CREEM test-mode credits pay for the build, reversed automatically on failure. Then it's in the registry: the next person inherits it instantly, and the inventor gets 20%." },
+];
+
+function How() {
+  return (
+    <section id="how" className="relative scroll-mt-20 overflow-hidden border-y border-line bg-surface py-20">
+      <div className="mx-auto max-w-6xl px-5">
+        <Eyebrow>How it works</Eyebrow>
+        <h2 className="max-w-3xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+          <span className="chrome">From a sentence to a shipped feature.</span>
+        </h2>
+        <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s) => (
+            <li key={s.n} className="relative rounded-3xl border border-line bg-bg p-6">
+              <div className="flex items-center justify-between">
+                <span className="grid size-11 place-items-center rounded-2xl holo-fill text-paper-ink">{s.icon}</span>
+                <span className="font-display text-3xl font-extrabold text-line">{s.n}</span>
+              </div>
+              <h3 className="mt-5 font-display text-lg font-extrabold uppercase">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="rounded-3xl border border-line bg-bg p-6 sm:p-8">
+            <Badge tone="spark">AI off</Badge>
+            <p className="mt-4 font-display text-2xl font-extrabold uppercase leading-tight">The AI is the developer, <span className="holo-text">not the product.</span></p>
+            <p className="mt-3 text-muted">Inference is only used to invent. Installed modules are plain, sandboxed software: switch the AI off and every one of them keeps running.</p>
+          </div>
+          <div className="rounded-3xl border border-line bg-bg p-6 sm:p-8">
+            <Badge tone="cyan">Any app</Badge>
+            <p className="mt-4 font-display text-2xl font-extrabold uppercase leading-tight">One host card. <span className="holo-text">Your app is moddable.</span></p>
+            <p className="mt-3 text-muted">An app describes its slots, data and actions once. The engine never names an app: Messages and Flashcards run on exactly the same pipeline.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Money() {
+  const split = [
+    { label: "Inventor", pct: 20, cls: "bg-spark" },
+    { label: "App developer", pct: 10, cls: "bg-cyan" },
+    { label: "MOD", pct: 70, cls: "bg-accent" },
+  ];
+  return (
+    <section id="money" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+      <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
+        <div>
+          <Eyebrow>Economics, powered by CREEM</Eyebrow>
+          <h2 className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+            <span className="chrome">Pay to invent. Pay less to inherit.</span>
+          </h2>
+          <p className="mt-5 text-lg text-muted">Prices come from fixed rules, never from a model. Credits are taken before the build and handed back if it fails. Every inherit is one balanced transaction that pays the people who made it happen.</p>
+          <p className="mt-3 text-sm text-muted">Credits are CREEM test mode in the demo.</p>
+        </div>
+        <div className="holo-border rounded-[2rem] p-6 sm:p-8">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Speaking practice, from the demo</p>
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-surface2 p-5">
+              <p className="text-sm text-muted">Leo invents</p>
+              <p className="chrome font-display text-4xl font-extrabold">110</p>
+              <p className="text-sm text-muted">credits</p>
+            </div>
+            <div className="rounded-2xl bg-surface2 p-5">
+              <p className="text-sm text-muted">Sam inherits</p>
+              <p className="holo-text font-display text-4xl font-extrabold">30</p>
+              <p className="text-sm text-muted">credits, instantly</p>
+            </div>
+          </div>
+          <p className="mt-6 text-sm font-semibold">Where Sam's 30 credits go</p>
+          <div className="mt-3 flex h-4 overflow-hidden rounded-full" role="img" aria-label="Inventor 20 percent, app developer 10 percent, MOD 70 percent">
+            {split.map((s) => <span key={s.label} className={s.cls} style={{ width: `${s.pct}%` }} />)}
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+            {split.map((s) => <li key={s.label} className="flex items-center gap-2"><span className={`size-2.5 rounded-full ${s.cls}`} />{s.label} {s.pct}%</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SPONSORS = [
+  { name: "Keenable", role: "Research", body: "Reads API docs, design and accessibility guidance, and asset licences before anything is generated. Sources are stored with the module." },
+  { name: "CREEM", role: "Payments", body: "Credits, debits before paid work, automatic reversal on failure, and the inherit split, all as balanced test-mode transactions." },
+  { name: "Verda", role: "Inference", body: "Fast open-model inference for resolving requests and generating modules, alongside Claude." },
+];
+
+function BuiltWith() {
+  return (
+    <section id="built-with" className="scroll-mt-20 border-t border-line bg-surface py-20">
+      <div className="mx-auto max-w-6xl px-5">
+        <Eyebrow>Built with</Eyebrow>
+        <h2 className="font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl"><span className="chrome">The stack behind the magic.</span></h2>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {SPONSORS.map((s) => (
+            <div key={s.name} className="rounded-3xl border border-line bg-bg p-6">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-cyan">{s.role}</p>
+              <p className="mt-2 font-display text-2xl font-extrabold">{s.name}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted">{s.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Edit this list to add teammates. */
+const TEAM = [{ name: "Frank Ponce", role: "Builder", href: "https://github.com/FrankPonce" }];
+
+function Finale() {
+  return (
+    <section className="relative overflow-hidden py-24">
+      <div className="sky absolute inset-0 opacity-80" aria-hidden="true" />
+      <div className="relative mx-auto max-w-4xl px-5 text-center">
+        <Mark className="mx-auto size-16" />
+        <h2 className="mt-6 font-display text-4xl font-extrabold uppercase leading-[0.95] sm:text-6xl">
+          <span className="chrome">Invent once.</span><br /><span className="holo-text">Inherit everywhere.</span>
+        </h2>
+        <p className="mx-auto mt-5 max-w-xl text-lg text-muted">Three phones, two apps, one engine. Open the demo on a laptop and ask for something.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={DEMO} className="btn-chrome inline-flex items-center gap-2 rounded-full px-7 py-4 font-bold"><Zap className="size-4" /> Open the live demo</a>
+          <a href={GITHUB} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-7 py-4 font-semibold hover:border-indigo"><Github className="size-4" /> FrankPonce/mod</a>
+        </div>
+        <div className="mt-16">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted">Team</p>
+          <ul className="mt-4 flex flex-wrap justify-center gap-3">
+            {TEAM.map((t) => (
+              <li key={t.name}>
+                <a href={t.href} className="inline-flex items-center gap-3 rounded-full border border-line bg-surface px-4 py-2 hover:border-indigo">
+                  <span className="grid size-8 place-items-center rounded-full holo-fill font-display text-xs font-extrabold text-paper-ink">{t.name.split(" ").map((w) => w[0]).join("")}</span>
+                  <span className="text-left text-sm"><span className="block font-semibold">{t.name}</span><span className="block text-muted">{t.role}</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-line px-5 py-8 text-sm text-muted">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
+        <Wordmark className="h-5 w-auto" />
+        <p className="text-center">Built at NS27 Arctic Express Ground Hack · Keenable × CREEM track · 3 Dec 2026 · MIT licence</p>
+      </div>
+    </footer>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">Skip to content</a>
+      <Nav />
+      <main id="main">
+        <Hero />
+        <Ticker />
+        <Stats />
+        <Stories />
+        <How />
+        <Money />
+        <BuiltWith />
+        <Finale />
+      </main>
+      <Footer />
+    </>
+  );
+}

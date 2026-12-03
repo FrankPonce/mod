@@ -20,7 +20,9 @@
     "lint:colors": "node scripts/lint-colors.mjs",
     "setup:creem": "tsx scripts/setup-creem.ts",
     "demo:reset": "node scripts/demo-reset.mjs",
-    "roadmap": "node scripts/roadmap.mjs"
+    "roadmap": "node scripts/roadmap.mjs",
+    "dev:site": "npm run dev -w @mod/site",
+    "build:site": "npm run build -w @mod/site"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
