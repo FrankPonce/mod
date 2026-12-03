@@ -159,7 +159,7 @@ No engine change is needed. A made-up "Tunes" app was resolved correctly from it
 - `npm run dev`: engine :4000 + Vite :5173 (`/demo`, `/purr?as=leo`, `/palabra?as=sam`)
 - `npm test` (Vitest: pricing, theme, patterns) · `npm run typecheck` · `npm run lint:colors` (run all three before committing)
 - `npm run build`: builds `apps/hosts/dist`
-- `npm run demo:reset [-- --keep-registry]` · `npm run setup:creem` (one time)
+- `npm run demo:reset [-- --keep-registry]` · `npm run demo:reset -- --live` (resets the Railway demo; needs ADMIN_TOKEN in `.env.local`) · `npm run setup:creem` (one time)
 - `npx tsx scripts/try-codegen.ts "<request>" <host> [dm:a:b]`: codegen dry run, no charge
 
 ## Sponsor docs

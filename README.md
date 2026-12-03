@@ -47,7 +47,7 @@ Useful commands:
 
 | Command | What it does |
 |---|---|
-| `npm run demo:reset` | New demo epoch: Leo/Mia/Sam back to 150/50/100 credits, demo-made mods archived, phones reload |
+| `npm run demo:reset` (add `-- --live` for the public demo) | New demo epoch: Leo/Mia/Sam back to 150/50/100 credits, demo-made mods archived, phones reload |
 | `npm test` · `npm run typecheck` · `npm run lint:colors` | Checks (run them before committing) |
 | `npx tsx scripts/try-codegen.ts "<request>" <app>` | Generates a module without charging or publishing; writes `data/try/*.html` |
 
