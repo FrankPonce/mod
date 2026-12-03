@@ -15,8 +15,9 @@ export type Artifact = { digest: string; kind: string; capability_key: string; t
 
 export function publish(manifest: ModManifest, creator: string, partition: "seed" | "demo" = "demo"): string {
   const digest = digestOf(manifest);
-  db.prepare(`insert or ignore into artifacts(digest, partition, kind, capability_key, title, manifest_json, root_digest, creator_actor, visibility, published_at)
-    values(?, ?, ?, ?, ?, ?, ?, ?, 'registry', datetime('now'))`).run(
+  db.prepare(`insert into artifacts(digest, partition, kind, capability_key, title, manifest_json, root_digest, creator_actor, visibility, published_at)
+    values(?, ?, ?, ?, ?, ?, ?, ?, 'registry', datetime('now'))
+    on conflict(digest) do update set visibility = 'registry', creator_actor = excluded.creator_actor, published_at = excluded.published_at`).run(
     digest, partition, manifest.kind, manifest.capabilityKey, manifest.title, JSON.stringify(manifest), digest, creator);
   return digest;
 }

@@ -9,6 +9,7 @@ import { publish, findByCapability, install, getArtifact, digestOf } from "./reg
 import { generate, availableProviders } from "./adapters/llm.ts";
 import { getHost, describeHost } from "./hosts.ts";
 import { runModuleBuild } from "./manufacture.ts";
+import { matchPack } from "./assets.ts";
 
 // ---------- resolver (local rules; Claude resolver replaces this when ANTHROPIC_API_KEY is set) ----------
 export function resolveLocal(text: string): IntentDecision {
@@ -77,7 +78,7 @@ async function resolveWithModel(text: string, host: string, actor: string): Prom
 }
 
 // ---------- ask ----------
-export async function ask(actor: string, host: string, text: string) {
+export async function ask(actor: string, host: string, text: string, threadId: string | null = null) {
   // Fast path first (no model call): known capabilities resolve locally (§12 step 0).
   let decision = resolveLocal(text);
   let resolver = "local";
@@ -86,6 +87,17 @@ export async function ask(actor: string, host: string, text: string) {
     catch (e) { decision.unsupportedReason = `Resolver unavailable: ${(e as Error).message.slice(0, 120)}`; }
   }
   decision = ensureCollectionQuestion(decision, getHost(host));
+  // Asset packs are matched deterministically (tags), so the quote and the pack never depend on the model.
+  if (decision.decision !== "unsupported" && decision.kind !== "theme") {
+    const pack = matchPack(`${text} ${decision.capabilityKey} ${decision.summary}`);
+    if (pack) {
+      decision.scope.assets = true;
+      decision.knowns = [...decision.knowns.filter((k) => k.name !== "assetPack"), { name: "assetPack", value: pack.id, source: "inferred" }];
+      decision.assumptions = [`🐱 Uses the ${pack.title} pack: ${pack.stickers.length} original stickers (${pack.license.id})`, ...decision.assumptions.slice(0, 3)];
+    }
+  }
+  // Features that live in a conversation (composer / message slots) act on the app's data: priced as such, by rule.
+  if (decision.predictedContributions.some((c) => c.slot.startsWith("composer.") || c.slot.startsWith("message."))) decision.scope.hostData = true;
   // Pricing must not depend on model whims: every generated module goes through Keenable research.
   decision.scope.research ||= decision.scope.generatedUI || decision.researchNeeds.length > 0;
   const intentId = crypto.randomUUID();
@@ -99,8 +111,8 @@ export async function ask(actor: string, host: string, text: string) {
     }
   }
   const quote = quoteFor(decision.kind, decision.scope);
-  db.prepare("insert into intents(id, epoch, actor_id, host_id, text, decision_json, status, created_at) values(?, ?, ?, ?, ?, ?, 'open', datetime('now'))")
-    .run(intentId, currentEpoch(), actor, host, text, JSON.stringify(decision));
+  db.prepare("insert into intents(id, epoch, actor_id, host_id, thread_id, text, decision_json, status, created_at) values(?, ?, ?, ?, ?, ?, ?, 'open', datetime('now'))")
+    .run(intentId, currentEpoch(), actor, host, threadId, text, JSON.stringify(decision));
   return { intentId, decision, quote, registry, resolver, balance: await balance(actor).catch(() => null) };
 }
 
@@ -109,7 +121,7 @@ const stage = (buildId: string, actor: string, state: Parameters<typeof publishE
   publishEvent({ type: "build.stage", buildId, actor, state, label, ms });
 
 export async function buildFromIntent(intentId: string, answers: Record<string, string[]> = {}) {
-  const intent = db.prepare("select * from intents where id = ?").get(intentId) as { actor_id: string; host_id: string; decision_json: string } | undefined;
+  const intent = db.prepare("select * from intents where id = ?").get(intentId) as { actor_id: string; host_id: string; thread_id: string | null; decision_json: string } | undefined;
   if (!intent) throw new Error("unknown intent");
   const decision = JSON.parse(intent.decision_json) as IntentDecision;
   // Clarify answers become knowns; unanswered questions take their defaults (never block the build).
@@ -134,7 +146,7 @@ export async function buildFromIntent(intentId: string, answers: Record<string, 
   db.prepare("update builds set debited = 1, creem_tx_id = ? where id = ?").run(tx.id, buildId);
   publishEvent({ type: "credits.changed", actor, balance: bal - quote.inventCredits });
 
-  const job = { buildId, actor, host, decision, quote, txId: tx.id, reference };
+  const job = { buildId, actor, host, decision, quote, txId: tx.id, reference, threadId: intent.thread_id };
   void (decision.kind === "theme" ? runThemeBuild(job) : runModuleBuild(job, getHost(host)));
   return { buildId, needsTopUp: false, txId: tx.id };
 }

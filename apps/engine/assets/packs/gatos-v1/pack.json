@@ -1,0 +1,104 @@
+{
+  "id": "gatos-v1",
+  "title": "Gatos",
+  "description": "Eight original cat stickers with Spanish captions.",
+  "tags": [
+    "cat",
+    "cats",
+    "kitten",
+    "gato",
+    "stickers",
+    "cute",
+    "spanish"
+  ],
+  "license": {
+    "id": "CC0-1.0",
+    "author": "The MOD team",
+    "source": "authored for MOD (scripts/make-cat-pack.mjs)"
+  },
+  "stickers": [
+    {
+      "id": "hola",
+      "label": "¡Hola!",
+      "tags": [
+        "hello",
+        "wave",
+        "greeting"
+      ],
+      "file": "hola.svg"
+    },
+    {
+      "id": "te-quiero",
+      "label": "Te quiero",
+      "tags": [
+        "love",
+        "heart",
+        "kiss"
+      ],
+      "file": "te-quiero.svg"
+    },
+    {
+      "id": "jaja",
+      "label": "¡Jajaja!",
+      "tags": [
+        "laugh",
+        "lol",
+        "funny"
+      ],
+      "file": "jaja.svg"
+    },
+    {
+      "id": "buenas-noches",
+      "label": "Buenas noches",
+      "tags": [
+        "sleep",
+        "night",
+        "tired"
+      ],
+      "file": "buenas-noches.svg"
+    },
+    {
+      "id": "nam",
+      "label": "¡Ñam!",
+      "tags": [
+        "food",
+        "hungry",
+        "dinner",
+        "yum"
+      ],
+      "file": "nam.svg"
+    },
+    {
+      "id": "que",
+      "label": "¿¡Qué!?",
+      "tags": [
+        "shock",
+        "surprise",
+        "what",
+        "omg"
+      ],
+      "file": "que.svg"
+    },
+    {
+      "id": "fiesta",
+      "label": "¡Fiesta!",
+      "tags": [
+        "party",
+        "celebrate",
+        "yay",
+        "birthday"
+      ],
+      "file": "fiesta.svg"
+    },
+    {
+      "id": "gracias",
+      "label": "¡Gracias!",
+      "tags": [
+        "thanks",
+        "thank you",
+        "grateful"
+      ],
+      "file": "gracias.svg"
+    }
+  ]
+}

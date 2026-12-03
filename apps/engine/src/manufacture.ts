@@ -4,12 +4,13 @@ import { Script } from "node:vm";
 import { CONTRACT_VERSION, type CapabilityReq, type Contribution, type HostCard, type IntentDecision, type ModManifest, type SourceRef, type quoteFor } from "@mod/contract";
 import { staticCheck, scriptsOf, BRIDGE_VERSION } from "@mod/kit/runtime";
 import type Anthropic from "@anthropic-ai/sdk";
-import { db } from "./db.ts";
+import { db, currentEpoch } from "./db.ts";
 import { publish as publishEvent } from "./events.ts";
 import { reverse } from "./adapters/creem.ts";
 import { fetchStructured } from "./adapters/keenable.ts";
 import { generateText } from "./adapters/llm.ts";
 import { publish, install, digestOf } from "./registry.ts";
+import { getPack, embedPack, LICENSE_PAGES } from "./assets.ts";
 
 // Research sources per device capability (generic: keyed by capability, never by app).
 const CAPABILITY_DOCS: Record<string, string> = {
@@ -27,6 +28,8 @@ The runtime already provides (do not redefine):
 - Colour variables only (never hard-code colours): --mod-bg --mod-surface --mod-surface2 --mod-text --mod-text-muted --mod-accent --mod-accent-text --mod-border --mod-success --mod-danger
 - window.mod (all async, return Promises):
   mod.data.get(contract)                 → host data for a data contract listed in <host>
+  mod.assets.list()                      → [{id, label, url}] licensed images for this mod (use url as <img src>)
+  mod.host.act(action, args)             → ask the app to do an action listed in <actions> (e.g. send a message)
   mod.speech.say(text, {lang})           → speaks text (text-to-speech)
   mod.speech.listen({lang})              → {transcript, confidence} from the microphone; REJECTS if unavailable or denied
   mod.state.get(key) / mod.state.set(key, value) → small persistent JSON state for this mod
@@ -39,7 +42,7 @@ Hard rules: no fetch/XHR/WebSocket, no external URLs or assets, no eval, no loca
 Robustness: wrap every mod.* call in try/catch; if mod.speech.listen rejects, show a text input fallback so the feature still works. Handle empty data with a friendly empty state. Start audio only from a user click (browsers require it).
 Design: mobile-first (360–420px wide), generous spacing, one clear primary action, visible progress, celebratory but brief feedback. Keep it under ~250 lines.`;
 
-type Build = { buildId: string; actor: string; host: string; decision: IntentDecision; quote: ReturnType<typeof quoteFor>; txId: string; reference: string };
+type Build = { buildId: string; actor: string; host: string; decision: IntentDecision; quote: ReturnType<typeof quoteFor>; txId: string; reference: string; threadId?: string | null };
 type StageName = "researching" | "manufacturing" | "testing" | "publishing";
 const stage = (b: Build, state: StageName, label: string, ms?: number) =>
   publishEvent({ type: "build.stage", buildId: b.buildId, actor: b.actor, state, label, ms });
@@ -50,8 +53,11 @@ const extractFragment = (text: string) => {
 };
 
 /** Static rules + parse-only syntax check (vm.Script compiles without running). */
-export function verifyFragment(fragment: string, allowedCaps: string[], dataContracts: string[]): { problems: string[]; checks: number } {
+export function verifyFragment(fragment: string, allowedCaps: string[], dataContracts: string[], actions: string[] = []): { problems: string[]; checks: number } {
   const problems = staticCheck(fragment);
+  for (const m of fragment.matchAll(/mod\.host\.act\(\s*["'`]([^"'`]+)["'`]/g)) {
+    if (!actions.includes(m[1]!)) problems.push(`mod.host.act("${m[1]}") is not an action this app offers; use one of: ${actions.join(", ") || "none"}`);
+  }
   for (const m of fragment.matchAll(/mod\.data\.get\(\s*["'`]([^"'`]+)["'`]/g)) {
     if (!dataContracts.includes(m[1]!)) problems.push(`mod.data.get("${m[1]}") is not available; use one of: ${dataContracts.join(", ") || "none"}`);
   }
@@ -63,20 +69,32 @@ export function verifyFragment(fragment: string, allowedCaps: string[], dataCont
   return { problems, checks: 15 };
 }
 
-function contributionsFor(d: IntentDecision, label: string, icon: string, key: string): Contribution[] {
-  const slot = d.predictedContributions[0]?.slot ?? (d.kind === "section" ? "nav.tab" : "screen");
+function contributionsFor(d: IntentDecision, label: string, icon: string, key: string, card: HostCard | null): Contribution[] {
+  // First predicted slot the app actually offers; otherwise a screen behind a header button.
+  const offered = card?.slots ?? [];
+  const slot = d.predictedContributions.map((c) => c.slot).find((s) => offered.includes(s)) ?? (d.kind === "section" && offered.includes("nav.tab") ? "nav.tab" : "screen");
   const height = d.predictedContributions[0]?.heightHint ?? 320;
   if (slot === "nav.tab" || slot === "screen" || d.kind === "section")
     return [{ template: "tab", slot: "nav.tab", icon, label, route: `/mod/${key}` }, { template: "frame", slot: "screen", entry: "index", heightHint: 600 }];
   if (slot === "composer.tray" || slot === "composer.actions")
-    return [{ template: "button", slot: "composer.actions", icon, label, opens: "composer.tray" }, { template: "frame", slot: "composer.tray", entry: "index", heightHint: Math.min(height, 360) }];
+    return [{ template: "button", slot: "composer.actions", icon, label, opens: "composer.tray" }, { template: "frame", slot: "composer.tray", entry: "index", heightHint: 280 }];
   if (slot === "inline.card") return [{ template: "frame", slot: "inline.card", entry: "index", heightHint: Math.min(height, 400) }];
   return [{ template: "button", slot: "header.actions", icon, label, opens: "screen" }, { template: "frame", slot: "screen", entry: "index", heightHint: 600 }];
 }
 
+// Where the frame renders, in words the model can design for (generic slot vocabulary).
+const PLACEMENT: Record<string, string> = {
+  "composer.tray": "a compact panel that slides up above the message composer (full width, at most 300px tall, scrolls inside). The app already shows the conversation and its own header: render ONLY the tool itself (e.g. a picker grid), no title bar, no fake messages, no chat UI.",
+  screen: "a full-screen tab between the app's own header and its bottom navigation. The app already has a header: start directly with the content.",
+  "inline.card": "a card inside a list (full width, about 300px tall).",
+};
+export const frameSlotOf = (d: IntentDecision, card: HostCard | null) =>
+  (contributionsFor(d, "", "", "", card).find((c) => c.template === "frame") as { slot: string } | undefined)?.slot ?? "screen";
+
 /** Codegen + verify with one repair turn. Exported for dry runs (scripts/try-codegen.ts). */
 export async function manufactureFragment(
   d: IntentDecision, card: HostCard | null, hostId: string, caps: string[], guidance: string, buildId: string | undefined,
+  assets: { id: string; label: string }[],
   onStage: (state: "manufacturing" | "testing", label: string) => void = () => {},
 ) {
   const scopeNote = d.knowns.map((k) => `${k.name} = ${k.value}`).join("; ");
@@ -85,7 +103,10 @@ export async function manufactureFragment(
     : hostId;
   const user = [
     `<host>${host}</host>`,
+    `<placement>${PLACEMENT[frameSlotOf(d, card)] ?? PLACEMENT.screen}</placement>`,
     `<capabilities>${caps.join(", ") || "none"}</capabilities>`,
+    `<actions>${JSON.stringify(card?.actions ?? [])}</actions>`,
+    assets.length ? `<assets>${JSON.stringify(assets)} (get them with mod.assets.list())</assets>` : "",
     `<scope>${scopeNote || "defaults"}</scope>`,
     guidance ? `<research>${guidance}</research>` : "",
     `<feature>${d.summary}</feature>`,
@@ -103,7 +124,7 @@ export async function manufactureFragment(
     provider = `${g.provider}:${g.model}`;
     fragment = extractFragment(g.text);
     onStage("testing", `Verifying in isolation (${(fragment.length / 1024).toFixed(1)} KB · ${provider} · ${(g.ms / 1000).toFixed(1)} s)…`);
-    ({ problems, checks } = verifyFragment(fragment, caps, Object.keys(card?.dataShapes ?? {})));
+    ({ problems, checks } = verifyFragment(fragment, caps, Object.keys(card?.dataShapes ?? {}), (card?.actions ?? []).map((a) => a.id)));
     if (!problems.length) break;
     const feedback = ["The verifier rejected it:", ...problems.map((p) => `- ${p}`), `Return the full corrected fragment in one ${FENCE}html block.`].join("\n");
     messages.push({ role: "assistant", content: g.text }, { role: "user", content: feedback });
@@ -133,13 +154,40 @@ export async function runModuleBuild(b: Build, card: HostCard | null) {
         guidance = JSON.stringify(ev.map((e) => e.structured)).slice(0, 2500);
       } catch (e) { stage(b, "researching", `Research skipped (${(e as Error).message}); building from the runtime contract`); }
     }
+    // Licensed assets: Keenable reads the licence deed and we record what it says (SPEC §16).
+    const packId = d.knowns.find((k) => k.name === "assetPack")?.value;
+    const pack = packId ? getPack(packId) : null;
+    const embedded = pack ? embedPack(pack) : null;
+    if (pack) {
+      stage(b, "researching", `Keenable is checking the ${pack.license.id} licence for the ${pack.title} pack…`);
+      const page = LICENSE_PAGES[pack.license.id];
+      if (page) {
+        try {
+          const ev = await Promise.race([
+            fetchStructured([page], "What does this licence allow? Answer only from the page.",
+              { type: "object", properties: { commercial_use: { type: ["boolean", "null"] }, attribution_required: { type: ["boolean", "null"] }, modification_allowed: { type: ["boolean", "null"] }, summary: { type: ["string", "null"] } } }, b.buildId),
+            new Promise<never>((_, rej) => setTimeout(() => rej(new Error("licence check timeout")), 25_000)),
+          ]);
+          const e = ev[0];
+          if (e) {
+            sources.push({ url: e.url, title: e.title, quote: e.structured ? JSON.stringify(e.structured).slice(0, 200) : null, fetchedAt: new Date().toISOString(), mode: e.mode });
+            const st = (e.structured ?? {}) as { commercial_use?: boolean | null; attribution_required?: boolean | null };
+            if (st.commercial_use === false) throw new Error(`licence ${pack.license.id} does not allow this use`);
+            stage(b, "researching", `Licence OK: ${pack.license.id} · commercial use ${st.commercial_use === true ? "yes" : "unclear"} · attribution ${st.attribution_required ? "required" : "not required"}`);
+          }
+        } catch (e) {
+          if ((e as Error).message.includes("does not allow")) throw e;
+          stage(b, "researching", `Licence page unreachable (${(e as Error).message}); using the pack's recorded ${pack.license.id} licence`);
+        }
+      }
+    }
     timings.research = Math.round(performance.now() - t0);
 
     // 2. Codegen with one repair turn.
     const label = (d.predictedContributions[0]?.label ?? d.summary).slice(0, 24);
     const icon = d.predictedContributions[0]?.icon ?? "sparkles";
     t0 = performance.now();
-    const { fragment, problems, checks, provider } = await manufactureFragment(d, card, b.host, caps, guidance, b.buildId, (state, l) => stage(b, state, l));
+    const { fragment, problems, checks, provider } = await manufactureFragment(d, card, b.host, caps, guidance, b.buildId, embedded?.assets.map(({ id, label }) => ({ id, label })) ?? [], (state, l) => stage(b, state, l));
     timings.manufacture = Math.round(performance.now() - t0);
     if (problems.length) throw new Error(`verification failed: ${problems.slice(0, 3).join("; ")}`);
 
@@ -148,16 +196,18 @@ export async function runModuleBuild(b: Build, card: HostCard | null) {
     const usedContracts = (card?.dataContracts ?? []).filter((c) => fragment.includes(c));
     // Collection picks (e.g. which decks) travel with the install; the host enforces them on every data call.
     const dataScope = Object.fromEntries((card?.collections ?? []).map((c) => [c.dataContract, (d.knowns.find((k) => k.name === c.dataContract)?.value ?? "all").split(",")]));
-    const contributions = contributionsFor(d, label, icon, d.capabilityKey);
+    const contributions = contributionsFor(d, label, icon, d.capabilityKey, card);
     const manifest: ModManifest = {
       schema: CONTRACT_VERSION, kind: d.kind, capabilityKey: d.capabilityKey, title: label,
       description: d.summary.slice(0, 240), icon,
       requires: {
         contracts: [BRIDGE_VERSION, ...usedContracts], slots: [...new Set(contributions.map((c) => c.slot))], kitPrimitives: ["kit.css.v1"],
         capabilities: caps.map((id) => ({ id, lang: card?.locale })), dataScopes: usedContracts,
+        actions: (card?.actions ?? []).map((a) => a.id).filter((a) => fragment.includes(a)),
       },
       contributions,
-      config: { html: fragment, dataScope, provider },
+      config: { html: fragment, dataScope, provider, assets: embedded?.assets ?? [], license: embedded?.license ?? null },
+      ...(embedded ? { pack: { packDigest: embedded.packDigest } } : {}),
       sources,
       seats: { included: d.scope.seats },
       economics: { inventCredits: b.quote.inventCredits, inheritCredits: b.quote.inheritCredits, rebateBps: 2000, hostDevBps: 1000 },
@@ -166,6 +216,14 @@ export async function runModuleBuild(b: Build, card: HostCard | null) {
     };
     const digest = publish(manifest, b.actor);
     install(b.actor, b.host, digest, "invent");
+    // Included seats go to the other people in the conversation (e.g. Leo builds stickers → Mia gets them too).
+    const members = b.threadId?.startsWith("dm:") ? b.threadId.slice(3).split(":").filter((m) => m !== b.actor) : [];
+    for (const to of members.slice(0, Math.max(0, d.scope.seats - 1))) {
+      install(to, b.host, digest, "gift");
+      db.prepare("insert or ignore into entitlements(id, epoch, subject_type, subject_id, digest, seat_of, created_at) values(?, ?, 'actor', ?, ?, ?, datetime('now'))")
+        .run(crypto.randomUUID(), currentEpoch(), to, digest, b.actor);
+      publishEvent({ type: "mod.gifted", to, from: b.actor, digest, host: b.host, title: manifest.title });
+    }
     db.prepare("update builds set state = 'ready', digest = ?, timings_json = ?, updated_at = datetime('now') where id = ?").run(digest, JSON.stringify(timings), b.buildId);
     publishEvent({ type: "build.ready", buildId: b.buildId, actor: b.actor, digest });
   } catch (e) {

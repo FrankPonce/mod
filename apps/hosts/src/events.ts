@@ -1,7 +1,7 @@
 // Client side of the multiplexed event stream (§37 R1).
 // The demo shell owns ONE EventSource and relays events to phone iframes over BroadcastChannel.
 // A standalone page (real phone / QR guest) opens its own single stream.
-import type { ModEvent } from "@mod/contract";
+import { ModEvent as ModEventSchema, type ModEvent } from "@mod/contract";
 
 const CHANNEL = "mod-events";
 
@@ -13,7 +13,8 @@ export function startShellStream(actors: string[], onEvent: (ev: ModEvent) => vo
     onEvent(ev);
     bc.postMessage(ev);
   };
-  const types: ModEvent["type"][] = ["hello", "build.stage", "build.ready", "build.failed", "msg.new", "invite.new", "credits.changed", "mod.prefetch", "mod.revoked", "ai.toggle"];
+  // Every event type in the contract (derived, so new events can't be silently dropped).
+  const types = ModEventSchema.options.map((o) => o.shape.type.value);
   for (const t of types) es.addEventListener(t, handler as EventListener);
   return () => { es.close(); bc.close(); };
 }

@@ -1,5 +1,5 @@
 // CREEM adapter (SPEC §19). Test mode only. Every call is logged to call_log; keys never logged.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { db, idemKey, currentEpoch } from "../db.ts";
 import { env } from "../env.ts";
@@ -38,6 +38,17 @@ export function accountOf(actor: string): string {
   const a = actorMap()?.actors[actor]?.accountId;
   if (!a) throw new Error(`no CREEM account for actor '${actor}' — run npm run setup:creem`);
   return a;
+}
+/** Demo reset: fresh customers + credit accounts for a new epoch (persistent house/dev accounts are untouched). */
+export async function createActors(epoch: number, balances: Record<string, number>) {
+  const actors: ActorMap["actors"] = {};
+  await Promise.all(Object.entries(balances).map(async ([name, bal]) => {
+    const c = await api<{ id: string }>("POST", "/v1/customers", { email: `${name}+e${epoch}@example.com` });
+    const a = await api<{ id: string }>("POST", "/v1/customer-credits/accounts", { customer_id: c.id, name: "mod", unit_label: "credits", initial_balance: String(bal) });
+    actors[name] = { customerId: c.id, accountId: a.id };
+  }));
+  writeFileSync(resolve(env.dataDir, "creem-actors.json"), JSON.stringify({ epoch, actors }, null, 2));
+  return actors;
 }
 export const houseAccount = () => process.env.CREEM_ACCOUNT_HOUSE!;
 // Each host's developer account comes from CREEM_ACCOUNT_DEV_<HOST_ID>; hosts without one send that share to the house.

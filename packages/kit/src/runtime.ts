@@ -5,7 +5,7 @@
 export const BRIDGE_VERSION = "mod.bridge.v1";
 
 /** Methods a module may call. The host checks each against the module's manifest. */
-export const BRIDGE_METHODS = ["data.get", "speech.say", "speech.listen", "state.get", "state.set", "ui.toast", "ui.resize"] as const;
+export const BRIDGE_METHODS = ["data.get", "assets.list", "host.act", "speech.say", "speech.listen", "state.get", "state.set", "ui.toast", "ui.resize"] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** CSP for module documents: inline code only, no network of any kind. */
@@ -29,6 +29,7 @@ body{padding:16px}
 .good{color:var(--mod-success)}.bad{color:var(--mod-danger)}
 .bar{height:8px;border-radius:999px;background:var(--mod-surface2);overflow:hidden}.bar>i{display:block;height:100%;background:var(--mod-accent);transition:width .3s}
 input,textarea{font:inherit;color:var(--mod-text);background:var(--mod-bg);border:1px solid var(--mod-border);border-radius:12px;padding:10px 12px;width:100%}
+.grid{display:grid;gap:10px}.tile{appearance:none;border:0;background:transparent;padding:4px;border-radius:14px;cursor:pointer;transition:transform .12s}.tile:hover{background:var(--mod-surface2)}.tile:active{transform:scale(.9)}.tile img{width:100%;display:block}
 .pulse{animation:modpulse 1.2s ease-in-out infinite}@keyframes modpulse{50%{transform:scale(1.08);opacity:.8}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
@@ -45,6 +46,8 @@ const norm=(s)=>String(s).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u03
 const lev=(a,b)=>{const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
 window.mod={ctx:{},
  data:{get:(contract)=>call("data.get",{contract})},
+ assets:{list:()=>call("assets.list",{})},
+ host:{act:(action,args={})=>call("host.act",{action,args})},
  speech:{say:(text,opts={})=>call("speech.say",{text,...opts}),listen:(opts={})=>call("speech.listen",opts)},
  state:{get:(key)=>call("state.get",{key}),set:(key,value)=>call("state.set",{key,value})},
  ui:{toast:(text)=>call("ui.toast",{text}),resize:(height)=>call("ui.resize",{height})},

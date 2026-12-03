@@ -75,6 +75,8 @@ export const HostCard = z.object({
   collections: z.array(HostCollection),
   /** What mod.data.get(contract) returns, as a short TypeScript-like shape, so generated code fits any app. */
   dataShapes: z.record(z.string(), z.string().max(400)).optional(),
+  /** Actions a mod may ask the app to perform via mod.host.act(id, args); the app checks each call. */
+  actions: z.array(z.object({ id: z.string(), description: z.string().max(200), args: z.string().max(300) })).optional(),
 });
 export type HostCard = z.infer<typeof HostCard>;
 
@@ -135,6 +137,7 @@ export const ModManifest = z.object({
     kitPrimitives: z.array(z.string()),
     capabilities: z.array(CapabilityReq),
     dataScopes: z.array(z.string()),
+    actions: z.array(z.string()).optional(),
   }),
   contributions: z.array(Contribution),
   config: z.unknown().optional(),
@@ -276,17 +279,32 @@ export type LessonSpec = z.infer<typeof LessonSpec>;
 export const BuildState = z.enum(["queued", "researching", "contracting", "manufacturing", "bundling", "testing", "publishing", "ready", "failed", "cancelled"]);
 export type BuildState = z.infer<typeof BuildState>;
 
+// ---------- Chat messages (generic thread backend used by messaging hosts) ----------
+export const ChatMessage = z.object({
+  id: z.string(),
+  threadId: z.string(),
+  from: z.string(),
+  type: z.string(),                     // "text" or a mod message type, e.g. "mod.sticker"
+  text: z.string().max(2000),           // always present: the fallback for apps without the renderer
+  payload: z.record(z.string(), z.unknown()).nullable(),
+  moduleDigest: z.string().nullable(),  // the mod that produced it (lets the recipient inherit it)
+  at: z.string(),
+});
+export type ChatMessage = z.infer<typeof ChatMessage>;
+
 export const ModEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hello"), actors: z.array(z.string()), epoch: z.number().int() }),
   z.object({ type: z.literal("build.stage"), buildId: z.string(), actor: z.string(), state: BuildState, label: z.string(), ms: z.number().optional() }),
   z.object({ type: z.literal("build.ready"), buildId: z.string(), actor: z.string(), digest: z.string() }),
   z.object({ type: z.literal("build.failed"), buildId: z.string(), actor: z.string(), reason: z.string(), refunded: z.boolean() }),
-  z.object({ type: z.literal("msg.new"), threadId: z.string(), messageId: z.string(), from: z.string() }),
+  z.object({ type: z.literal("msg.new"), threadId: z.string(), message: z.lazy(() => ChatMessage) }),
+  z.object({ type: z.literal("mod.gifted"), to: z.string(), from: z.string(), digest: z.string(), host: z.string(), title: z.string() }),
   z.object({ type: z.literal("invite.new"), to: z.string(), digest: z.string(), from: z.string() }),
   z.object({ type: z.literal("credits.changed"), actor: z.string(), balance: z.number().int() }),
   z.object({ type: z.literal("mod.prefetch"), actor: z.string(), digest: z.string(), urls: z.array(z.string()) }),
   z.object({ type: z.literal("mod.revoked"), digest: z.string() }),
   z.object({ type: z.literal("ai.toggle"), enabled: z.boolean() }),
+  z.object({ type: z.literal("demo.reset"), epoch: z.number().int() }),
 ]);
 export type ModEvent = z.infer<typeof ModEvent>;
 

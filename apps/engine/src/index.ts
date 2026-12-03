@@ -6,6 +6,11 @@ import { db, currentEpoch, aiEnabled, setAiEnabled } from "./db.ts";
 import { publish, subscribe, listenerCount } from "./events.ts";
 import { ask, buildFromIntent, inherit } from "./pipeline.ts";
 import { registerHost } from "./hosts.ts";
+import { listMessages, sendMessage } from "./messages.ts";
+import { assetPath } from "./assets.ts";
+import { resetDemo } from "./demo.ts";
+import { authFailedProviders } from "./adapters/llm.ts";
+import { readFileSync } from "node:fs";
 import { installsFor } from "./registry.ts";
 import { balance } from "./adapters/creem.ts";
 
@@ -16,7 +21,8 @@ app.get("/api/health", (c) =>
     ok: true,
     epoch: currentEpoch(),
     ai: aiEnabled(),
-    keys: env.has, // booleans only, never values
+    // Booleans only, never values. A key that failed authentication shows as false.
+    keys: { ...env.has, anthropic: env.has.anthropic && !authFailedProviders().includes("claude"), verda: env.has.verda && !authFailedProviders().includes("verda") },
     sseListeners: listenerCount(),
   }),
 );
@@ -53,13 +59,24 @@ app.get("/api/metrics", (c) => {
 });
 
 // ---------- MOD flows (slice 1: theme) ----------
+app.get("/api/packs/:pack/:file", (c) => {
+  const f = assetPath(c.req.param("pack"), c.req.param("file"));
+  if (!f) return c.json({ error: "not found" }, 404);
+  return c.body(readFileSync(f), 200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
+});
+app.get("/api/threads/:id/messages", (c) => c.json(listMessages(c.req.param("id"))));
+app.post("/api/threads/:id/messages", async (c) => {
+  const b = (await c.req.json()) as { from: string; text: string; type?: string; payload?: Record<string, unknown>; moduleDigest?: string };
+  if (!b.from || typeof b.text !== "string") return c.json({ error: "from and text required" }, 400);
+  return c.json(sendMessage({ threadId: c.req.param("id"), ...b }));
+});
 app.post("/api/hosts", async (c) => {
   try { return c.json(registerHost(await c.req.json())); }
   catch (e) { return c.json({ error: (e as Error).message.slice(0, 300) }, 400); }
 });
 app.post("/api/ask", async (c) => {
-  const { actor, host, text } = (await c.req.json()) as { actor: string; host: string; text: string };
-  return c.json(await ask(actor, host, text));
+  const { actor, host, text, threadId } = (await c.req.json()) as { actor: string; host: string; text: string; threadId?: string };
+  return c.json(await ask(actor, host, text, threadId ?? null));
 });
 app.post("/api/builds", async (c) => {
   const { intentId, answers } = (await c.req.json()) as { intentId: string; answers?: Record<string, string[]> };
@@ -87,6 +104,13 @@ app.post("/api/admin/ai", async (c) => {
   setAiEnabled(enabled);
   publish({ type: "ai.toggle", enabled });
   return c.json({ ok: true, ai: aiEnabled() });
+});
+
+app.post("/api/admin/reset", async (c) => {
+  const token = process.env.ADMIN_TOKEN;
+  if (token && c.req.header("x-admin-token") !== token) return c.json({ error: "forbidden" }, 403);
+  const body = (await c.req.json().catch(() => ({}))) as { keepRegistry?: boolean };
+  try { return c.json(await resetDemo(body)); } catch (e) { return c.json({ error: (e as Error).message }, 500); }
 });
 
 serve({ fetch: app.fetch, port: env.port }, (info) => {

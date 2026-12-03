@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" width="200" height="210">
+  <ellipse cx="100" cy="112" rx="80" ry="72" fill="#fff" opacity=".95"/>
+  <g transform="rotate(0 100 110)">
+    <path d="M52 78 L60 30 L92 62 Z" fill="#b9bfc9" stroke="#3b2a24" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M148 78 L140 30 L108 62 Z" fill="#b9bfc9" stroke="#3b2a24" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M62 66 L64 44 L80 60 Z" fill="#f3a7b3"/><path d="M138 66 L136 44 L120 60 Z" fill="#f3a7b3"/>
+    <ellipse cx="100" cy="112" rx="62" ry="54" fill="#b9bfc9" stroke="#3b2a24" stroke-width="5"/>
+    <path d="M100 60 v14 M86 62 l3 12 M114 62 l-3 12" stroke="#8f97a3" stroke-width="5" stroke-linecap="round"/>
+    
+    <path d="M70 110 q10 -12 20 0" stroke="#3b2a24" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 110 q10 -12 20 0" stroke="#3b2a24" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M95 120 h10 l-5 6 z" fill="#e0707f" stroke="#3b2a24" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M88 128 q12 20 24 0 z" fill="#c2414e" stroke="#3b2a24" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M46 118 h-22 M46 128 l-20 6 M154 118 h22 M154 128 l20 6" stroke="#3b2a24" stroke-width="3" stroke-linecap="round"/>
+  </g><path d="M84 50 L100 6 L116 50 Z" fill="#7c5cff" stroke="#3b2a24" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="6" r="6" fill="#ffd45e" stroke="#3b2a24" stroke-width="3"/><rect x="30" y="40" width="8" height="8" fill="#ffd45e" transform="rotate(20 34 44)"/><rect x="160" y="30" width="8" height="8" fill="#3cc6a0" transform="rotate(-15 164 34)"/><circle cx="170" cy="70" r="4" fill="#e8436b"/><circle cx="26" cy="80" r="4" fill="#7c5cff"/><g><rect x="37" y="170" width="126" height="30" rx="15" fill="#fff" stroke="#3b2a24" stroke-width="4"/>
+       <text x="100" y="192" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="19" font-weight="800" fill="#3b2a24">¡Fiesta!</text></g></svg>

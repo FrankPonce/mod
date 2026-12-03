@@ -26,8 +26,17 @@ export function DemoShell() {
   const toggleHost = (actor: string) =>
     setPhones((ps) => ps.map((p) => (p.actor === actor ? { ...p, host: p.host === "purr" ? "palabra" : "purr" } : p)));
 
+  // Phones scale to fit the window (projectors, laptops), keeping their real 352×760 layout inside.
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const fit = () => setZoom(Math.max(0.55, Math.min(1, (innerHeight - 90) / 780, (innerWidth - (innerWidth >= 1100 ? 480 : 60)) / (phones.length * 400))));
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  }, [phones.length]);
+
   return (
-    <div className="flex h-full gap-6 overflow-hidden bg-surface2 p-6">
+    <div className="flex h-full gap-6 overflow-auto bg-surface2 p-6">
       <div className="flex flex-1 items-start justify-center gap-6">
         {phones.map((p) => (
           <div key={p.actor} className="flex flex-col items-center gap-2">
@@ -37,7 +46,7 @@ export function DemoShell() {
                 {p.host === "purr" ? "Purr" : "Palabra"} ⇄
               </button>
             </div>
-            <div className="overflow-hidden rounded-[44px] border-[10px] border-ink bg-ink shadow-xl">
+            <div className="overflow-hidden rounded-[44px] border-[10px] border-ink bg-ink shadow-xl" style={{ zoom }}>
               {/* same-origin phone iframe; mic delegated for speaking practice (§37 R5) */}
               <iframe
                 title={`${p.name} · ${p.host}`}
@@ -50,7 +59,7 @@ export function DemoShell() {
         ))}
       </div>
 
-      <aside className="flex w-[380px] shrink-0 flex-col rounded-mod border border-line bg-surface">
+      <aside className="hidden w-[380px] shrink-0 flex-col min-[1100px]:flex rounded-mod border border-line bg-surface">
         <div className="border-b border-line px-4 py-3">
           <div className="text-sm font-semibold">MOD Console</div>
           <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted">

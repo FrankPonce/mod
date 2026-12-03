@@ -14,7 +14,7 @@ function actorsOf(ev: ModEvent): Set<string> | "all" {
   switch (ev.type) {
     case "build.stage": case "build.ready": case "build.failed": case "credits.changed": case "mod.prefetch":
       return new Set([ev.actor]);
-    case "invite.new":
+    case "invite.new": case "mod.gifted":
       return new Set([ev.to, ev.from]);
     default:
       return "all";

@@ -28,6 +28,7 @@ export function availableProviders(): Provider[] {
   const c = clients();
   return ([c.claude && "claude", c.verda && "verda"].filter(Boolean) as Provider[]).filter((p) => !authFailed.has(p));
 }
+export const authFailedProviders = () => [...authFailed];
 const markIfAuthError = (p: Provider, e: unknown) => {
   if ((e as { status?: number }).status === 401) authFailed.add(p);
 };

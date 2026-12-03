@@ -5,7 +5,7 @@ import { Loader2, Moon, Sparkles, Sun, X } from "lucide-react";
 import type { HostCard, IntentDecision, ModManifest, Quote, ThemeRecipe, TokenRole } from "@mod/contract";
 import { darkPalette, ROLE_VARS, type Palette } from "@mod/sdk/theme";
 import { subscribeEvents } from "../events.ts";
-import { ModFrame, type DataProvider } from "./ModFrame.tsx";
+import { ModFrame, type ActionHandler, type DataProvider } from "./ModFrame.tsx";
 
 type Install = { id: string; digest: string; via: string; manifest: ModManifest };
 type AskResult = { intentId: string; decision: IntentDecision; quote: Quote; registry: { digest: string; title: string; price: number; creator: string } | null; balance: number | null };
@@ -17,6 +17,10 @@ type Ctx = {
   card: HostCard; data: DataProvider; toast: (t: string) => void;
   /** Digest installed in this session (build or inherit) — hosts may open it once. */
   justInstalled: string | null; clearJustInstalled: () => void;
+  /** Apps register what mods may do (actions) and where the user is (thread) from inside their UI. */
+  actRef: { current: ActionHandler | undefined }; threadRef: { current: string | null };
+  gift: { from: string; title: string; digest: string } | null; clearGift: () => void;
+  refresh: () => Promise<void>; setJustInstalled: (d: string) => void;
 };
 const ModCtx = createContext<Ctx | null>(null);
 export const useMod = () => useContext(ModCtx)!;
@@ -44,6 +48,9 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
   const host = card.hostId;
   const [toastText, setToastText] = useState<string | null>(null);
   const [justInstalled, setJustInstalled] = useState<string | null>(null);
+  const [gift, setGift] = useState<Ctx["gift"]>(null);
+  const actRef = useRef<ActionHandler | undefined>(undefined);
+  const threadRef = useRef<string | null>(null);
   const toast = useCallback((t: string) => { setToastText(t); setTimeout(() => setToastText((x) => (x === t ? null : x)), 2600); }, []);
   const [installs, setInstalls] = useState<Install[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
@@ -68,7 +75,12 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
     if (ev.type === "build.ready") { setStage(null); setPending(null); setJustInstalled(ev.digest); void refresh(); }
     if (ev.type === "build.failed") { setStage(`Failed: ${ev.reason}${ev.refunded ? " · credits refunded" : ""}`); setPending(null); setTimeout(() => setStage(null), 6000); }
     if (ev.type === "credits.changed") setBalance(ev.balance);
-  }), [actor, refresh]);
+    if (ev.type === "demo.reset") {
+      for (const k of Object.keys(localStorage)) if (k.startsWith("mod.")) localStorage.removeItem(k);
+      location.reload();
+    }
+    if (ev.type === "mod.gifted" && ev.to === actor && ev.host === host) { setGift({ from: ev.from, title: ev.title, digest: ev.digest }); setJustInstalled(ev.digest); void refresh(); }
+  }), [actor, host, refresh]);
 
   const themeMod = installs.find((i) => i.manifest.kind === "theme");
   // Apply palette whenever theme or installed recipe changes.
@@ -99,7 +111,8 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
   };
 
   const ctx: Ctx = { actor, host, installs, balance, pending, stage, openAsk: () => setAskOpen(true), theme, toggleTheme, card, data, toast,
-    justInstalled, clearJustInstalled: () => setJustInstalled(null) };
+    justInstalled, clearJustInstalled: () => setJustInstalled(null), actRef, threadRef, gift, clearGift: () => setGift(null),
+    refresh, setJustInstalled };
   return (
     <ModCtx.Provider value={ctx}>
       {children}
@@ -147,7 +160,7 @@ export function StageBar() {
 }
 
 function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => void; onSketch: (p: Pending) => void; onDone: () => Promise<void>; onInstalled: (digest: string) => void }) {
-  const { actor, host, balance } = useMod();
+  const { actor, host, balance, threadRef } = useMod();
   const [text, setText] = useState("");
   const [res, setRes] = useState<AskResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -166,7 +179,7 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
     onSketch(sketch(text)); // placeholder appears immediately
     setBusy(true);
     try {
-      const r = await json<AskResult>("/api/ask", { actor, host, text });
+      const r = await json<AskResult>("/api/ask", { actor, host, text, threadId: threadRef.current });
       setPicks(Object.fromEntries(r.decision.questions.map((q) => [q.id, q.defaultValue ? [q.defaultValue] : []])));
       setRes(r);
     } finally { setBusy(false); }
@@ -268,7 +281,17 @@ export function useSlot(slot: string): Installed[] {
 }
 
 /** Screen for an installed mod: the sandboxed frame, themed and wired to this app's data. */
-export function ModScreen({ install }: { install: Install }) {
-  const { actor, card, data, theme, toast } = useMod();
-  return <ModFrame manifest={install.manifest} digest={install.digest} actor={actor} locale={card.locale} data={data} theme={theme} onToast={toast} fill />;
+export function ModScreen({ install, fill = true }: { install: Install; fill?: boolean }) {
+  const { actor, card, data, theme, toast, actRef } = useMod();
+  const act: ActionHandler = (a, args, from) => {
+    if (!actRef.current) throw new Error("this app has no actions");
+    return actRef.current(a, args, from);
+  };
+  return <ModFrame manifest={install.manifest} digest={install.digest} actor={actor} locale={card.locale} data={data} act={act} theme={theme} onToast={toast} fill={fill} />;
 }
+
+/** Inherit a mod from the registry (used by "get these stickers" style prompts). */
+export async function inheritMod(actor: string, host: string, digest: string) {
+  return json<{ error?: string; price?: number }>("/api/install", { actor, host, digest });
+}
+export type { Install };

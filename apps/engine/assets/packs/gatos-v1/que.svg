@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" width="200" height="210">
+  <ellipse cx="100" cy="112" rx="80" ry="72" fill="#fff" opacity=".95"/>
+  <g transform="rotate(0 100 110)">
+    <path d="M52 78 L60 30 L92 62 Z" fill="#f6e3c4" stroke="#3b2a24" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M148 78 L140 30 L108 62 Z" fill="#f6e3c4" stroke="#3b2a24" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M62 66 L64 44 L80 60 Z" fill="#f3a7b3"/><path d="M138 66 L136 44 L120 60 Z" fill="#f3a7b3"/>
+    <ellipse cx="100" cy="112" rx="62" ry="54" fill="#f6e3c4" stroke="#3b2a24" stroke-width="5"/>
+    <path d="M100 60 v14 M86 62 l3 12 M114 62 l-3 12" stroke="#e2c7a0" stroke-width="5" stroke-linecap="round"/>
+    
+    <circle cx="80" cy="106" r="13" fill="#fff" stroke="#3b2a24" stroke-width="4"/><circle cx="120" cy="106" r="13" fill="#fff" stroke="#3b2a24" stroke-width="4"/><circle cx="80" cy="108" r="5" fill="#3b2a24"/><circle cx="120" cy="108" r="5" fill="#3b2a24"/>
+    <path d="M95 120 h10 l-5 6 z" fill="#e0707f" stroke="#3b2a24" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="100" cy="134" rx="6" ry="8" fill="#c2414e" stroke="#3b2a24" stroke-width="4"/>
+    <path d="M46 118 h-22 M46 128 l-20 6 M154 118 h22 M154 128 l20 6" stroke="#3b2a24" stroke-width="3" stroke-linecap="round"/>
+  </g><path d="M30 70 l10 6 M26 88 l12 0 M170 70 l-10 6 M174 88 l-12 0" stroke="#3b2a24" stroke-width="4" stroke-linecap="round"/><g><rect x="43" y="170" width="114" height="30" rx="15" fill="#fff" stroke="#3b2a24" stroke-width="4"/>
+       <text x="100" y="192" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="19" font-weight="800" fill="#3b2a24">¿¡Qué!?</text></g></svg>

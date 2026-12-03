@@ -18,7 +18,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "lint:colors": "node scripts/lint-colors.mjs",
-    "setup:creem": "tsx scripts/setup-creem.ts"
+    "setup:creem": "tsx scripts/setup-creem.ts",
+    "demo:reset": "node scripts/demo-reset.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

@@ -8,6 +8,8 @@ import { ROLE_VARS } from "@mod/sdk/theme";
 
 /** Host data provider: answers mod.data.get for a contract, filtered by the install's collection scope. */
 export type DataProvider = (contract: string, scope: Record<string, string[]>) => unknown;
+/** Host action handler: performs an action the app declared in its card, on behalf of a mod. */
+export type ActionHandler = (action: string, args: Record<string, unknown>, from: { digest: string; manifest: ModManifest }) => Promise<unknown> | unknown;
 
 type Msg = { mod: 1; id?: number; method?: BridgeMethod; params?: Record<string, unknown>; crash?: string };
 
@@ -56,14 +58,14 @@ function say(text: string, lang: string) {
   });
 }
 
-export function ModFrame({ manifest, digest, actor, locale, data, theme, onToast, fill }: {
-  manifest: ModManifest; digest: string; actor: string; locale: string; data: DataProvider; theme: string;
+export function ModFrame({ manifest, digest, actor, locale, data, act, theme, onToast, fill }: {
+  manifest: ModManifest; digest: string; actor: string; locale: string; data: DataProvider; act?: ActionHandler; theme: string;
   onToast: (t: string) => void; fill?: boolean;
 }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [crash, setCrash] = useState<string | null>(null);
-  const cfg = manifest.config as { html: string; dataScope?: Record<string, string[]> };
+  const cfg = manifest.config as { html: string; dataScope?: Record<string, string[]>; assets?: { id: string; label: string; url: string }[] };
   const srcDoc = useMemo(() => moduleDocument(cfg.html), [cfg.html]);
   const caps = useMemo(() => new Set(manifest.requires.capabilities.map((c) => c.id)), [manifest]);
   const lang = manifest.requires.capabilities.find((c) => c.lang)?.lang ?? locale;
@@ -86,6 +88,13 @@ export function ModFrame({ manifest, digest, actor, locale, data, theme, onToast
           case "data.get":
             if (!manifest.requires.dataScopes.includes(String(p.contract)) && !(String(p.contract) in (cfg.dataScope ?? {}))) throw new Error(`no access to ${String(p.contract)}`);
             result = data(String(p.contract), cfg.dataScope ?? {});
+            break;
+          case "assets.list":
+            result = (cfg.assets ?? []).map(({ id, label, url }) => ({ id, label, url }));
+            break;
+          case "host.act":
+            if (!act || !(manifest.requires.actions ?? []).includes(String(p.action))) throw new Error(`action ${String(p.action)} not granted`);
+            result = await act(String(p.action), (p.args ?? {}) as Record<string, unknown>, { digest, manifest });
             break;
           case "speech.say":
             if (!caps.has("speech.speak")) throw new Error("speech.speak not granted");
