@@ -1,0 +1,8 @@
+sticker quote: Build · 100 credits (4901 ms)
+sticker tray after 11192 ms
+pronunciation quote: Install · 30 credits
+pet-pirate quote: Build · 40 credits (4524 ms)
+pet-pirate ready: not measured (the done-check matched the ask text too early; outfit was worn by the next screenshot)
+pet-mole quote: Build · 80 credits (4523 ms)
+pet-mole ready after 8239 ms
+dark mode (Mia, Purr): Build · 10 credits, ready after 1379 ms (dark.cjs)

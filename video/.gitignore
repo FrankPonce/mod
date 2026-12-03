@@ -1,0 +1,7 @@
+node_modules/
+out/
+capture/rec/
+.impeccable/
+**/.impeccable/
+audio/*.wav
+audio/vo/*.tmp.mp3

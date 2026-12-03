@@ -1,0 +1,154 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>MOD: motion</title>
+<style>
+  @font-face { font-family: "Unbounded"; font-weight: 700; src: url("./node_modules/@fontsource/unbounded/files/unbounded-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Unbounded"; font-weight: 800; src: url("./node_modules/@fontsource/unbounded/files/unbounded-latin-800-normal.woff2") format("woff2"); }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0a0b18; font-family: system-ui, "Segoe UI", sans-serif; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  .blob { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; filter: blur(90px); opacity: .55; will-change: transform; }
+  #b1 { background: radial-gradient(circle, #4f46e5 0%, transparent 65%); }
+  #b2 { background: radial-gradient(circle, #ff7ad9 0%, transparent 65%); }
+  #b3 { background: radial-gradient(circle, #7cf7ff 0%, transparent 65%); opacity: .35; }
+  #grid { position: absolute; left: -50%; right: -50%; bottom: -10%; height: 55%; transform: perspective(600px) rotateX(62deg); transform-origin: 50% 100%;
+    background-image: linear-gradient(rgba(167,139,250,.28) 2px, transparent 2px), linear-gradient(90deg, rgba(167,139,250,.28) 2px, transparent 2px);
+    background-size: 90px 90px; mask-image: linear-gradient(to top, #000 10%, transparent 85%); -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%); }
+  canvas#gl { position: absolute; inset: 0; }
+  #scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 4px); mix-blend-mode: overlay; }
+  #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(3,2,15,.75) 100%); }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .o { position: absolute; opacity: 0; will-change: transform, opacity; }
+  .chrome { font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; line-height: 1; text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff 0%, #e9ecf5 30%, #9aa3b8 49%, #4a5068 52%, #c9cfdd 70%, #ffffff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(3px 3px 0 #ff7ad9) drop-shadow(-3px -2px 0 #7cf7ff) drop-shadow(0 18px 40px rgba(0,0,0,.6)); }
+  .holo { font-family: "Unbounded", system-ui, sans-serif; background: linear-gradient(100deg, #7cf7ff, #ff7ad9 30%, #fff 45%, #d4ff5a 60%, #7cf7ff 80%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+  .pill { padding: 14px 28px; border-radius: 999px; font-weight: 800; font-size: 34px; color: #fff; background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.06)); border: 1.5px solid rgba(255,255,255,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 10px 40px rgba(255,122,217,.3); backdrop-filter: blur(14px); white-space: nowrap; }
+  .card { width: 360px; height: 250px; border-radius: 28px; padding: 28px; box-sizing: border-box; color: #fff;
+    background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.04)); border: 1.5px solid rgba(255,255,255,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 20px 60px rgba(0,0,0,.45); backdrop-filter: blur(18px); }
+  .card .n { font-size: 18px; letter-spacing: .25em; color: #d4ff5a; font-weight: 700; }
+  .card h3 { margin: 10px 0 12px; font-family: "Unbounded", system-ui; font-size: 34px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
+  .card p { margin: 0; font-size: 22px; line-height: 1.35; color: rgba(255,255,255,.85); }
+  .spark { position: absolute; width: 90px; height: 90px; opacity: 0; filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 30px #ff7ad9); }
+  .badge { display: inline-block; font-family: "Unbounded", system-ui; font-weight: 800; text-transform: uppercase; font-size: 30px; color: #0a0b18;
+    padding: 14px 26px; border-radius: 14px; background: #d4ff5a; border: 3px solid #0a0b18; box-shadow: 6px 6px 0 #0a0b18, 6px 6px 0 2px #fff; transform: rotate(-6deg); white-space: nowrap; }
+  .badge.coral { background: #ff6b4a; color: #fff; } .badge.cyan { background: #7cf7ff; } .badge.pink { background: #ff7ad9; transform: rotate(5deg); }
+  .small { font-size: 26px; color: rgba(255,255,255,.8); font-weight: 600; letter-spacing: .02em; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage">
+  <div id="b1" class="blob"></div><div id="b2" class="blob"></div><div id="b3" class="blob"></div>
+  <div id="grid"></div>
+  <canvas id="gl" width="1920" height="1080"></canvas>
+
+  <!-- overlays -->
+  <div id="hook" class="o" style="left:0;right:0;top:300px;text-align:center">
+    <div class="chrome" style="font-size:111px" id="h1">The new era</div>
+    <div class="chrome" style="font-size:87px;margin-top:10px" id="h2">of app development</div>
+    <div class="chrome" style="font-size:111px;margin-top:10px" id="h3">is here.</div>
+  </div>
+  <div id="probl" class="o" style="left:130px;top:360px;width:640px">
+    <div class="chrome" style="font-size:62px">Just<br/>ask.</div>
+    <div class="small" style="margin-top:28px;font-size:32px">Every app has a backlog nobody builds.<br/>Now users build it, in plain words.</div>
+  </div>
+  <div id="title" class="o" style="left:0;right:0;top:330px;text-align:center">
+    <div id="logo"><svg viewBox="0 0 136 48" width="760" height="268" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(3px 3px 0 #ff7ad9) drop-shadow(-3px -2px 0 #7cf7ff) drop-shadow(0 18px 40px rgba(0,0,0,.6))">
+      <defs><mask id="gap1"><rect width="136" height="48" fill="#fff"/><rect x="66" y="0" width="26" height="26" rx="8" fill="#000"/></mask>
+      <linearGradient id="chr1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#e9ecf5"/><stop offset=".49" stop-color="#9aa3b8"/><stop offset=".52" stop-color="#4a5068"/><stop offset=".7" stop-color="#c9cfdd"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
+      <g fill="none" stroke="url(#chr1)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42V9l16 19 16-19v33"/><path d="M100 9v33h9a16.5 16.5 0 0 0 0-33z"/></g>
+      <rect x="50" y="13" width="30" height="30" rx="8.5" fill="#4f46e5" mask="url(#gap1)"/>
+      <rect id="tile1" x="70" y="4" width="17" height="17" rx="5" fill="#ff6b4a"/>
+    </svg></div>
+    <div class="holo" style="font-size:46px;letter-spacing:.32em;margin-top:18px" id="sub">MODULES ON DEMAND</div>
+  </div>
+  <div id="inventTag" class="o" style="left:120px;top:150px">
+    <div class="badge">✦ NEW! Invented live</div>
+  </div>
+  <div id="timer" class="o" style="left:120px;top:270px">
+    <div class="chrome" style="font-size:141px" id="timerNum">0.0s</div>
+    <div class="small" style="margin-top:6px">ask → research → code → check → install</div>
+  </div>
+  <div id="gift" class="o" style="left:1210px;top:960px"><div class="badge pink">🎁 Gift seat for Mia</div></div>
+  <div id="inheritTag" class="o" style="left:120px;top:150px"><div class="badge cyan">✦ Inherited</div></div>
+  <div id="price" class="o" style="left:120px;top:270px">
+    <div style="display:flex;align-items:flex-end;gap:36px">
+      <div class="chrome" style="font-size:155px">30</div>
+      <div style="position:relative;font-size:96px;font-weight:900;color:rgba(255,255,255,.45);margin-bottom:28px">110<div id="strike" style="position:absolute;left:-8px;right:-8px;top:52%;height:9px;background:#ff6b4a;transform-origin:left;box-shadow:0 0 18px #ff6b4a"></div></div>
+    </div>
+    <div class="small">credits to inherit, instead of inventing again</div>
+  </div>
+  <div id="zeroAI" class="o" style="right:110px;top:300px;text-align:right">
+    <div class="chrome" style="font-size:148px">0</div>
+    <div class="chrome" style="font-size:53px">AI calls</div>
+    <div class="small" style="margin-top:10px">installed in under a second</div>
+  </div>
+  <div id="paid" class="o" style="left:1000px;top:960px"><div class="badge pink">+20% to the inventor</div></div>
+  <div id="say" class="o" style="left:0;right:0;top:40px;text-align:center"><div class="chrome" style="font-size:59px">If you can say it, you can have it.</div></div>
+  <div id="liveTag" class="o" style="left:430px;top:960px"><div class="pill">🚌 Live data · Miami-Dade</div></div>
+  <div id="pinkTag" class="o" style="left:1090px;top:960px"><div class="pill">🌙 Dark mode, but pink</div></div>
+  <div id="petT" class="o" style="left:1010px;top:230px;width:820px"><div class="chrome" style="font-size:64px">Players design<br/>the cosmetics.</div>
+    <div class="small" style="margin-top:18px;font-size:28px">Mochi, a virtual-pet game. Ask in plain words: "give Mochi a pirate outfit."</div></div>
+  <div id="petDraw" class="o" style="left:1010px;top:560px"><div class="badge pink">Drawn by MOD to fit Mochi</div></div>
+  <div id="petTab" class="o" style="left:1090px;top:690px"><div class="badge cyan" style="transform:rotate(4deg)">New tab: Whack-a-Mole</div></div>
+  <div id="petEarn" class="o" style="left:1010px;top:820px"><div class="badge coral">Creator earns on every inherit</div></div>
+  <div id="howT" class="o" style="left:0;right:0;top:110px;text-align:center"><div class="chrome" style="font-size:71px">Under the hood</div></div>
+  <div id="cards" style="position:absolute;left:0;right:0;top:470px;height:260px">
+    <div id="line" class="o" style="left:240px;right:240px;top:122px;height:6px;border-radius:3px;background:linear-gradient(90deg,#4f46e5,#ff7ad9,#7cf7ff);box-shadow:0 0 20px #ff7ad9"></div>
+    <div id="dot" class="o" style="top:107px;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 0 30px 10px #ff7ad9, 0 0 60px 20px #7cf7ff"></div>
+    <div id="c1" class="o card" style="left:110px"><div class="n">01 · PLAN</div><h3>Planner</h3><p>Knows UI &amp; HCI patterns and the app's own anatomy. Decides what and where.</p></div>
+    <div id="c2" class="o card" style="left:540px"><div class="n">02 · RESEARCH</div><h3>Keenable</h3><p>Finds sources, checks licences, reads design guidelines.</p></div>
+    <div id="c3" class="o card" style="left:1020px"><div class="n">03 · BUILD</div><h3>Sandbox</h3><p>LLM-written module. No network. Only the permissions it declares.</p></div>
+    <div id="c4" class="o card" style="left:1450px"><div class="n">04 · PAY</div><h3>CREEM</h3><p>Credits up front. Automatic refund if a build fails. Inventors earn.</p></div>
+  </div>
+
+  <div id="ecoT" class="o" style="left:0;right:0;top:40px;text-align:center"><div class="chrome" style="font-size:68px">Invented once. Sold forever.</div><div class="holo" style="font-size:34px;margin-top:14px;letter-spacing:.04em">THE APP STORE WHERE USERS WRITE THE APPS</div></div>
+  <div id="split" class="o" style="left:1220px;top:290px;width:600px">
+    <div class="small" style="font-size:24px;letter-spacing:.2em;color:#ff7ad9;font-weight:800">EVERY INHERIT SPLITS ITSELF</div>
+    <div style="display:flex;height:64px;border-radius:32px;overflow:hidden;margin-top:16px;border:1.5px solid rgba(255,255,255,.6);background:rgba(255,255,255,.06)">
+      <div id="s1" style="background:linear-gradient(180deg,#ffc2ee,#ff7ad9)"></div><div id="s2" style="background:linear-gradient(180deg,#d4ff5a,#a3cc2e)"></div><div id="s3" style="background:linear-gradient(180deg,#c7d2fe,#6366f1)"></div>
+    </div>
+    <div style="display:flex;gap:26px;margin-top:16px;color:#fff;font-weight:800;font-size:27px">
+      <div><span style="color:#ff7ad9">20%</span> inventor</div><div><span style="color:#d4ff5a">10%</span> app dev</div><div><span style="color:#c7d2fe">70%</span> MOD</div>
+    </div>
+  </div>
+  <div id="margin" class="o" style="left:1220px;top:520px;width:640px">
+    <div class="chrome" style="font-size:89px">~100%</div>
+    <div class="chrome" style="font-size:34px;margin-top:4px">margin per inherit</div>
+    <div class="small" style="margin-top:10px">0 AI calls. Inference is paid once per feature, not once per user.</div>
+  </div>
+  <div id="users" class="o" style="left:1220px;top:850px"><div class="badge coral">Users who invent get paid</div></div>
+  <div id="net" class="o" style="left:460px;top:150px"><svg viewBox="0 0 1000 560" width="1000" height="560"><defs><radialGradient id="ng"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ff7ad9"/><stop offset="1" stop-color="#6366f1"/></radialGradient></defs><line class="nl" x1="500" y1="280" x2="500" y2="65" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="280" x2="776" y2="128" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="280" x2="890" y2="280" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="280" x2="776" y2="432" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="280" x2="500" y2="495" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="280" x2="224" y2="432" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="280" x2="110" y2="280" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="280" x2="224" y2="128" stroke="#ff7ad9" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="65" x2="776" y2="128" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="776" y1="128" x2="890" y2="280" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="890" y1="280" x2="776" y2="432" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="776" y1="432" x2="500" y2="495" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="500" y1="495" x2="224" y2="432" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="224" y1="432" x2="110" y2="280" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="110" y1="280" x2="224" y2="128" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><line class="nl" x1="224" y1="128" x2="500" y2="65" stroke="#7cf7ff" stroke-width="2" stroke-dasharray="400" stroke-dashoffset="400"/><g transform="translate(500 280)"><circle r="78" fill="url(#ng)"/><text y="-6" text-anchor="middle" font-size="30" font-weight="900" fill="#1e1b4b">MOD</text><text y="24" text-anchor="middle" font-size="17" font-weight="700" fill="#1e1b4b">Marketplace</text></g><g class="nn" data-x="500" data-y="65" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Chat</text></g><g class="nn" data-x="776" data-y="128" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Flashcards</text></g><g class="nn" data-x="890" data-y="280" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Notes</text></g><g class="nn" data-x="776" data-y="432" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Music</text></g><g class="nn" data-x="500" data-y="495" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Maps</text></g><g class="nn" data-x="224" data-y="432" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Fitness</text></g><g class="nn" data-x="110" data-y="280" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Recipes</text></g><g class="nn" data-x="224" data-y="128" style="opacity:0"><circle r="46" fill="rgba(30,27,75,.85)" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">Your app</text></g></svg></div>
+  <div id="netT" class="o" style="left:0;right:0;top:740px;text-align:center">
+    <div class="chrome" style="font-size:41px">Every app that joins makes every feature worth more.</div>
+    <div class="small" style="margin-top:22px;font-size:30px;color:#fff"><span id="netCount" class="holo" style="font-size:35px">8</span>&nbsp; potential installs from one invention</div>
+  </div>
+  <div id="aioff" class="o" style="left:0;right:0;top:960px;text-align:center"><div class="badge coral" style="transform:rotate(-3deg)">AI off → every module keeps working</div></div>
+  <div id="hostcard" class="o" style="left:150px;top:860px"><div class="badge cyan" style="transform:rotate(-4deg)">Any app joins with one host card</div></div>
+  <div id="refund" class="o" style="left:1240px;top:860px"><div class="badge" style="transform:rotate(4deg)">Failed build = auto refund</div></div>
+  <div id="claim" class="o" style="left:0;right:0;top:110px;text-align:center">
+    <div class="chrome" style="font-size:68px">The AI is the developer.</div>
+    <div class="holo" style="font-size:50px;margin-top:16px;letter-spacing:.06em">NOT THE PRODUCT.</div>
+  </div>
+  <div id="close" class="o" style="left:0;right:0;top:250px;text-align:center">
+    <div><svg viewBox="0 0 136 48" width="640" height="226" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(3px 3px 0 #ff7ad9) drop-shadow(-3px -2px 0 #7cf7ff) drop-shadow(0 18px 40px rgba(0,0,0,.6))">
+      <defs><mask id="gap2"><rect width="136" height="48" fill="#fff"/><rect x="66" y="0" width="26" height="26" rx="8" fill="#000"/></mask>
+      <linearGradient id="chr2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#e9ecf5"/><stop offset=".49" stop-color="#9aa3b8"/><stop offset=".52" stop-color="#4a5068"/><stop offset=".7" stop-color="#c9cfdd"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
+      <g fill="none" stroke="url(#chr2)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42V9l16 19 16-19v33"/><path d="M100 9v33h9a16.5 16.5 0 0 0 0-33z"/></g>
+      <rect x="50" y="13" width="30" height="30" rx="8.5" fill="#4f46e5" mask="url(#gap2)"/>
+      <rect id="tile2" x="70" y="4" width="17" height="17" rx="5" fill="#ff6b4a"/>
+    </svg></div>
+    <div class="chrome" style="font-size:65px;margin-top:20px">Invent once. Inherit everywhere.</div>
+    <div class="small" style="margin-top:46px;font-size:34px;color:#fff">modengine-production.up.railway.app/demo</div>
+    <div class="small" style="margin-top:14px;font-size:24px">NS27 Arctic Express Ground Hack · Keenable × CREEM</div>
+  </div>
+  <div id="sparks"></div>
+  <div id="scan"></div><div id="vignette"></div><div id="flash"></div>
+</div>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

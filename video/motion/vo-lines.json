@@ -1,0 +1,52 @@
+{
+ "hook": {
+  "time": "0:00–0:05",
+  "text": "The new era of app development is here.",
+  "tagged": "[excited] The NEW era of app... development... is HERE!"
+ },
+ "problem": {
+  "time": "0:05–0:10",
+  "text": "Every app has features nobody ever builds. Now you just… ask.",
+  "tagged": "[enthusiastic] Every app has features nobody ever builds. Now? You just... ASK!"
+ },
+ "title": {
+  "time": "0:10–0:15",
+  "text": "This is MOD. Modules on Demand. Apps that grow new features while you use them.",
+  "tagged": "[excited] This is MOD! Modules on Demand. Apps that grow new features while you use them!"
+ },
+ "invent": {
+  "time": "0:15–0:33",
+  "text": "Leo wants cat stickers. Nobody's built them, so MOD does. It plans the feature, finds a properly licensed sticker pack, writes the code, checks it, and installs it live. No update. No app store. Eleven seconds. And Mia gets a gift seat, so Leo's cat lands on her phone for real.",
+  "tagged": "[enthusiastic] Leo wants cat stickers. Nobody's built them, so MOD does! It plans the feature, finds a properly licensed sticker pack, writes the code, checks it, and installs it LIVE. No update. No app store. Eleven seconds! [laughs] And Mia gets a gift seat, so Leo's cat lands on her phone for real!"
+ },
+ "inherit": {
+  "time": "0:33–0:51",
+  "text": "Now the magic. Leo opens a totally different app and asks to practise pronunciation. A stranger, Sam, already invented that. So Leo inherits it in under a second. Zero AI calls. Thirty credits, not a hundred and ten. And Sam gets paid.",
+  "tagged": "[excited] Now here's the magic! Leo opens a totally different app and asks to practise pronunciation. A stranger, Sam, already invented that. So Leo inherits it in under a second. ZERO AI calls! Thirty credits, not a hundred and ten. And Sam? Gets PAID!"
+ },
+ "anything": {
+  "time": "0:51–1:07",
+  "text": "Live bus times? Done. And game devs? They don't even build the cosmetics anymore. Players ask for a pirate outfit, and MOD draws it to fit. Want a mini-game? Boom, new tab. And the creator earns every time someone inherits it.",
+  "tagged": "[excited] Live bus times? Done! And game devs? They don't even build the cosmetics anymore! Players ask for a pirate outfit, and MOD draws it to fit. Want a mini-game? BOOM, new tab! And the creator earns every time someone inherits it."
+ },
+ "how": {
+  "time": "1:00–1:16",
+  "text": "Under the hood: a planner that knows UI design and each app's anatomy. Keenable research for sources and licences. A locked sandbox for the code. And CREEM for the money, with automatic refunds.",
+  "tagged": "[confident] Under the hood: a planner that knows UI design and each app's anatomy. Keen-able research for sources and licences. A locked sandbox for the code. And CREEM for the money, with automatic refunds!"
+ },
+ "economy": {
+  "time": "1:16–1:44",
+  "text": "Here's why this changes the business of software. Meet the MOD Marketplace: the app store where users write the apps. Every feature is invented once and sold forever. Every inherit splits itself: twenty percent to the inventor, ten to the app developer. Zero AI per inherit means almost pure margin. And every app that joins makes every feature worth more.",
+  "tagged": "[excited] And here's why this changes the business of software! Meet the MOD Marketplace: the app store where users write the apps. Every feature is invented once... and sold FOREVER. Every inherit splits itself: twenty percent to the inventor, ten to the app developer. Zero AI per inherit means almost pure margin! And every app that joins makes every feature worth MORE."
+ },
+ "claim": {
+  "time": "1:44–1:51",
+  "text": "Switch the AI off, and every module keeps working. The AI is the developer, not the product.",
+  "tagged": "[confident] Switch the AI off, and every module keeps working. The AI is the developer... not the product."
+ },
+ "close": {
+  "time": "1:51–2:00",
+  "text": "MOD. Invent once. Inherit everywhere.",
+  "tagged": "[excited] MOD! Invent once. Inherit EVERYWHERE!"
+ }
+}
