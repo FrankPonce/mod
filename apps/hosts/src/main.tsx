@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { DemoShell } from "./demo/DemoShell.tsx";
+import { Market } from "./market/Market.tsx";
 import { Purr } from "./purr/Purr.tsx";
 import { Palabra } from "./palabra/Palabra.tsx";
 import { ModProvider } from "./mod/ModLayer.tsx";
@@ -18,6 +19,7 @@ if (host) document.documentElement.dataset.host = host;
 function App() {
   if (host === "purr") return <ModProvider actor={actor} card={purrCard} data={purrData}><Purr actor={actor} /></ModProvider>;
   if (host === "palabra") return <ModProvider actor={actor} card={palabraCard} data={palabraData}><Palabra actor={actor} /></ModProvider>;
+  if (path === "/market") return <Market />;
   return <DemoShell />;
 }
 

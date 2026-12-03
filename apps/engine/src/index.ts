@@ -11,6 +11,7 @@ import { assetPath, mimeOf } from "./assets.ts";
 import { resetDemo, ensureActors, retractBuild } from "./demo.ts";
 import { netGet } from "./net.ts";
 import { createTopup, verifyTopup } from "./topup.ts";
+import { listMarket } from "./market.ts";
 import { take, rulesFor, clientIp } from "./ratelimit.ts";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync } from "node:fs";
@@ -176,6 +177,9 @@ app.post("/api/admin/reset", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { keepRegistry?: boolean };
   try { return c.json(await resetDemo(body)); } catch (e) { return c.json({ error: (e as Error).message }, 500); }
 });
+
+// Marketplace: the registry as a browsable gallery (read-only).
+app.get("/api/market", (c) => c.json(listMarket({ sort: c.req.query("sort") === "new" ? "new" : "popular", app: c.req.query("app") || undefined, kind: c.req.query("kind") || undefined })));
 
 // Production: the built apps are served from the same origin as the API and SSE (one origin, §37 R1).
 const dist = resolve(env.root, "apps/hosts/dist");

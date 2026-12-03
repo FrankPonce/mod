@@ -62,7 +62,7 @@ export function DemoShell() {
       <aside className="hidden w-[380px] shrink-0 flex-col min-[1100px]:flex rounded-mod border border-line bg-surface">
         <div className="border-b border-line px-4 py-3">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold">MOD Console</div>
+            <div className="flex items-center gap-2 text-sm font-semibold">MOD Console <a href="/market" target="_blank" rel="noopener" className="text-[11px] font-normal text-accent underline-offset-2 hover:underline">Marketplace ↗</a></div>
             <button type="button" className="rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted hover:text-ink"
               onClick={async () => {
                 if (!confirm("Reset the whole marketplace? Everyone's mods are removed and credits go back to the start.")) return;
