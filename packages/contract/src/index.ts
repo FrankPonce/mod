@@ -138,6 +138,8 @@ export const ModManifest = z.object({
     capabilities: z.array(CapabilityReq),
     dataScopes: z.array(z.string()),
     actions: z.array(z.string()).optional(),
+    /** Web hosts this mod may read through the engine's network proxy (mod.net.get). */
+    net: z.array(z.string()).optional(),
   }),
   contributions: z.array(Contribution),
   config: z.unknown().optional(),
@@ -318,6 +320,7 @@ export function quoteFor(kind: ModKind, scope: IntentDecision["scope"]): Quote {
   if (scope.assets) lines.push({ label: "Artwork (licensed or drawn)", credits: 10 });
   // Only real device capabilities are priced (models sometimes list app features here).
   if (scope.capabilities.some((c) => /^(speech|audio)\./.test(c))) lines.push({ label: "Device capability (mic/speech)", credits: 20 });
+  if (scope.capabilities.includes("net.connector")) lines.push({ label: "Live web data (Keenable + proxy)", credits: 20 });
   const extraSeats = Math.max(0, scope.seats - 2);
   if (extraSeats > 0) lines.push({ label: `Extra seats ×${extraSeats}`, credits: 10 * extraSeats });
   const inventCredits = lines.reduce((s, l) => s + l.credits, 0);

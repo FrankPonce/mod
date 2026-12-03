@@ -6,7 +6,7 @@ export const purrCard: HostCard = {
   name: "Purr",
   summary: "A small messaging app for one-to-one chats.",
   locale: "en",
-  slots: ["header.actions", "composer.actions", "composer.tray", "message.renderer:mod.sticker", "settings.section", "theme.tokens"],
+  slots: ["header.actions", "screen", "composer.actions", "composer.tray", "message.renderer:mod.sticker", "settings.section", "theme.tokens"],
   dataContracts: ["threads.v1", "messages.v1"],
   deviceCapabilities: [],
   collections: [],

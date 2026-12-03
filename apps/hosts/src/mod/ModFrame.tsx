@@ -89,6 +89,16 @@ export function ModFrame({ manifest, digest, actor, locale, data, act, theme, on
             if (!manifest.requires.dataScopes.includes(String(p.contract)) && !(String(p.contract) in (cfg.dataScope ?? {}))) throw new Error(`no access to ${String(p.contract)}`);
             result = data(String(p.contract), cfg.dataScope ?? {});
             break;
+          case "net.get": {
+            const host = (() => { try { return new URL(String(p.url)).hostname; } catch { return ""; } })();
+            const allowed = manifest.requires.net ?? [];
+            if (!allowed.some((a) => host === a || host.endsWith(`.${a}`))) throw new Error(`${host || "that URL"} is not an allowed source for this mod`);
+            const r = await fetch("/api/net", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ digest, url: p.url }) });
+            const body = (await r.json()) as { error?: string };
+            if (body.error) throw new Error(body.error);
+            result = body;
+            break;
+          }
           case "assets.list":
             result = (cfg.assets ?? []).map(({ id, label, url }) => ({ id, label, url }));
             break;

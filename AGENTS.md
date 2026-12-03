@@ -93,6 +93,7 @@ A module calls these (all async) and `ModFrame` answers:
 | Call | Host check |
 |---|---|
 | `mod.data.get(contract)` | contract in `requires.dataScopes` / `config.dataScope`; the app's `DataProvider` filters by the collection scope (e.g. only the chosen decks) |
+| `mod.net.get(url)` | host in `requires.net`; the host forwards to `POST /api/net`, and the engine fetches server-side (HTTPS only, public hosts only, redirects re-checked, 8 s / 1.5 MB caps, 20 s cache, 60/min per mod, no cookies) |
 | `mod.assets.list()` | returns the manifest's embedded assets |
 | `mod.host.act(action, args)` | action in `requires.actions`; the app's `actRef` handler performs it (Purr: `chat.send`, which resolves sticker ids itself so modules never inject URLs) |
 | `mod.speech.say / listen` | `speech.speak` / `speech.recognize` in `requires.capabilities`; the host runs the Web Speech API |
@@ -115,6 +116,19 @@ Theme tokens are pushed into the iframe on load and on every theme change.
 4. Render slots with `useSlot("<slot>")` + `<ModScreen install>`. Register actions with `useMod().actRef` and the current thread with `threadRef`.
 
 No engine change is needed. A made-up "Tunes" app was resolved correctly from its card alone.
+
+### Live web data (any topic)
+
+The `net.connector` capability lets the resolver ask for live data. Then `webresearch.ts` runs:
+1. Keenable searches (3 queries from the request and summary).
+2. Keenable reads the top 6 pages and extracts public, keyless endpoints.
+3. The engine calls each one and keeps a real response sample.
+4. Codegen gets `<web_sources>` with the samples.
+5. `requires.net` = the researched hosts plus any https host the code references.
+
+The module CSP still blocks direct network calls (`connect-src 'none'`); only `https:` images are allowed. Verified: a Miami bus card (Miami-Dade realtime ArcGIS) and Helsinki weather (Open-Meteo), built in 10–19 s with nothing app-specific in the code. If no source is found, the build fails and refunds.
+
+Header-button mods open their screen in a sheet provided by the MOD layer, so any app gets screens without a nav bar.
 
 ### Other extension points
 

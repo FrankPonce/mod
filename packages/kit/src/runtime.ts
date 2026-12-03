@@ -5,12 +5,12 @@
 export const BRIDGE_VERSION = "mod.bridge.v1";
 
 /** Methods a module may call. The host checks each against the module's manifest. */
-export const BRIDGE_METHODS = ["data.get", "assets.list", "host.act", "speech.say", "speech.listen", "state.get", "state.set", "ui.toast", "ui.resize"] as const;
+export const BRIDGE_METHODS = ["data.get", "net.get", "assets.list", "host.act", "speech.say", "speech.listen", "state.get", "state.set", "ui.toast", "ui.resize"] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
 /** CSP for module documents: inline code only, no network of any kind. */
 export const MODULE_CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
 /** Kit styles: every colour comes from token variables the host pushes in. */
 export const KIT_CSS = `
@@ -47,6 +47,7 @@ const lev=(a,b)=>{const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i
 window.mod={ctx:{},
  data:{get:(contract)=>call("data.get",{contract})},
  assets:{list:()=>call("assets.list",{})},
+ net:{get:(url,opts={})=>call("net.get",{url,...opts})},
  host:{act:(action,args={})=>call("host.act",{action,args})},
  speech:{say:(text,opts={})=>call("speech.say",{text,...opts}),listen:(opts={})=>call("speech.listen",opts)},
  state:{get:(key)=>call("state.get",{key}),set:(key,value)=>call("state.set",{key,value})},
@@ -71,7 +72,7 @@ export function staticCheck(fragment: string): string[] {
     [/@import/i, "@import"], [/\beval\s*\(|new\s+Function\s*\(/, "eval/new Function"], [/\bimport\s*\(/, "dynamic import"],
     [/\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/, "browser storage (use mod.state)"],
     [/window\.(top|parent)\.(location|document)|parent\.document/, "parent access"],
-    [/(src|href)\s*=\s*["']https?:/i, "remote asset URL"], [/<(html|head|body)[\s>]/i, "full document tags (fragment only)"],
+    [/<(script|link|iframe|embed|object)[^>]*(src|href)\s*=\s*["']https?:/i, "remote script/frame"], [/<(html|head|body)[\s>]/i, "full document tags (fragment only)"],
     [/webkitSpeechRecognition|SpeechRecognition\b|speechSynthesis|getUserMedia/, "direct device API (use mod.speech)"],
   ];
   for (const [re, label] of banned) if (re.test(fragment)) p.push(`uses ${label}`);

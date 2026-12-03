@@ -5,7 +5,7 @@ import { Loader2, Moon, Sparkles, Sun, X } from "lucide-react";
 import type { HostCard, IntentDecision, ModManifest, Quote, ThemeRecipe, TokenRole } from "@mod/contract";
 import { darkPalette, ROLE_VARS, type Palette } from "@mod/sdk/theme";
 import { subscribeEvents } from "../events.ts";
-import { ModFrame, type ActionHandler, type DataProvider } from "./ModFrame.tsx";
+import { ModFrame, ModIcon, type ActionHandler, type DataProvider } from "./ModFrame.tsx";
 
 type Install = { id: string; digest: string; via: string; manifest: ModManifest };
 type AskResult = { intentId: string; decision: IntentDecision; quote: Quote; registry: { digest: string; title: string; price: number; creator: string } | null; balance: number | null };
@@ -21,6 +21,8 @@ type Ctx = {
   actRef: { current: ActionHandler | undefined }; threadRef: { current: string | null };
   gift: { from: string; title: string; digest: string } | null; clearGift: () => void;
   refresh: () => Promise<void>; setJustInstalled: (d: string) => void;
+  /** A mod screen opened from a header button, shown as a sheet by the MOD layer (works in any app). */
+  openScreen: (digest: string | null) => void;
 };
 const ModCtx = createContext<Ctx | null>(null);
 export const useMod = () => useContext(ModCtx)!;
@@ -49,6 +51,7 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
   const [toastText, setToastText] = useState<string | null>(null);
   const [justInstalled, setJustInstalled] = useState<string | null>(null);
   const [gift, setGift] = useState<Ctx["gift"]>(null);
+  const [screen, setScreen] = useState<string | null>(null);
   const actRef = useRef<ActionHandler | undefined>(undefined);
   const threadRef = useRef<string | null>(null);
   const toast = useCallback((t: string) => { setToastText(t); setTimeout(() => setToastText((x) => (x === t ? null : x)), 2600); }, []);
@@ -113,11 +116,21 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
 
   const ctx: Ctx = { actor, host, installs, balance, pending, stage, openAsk: () => setAskOpen(true), theme, toggleTheme, card, data, toast,
     justInstalled, clearJustInstalled: () => setJustInstalled(null), actRef, threadRef, gift, clearGift: () => setGift(null),
-    refresh, setJustInstalled };
+    refresh, setJustInstalled, openScreen: setScreen };
+  const screenInstall = installs.find((i) => i.digest === screen);
   return (
     <ModCtx.Provider value={ctx}>
       {children}
       {askOpen && <AskSheet onClose={() => setAskOpen(false)} onSketch={setPending} onDone={refresh} onInstalled={setJustInstalled} />}
+      {screenInstall && (
+        <div className="fixed inset-0 z-40 flex flex-col bg-bg" role="dialog" aria-label={screenInstall.manifest.title}>
+          <div className="flex items-center justify-between border-b border-line bg-surface px-4 pb-2.5 pt-[max(12px,env(safe-area-inset-top))]">
+            <div className="text-[15px] font-semibold">{screenInstall.manifest.title}</div>
+            <button aria-label="Close" onClick={() => setScreen(null)} className="grid h-9 w-9 place-items-center rounded-full bg-surface2"><X size={18} /></button>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col"><ModScreen install={screenInstall} /></div>
+        </div>
+      )}
       {toastText && <div role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 mx-auto w-fit max-w-[85%] rounded-full bg-ink px-4 py-2 text-sm text-bg shadow-lg">{toastText}</div>}
     </ModCtx.Provider>
   );
@@ -125,13 +138,24 @@ export function ModProvider({ actor, card, data, children }: { actor: string; ca
 
 /** Header actions slot: placeholder while building, then the installed contributions. */
 export function HeaderActions() {
-  const { installs, pending, theme, toggleTheme, openAsk } = useMod();
+  const { installs, pending, theme, toggleTheme, openAsk, openScreen, justInstalled, clearJustInstalled } = useMod();
   const hasTheme = installs.some((i) => i.manifest.kind === "theme");
+  const buttons = useSlot("header.actions").filter((b) => b.contribution.template === "button");
+  // A header mod installed just now opens its screen once.
+  useEffect(() => {
+    if (justInstalled && buttons.some((b) => b.digest === justInstalled)) { openScreen(justInstalled); clearJustInstalled(); }
+  }, [justInstalled, buttons, openScreen, clearJustInstalled]);
   return (
     <div className="flex items-center gap-1">
-      {pending?.slot === "header.actions" && !hasTheme && (
-        <div aria-label="Dark mode is being built" className="mod-skeleton h-9 w-9 rounded-full" />
+      {pending?.slot === "header.actions" && (
+        <div aria-label={`${pending.label} is being built`} className="mod-skeleton h-9 w-9 rounded-full" />
       )}
+      {buttons.map((b) => b.contribution.template === "button" && (
+        <button key={b.id} aria-label={b.contribution.label} onClick={() => openScreen(b.digest)}
+          className="mod-pop grid h-9 w-9 place-items-center rounded-full bg-surface2 text-accent transition active:scale-95">
+          <ModIcon name={b.contribution.icon} size={18} />
+        </button>
+      ))}
       {hasTheme && (
         <button
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}

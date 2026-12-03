@@ -13,6 +13,7 @@ import { publish, install, digestOf } from "./registry.ts";
 import { getPack, embedPack, LICENSE_PAGES } from "./assets.ts";
 import { PATTERNS } from "./patterns.ts";
 import { makePack } from "./artwork.ts";
+import { researchWeb } from "./webresearch.ts";
 
 // Research sources per device capability (generic: keyed by capability, never by app).
 const CAPABILITY_DOCS: Record<string, string> = {
@@ -30,6 +31,9 @@ The runtime already provides (do not redefine):
 - Colour variables only (never hard-code colours): --mod-bg --mod-surface --mod-surface2 --mod-text --mod-text-muted --mod-accent --mod-accent-text --mod-border --mod-success --mod-danger
 - window.mod (all async, return Promises):
   mod.data.get(contract)                 → host data for a data contract listed in <host>
+  mod.net.get(url)                       → {ok, status, url, contentType, json, text}: reads a public web URL through the app's proxy.
+                                           Only for URLs/hosts in <web_sources>. Never put keys or personal data in URLs.
+                                           Parse XML with new DOMParser(). Poll at most every 30 s. Show "Updated HH:MM" and the source name.
   mod.assets.list()                      → [{id, label, url}] licensed images for this mod (use url as <img src>)
   mod.host.act(action, args)             → ask the app to do an action listed in <actions> (e.g. send a message)
   mod.speech.say(text, {lang})           → speaks text (text-to-speech)
@@ -68,6 +72,7 @@ export function verifyFragment(fragment: string, allowedCaps: string[], dataCont
   }
   if (/mod\.speech\.listen/.test(fragment) && !allowedCaps.includes("speech.recognize")) problems.push("uses mod.speech.listen without speech.recognize");
   if (/mod\.speech\.say/.test(fragment) && !allowedCaps.includes("speech.speak")) problems.push("uses mod.speech.say without speech.speak");
+  if (/mod\.net\.get/.test(fragment) && !allowedCaps.includes("net.connector")) problems.push("uses mod.net.get without net.connector");
   return { problems, checks: 15 };
 }
 
@@ -76,7 +81,7 @@ function contributionsFor(d: IntentDecision, label: string, icon: string, key: s
   const offered = card?.slots ?? [];
   const slot = d.predictedContributions.map((c) => c.slot).find((s) => offered.includes(s)) ?? (d.kind === "section" && offered.includes("nav.tab") ? "nav.tab" : "screen");
   const height = d.predictedContributions[0]?.heightHint ?? 320;
-  if (slot === "nav.tab" || slot === "screen" || d.kind === "section")
+  if (slot === "nav.tab" || ((slot === "screen" || d.kind === "section") && offered.includes("nav.tab")))
     return [{ template: "tab", slot: "nav.tab", icon, label, route: `/mod/${key}` }, { template: "frame", slot: "screen", entry: "index", heightHint: 600 }];
   if (slot === "composer.tray" || slot === "composer.actions")
     return [{ template: "button", slot: "composer.actions", icon, label, opens: "composer.tray" }, { template: "frame", slot: "composer.tray", entry: "index", heightHint: 280 }];
@@ -98,6 +103,7 @@ export async function manufactureFragment(
   d: IntentDecision, card: HostCard | null, hostId: string, caps: string[], guidance: string, buildId: string | undefined,
   assets: { id: string; label: string }[],
   onStage: (state: "manufacturing" | "testing", label: string) => void = () => {},
+  webSources: { url: string; format: string; description: string; sample: string | null; status: number | null }[] = [],
 ) {
   const scopeNote = d.knowns.filter((k) => k.name !== "uiPattern").map((k) => `${k.name} = ${k.value}`).join("; ");
   const pattern = PATTERNS.find((p) => p.id === d.knowns.find((k) => k.name === "uiPattern")?.value) ?? null;
@@ -110,6 +116,7 @@ export async function manufactureFragment(
     pattern ? `<ui_pattern name="${pattern.name}">Do: ${pattern.do.join("; ")}. Don't: ${pattern.dont.join("; ")}.</ui_pattern>` : "",
     `<capabilities>${caps.join(", ") || "none"}</capabilities>`,
     `<actions>${JSON.stringify(card?.actions ?? [])}</actions>`,
+    webSources.length ? `<web_sources>${JSON.stringify(webSources.map((s) => ({ url: s.url, format: s.format, description: s.description, http_status: s.status, sample_response: s.sample })))}</web_sources>` : "",
     assets.length ? `<assets>${JSON.stringify(assets)} (get them with mod.assets.list())</assets>` : "",
     `<scope>${scopeNote || "defaults"}</scope>`,
     guidance ? `<research>${guidance}</research>` : "",
@@ -139,7 +146,7 @@ export async function manufactureFragment(
 export async function runModuleBuild(b: Build, card: HostCard | null) {
   const timings: Record<string, number> = {};
   const d = b.decision;
-  const caps = d.scope.capabilities.filter((c): c is CapabilityReq["id"] => ["speech.recognize", "speech.speak", "audio.level"].includes(c));
+  const caps = d.scope.capabilities.filter((c): c is CapabilityReq["id"] => ["speech.recognize", "speech.speak", "audio.level", "net.connector"].includes(c));
   try {
     // 1. Research (Keenable): guidance for the device capabilities involved. Honest label when skipped.
     stage(b, "researching", caps.length ? `Keenable is reading ${caps.join(" + ")} docs…` : "Reading the app's profile…");
@@ -204,13 +211,20 @@ export async function runModuleBuild(b: Build, card: HostCard | null) {
     // The UI convention this mod follows is cited too (curated references).
     const pat = PATTERNS.find((p) => p.id === d.knowns.find((k) => k.name === "uiPattern")?.value);
     for (const r of pat?.refs ?? []) sources.push({ url: r.url, title: r.title, quote: `${pat!.name}: ${pat!.do[0]}`, fetchedAt: new Date().toISOString(), mode: "curated" });
+    // Live web data: Keenable finds public sources for whatever this feature needs; samples go to codegen.
+    let web: Awaited<ReturnType<typeof researchWeb>> | null = null;
+    if (caps.includes("net.connector")) {
+      web = await researchWeb(d.summary, d.knowns.find((k) => k.name === "request")?.value ?? d.summary, b.buildId, (l) => stage(b, "researching", l));
+      for (const s of web.sources) sources.push({ url: s.url, title: s.description || s.url, quote: s.sample ? s.sample.slice(0, 160) : null, fetchedAt: new Date().toISOString(), mode: "live" });
+      if (!web.sources.length) throw new Error("no public data source found for this feature (nothing was installed)");
+    }
     timings.research = Math.round(performance.now() - t0);
 
     // 2. Codegen with one repair turn.
     const label = (d.predictedContributions[0]?.label ?? d.summary).slice(0, 24);
     const icon = d.predictedContributions[0]?.icon ?? "sparkles";
     t0 = performance.now();
-    const { fragment, problems, checks, provider } = await manufactureFragment(d, card, b.host, caps, guidance, b.buildId, embedded?.assets.map(({ id, label }) => ({ id, label })) ?? [], (state, l) => stage(b, state, l));
+    const { fragment, problems, checks, provider } = await manufactureFragment(d, card, b.host, caps, guidance, b.buildId, embedded?.assets.map(({ id, label }) => ({ id, label })) ?? [], (state, l) => stage(b, state, l), web?.sources ?? []);
     timings.manufacture = Math.round(performance.now() - t0);
     if (problems.length) throw new Error(`verification failed: ${problems.slice(0, 3).join("; ")}`);
 
@@ -227,6 +241,10 @@ export async function runModuleBuild(b: Build, card: HostCard | null) {
         contracts: [BRIDGE_VERSION, ...usedContracts], slots: [...new Set(contributions.map((c) => c.slot))], kitPrimitives: ["kit.css.v1"],
         capabilities: caps.map((id) => ({ id, lang: card?.locale })), dataScopes: usedContracts,
         actions: (card?.actions ?? []).map((a) => a.id).filter((a) => fragment.includes(a)),
+        // Hosts the mod may read via the proxy: researched sources + any https URL the code itself references.
+        net: caps.includes("net.connector")
+          ? [...new Set([...(web?.hosts ?? []), ...[...fragment.matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)].map((m) => m[1]!.toLowerCase())])]
+          : [],
       },
       contributions,
       config: { html: fragment, dataScope, provider, assets: embedded?.assets ?? [], license: embedded?.license ?? null },

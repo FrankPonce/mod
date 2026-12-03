@@ -47,7 +47,8 @@ Never ask about layout, colours, counts or refresh rate; state them as assumptio
 capabilityKey: dotted, lowercase, stable for equivalent requests (e.g. "theme.dark", "chat.stickers", "learning.speaking_practice", "transit.stop_arrivals").
 kind: "theme" for colour/appearance changes, "card" for a live-data card, "feature" for new interactive UI, "section" for a new tab/screen.
 predictedContributions: where the feature will appear (slot ids from the host profile) with a short label and lucide icon name.
-scope.capabilities: ONLY device capability ids from this list, or empty: "speech.recognize" (microphone / speaking / pronunciation), "speech.speak" (text-to-speech), "audio.level". Never list app features here.
+scope.capabilities: ONLY ids from this list, or empty: "speech.recognize" (microphone / speaking / pronunciation), "speech.speak" (text-to-speech), "audio.level", "net.connector" (anything that needs live or outside information from the web: transit, weather, prices, scores, news, any public API, feed or page). Never list app features here.
+Live or outside data is SUPPORTED (MOD researches public sources with Keenable and reads them through a proxy): build it with "net.connector", do not refuse it.
 scope.hostData: true when the feature works on the user's own content in this app (anything under the host's Data or Collections).
 scope.seats: 1 for the user alone; 2 when the request names one other person (e.g. "for me and Mia").
 If the feature works on the user's own content and several collections exist (e.g. decks), ask ONE question letting them pick (kind "multi", options = the collections with counts, plus "All"), default "All".
@@ -97,6 +98,7 @@ export async function ask(actor: string, host: string, text: string, threadId: s
     decision.knowns = [...decision.knowns.filter((k) => k.name !== "uiPattern"), { name: "uiPattern", value: pattern.id, source: "inferred" }];
   }
   decision = ensureCollectionQuestion(decision, getHost(host));
+  decision.knowns = [...decision.knowns.filter((k) => k.name !== "request"), { name: "request", value: text.slice(0, 200), source: "user" }];
   // Artwork features (stickers, emoji…) always ship with a pack: an existing one from the library (matched by tags),
   // or one MOD finds with Keenable / draws for the subject. No subject → ask. Never an empty tray.
   if (decision.decision !== "unsupported" && pattern?.needsAssets) {

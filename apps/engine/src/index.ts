@@ -9,6 +9,7 @@ import { registerHost } from "./hosts.ts";
 import { listMessages, sendMessage } from "./messages.ts";
 import { assetPath, mimeOf } from "./assets.ts";
 import { resetDemo, ensureActors, retractBuild } from "./demo.ts";
+import { netGet } from "./net.ts";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -66,6 +67,11 @@ app.get("/api/packs/:pack/:file", (c) => {
   const f = assetPath(c.req.param("pack"), c.req.param("file"));
   if (!f) return c.json({ error: "not found" }, 404);
   return c.body(readFileSync(f), 200, { "Content-Type": mimeOf(f), "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
+});
+// Network connector for mods (allowlisted per mod; see net.ts).
+app.post("/api/net", async (c) => {
+  const { digest, url } = (await c.req.json()) as { digest: string; url: string };
+  try { return c.json(await netGet(digest, url)); } catch (e) { return c.json({ error: (e as Error).message.slice(0, 300) }, 400); }
 });
 app.get("/api/threads/:id/messages", (c) => c.json(listMessages(c.req.param("id"))));
 app.post("/api/threads/:id/messages", async (c) => {
