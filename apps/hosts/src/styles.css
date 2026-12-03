@@ -23,7 +23,7 @@
 }
 
 /* Palabra gets its own brand accent (same roles, different values). */
-[data-host="palabra"] {
+html[data-host="palabra"] {
   --mod-accent: #e0563b;
   --mod-bubble-out: #e0563b;
 }

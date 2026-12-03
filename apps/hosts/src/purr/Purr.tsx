@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Send, Sparkles } from "lucide-react";
+import { Send } from "lucide-react";
 import { subscribeEvents } from "../events.ts";
+import { HeaderActions, StageBar } from "../mod/ModLayer.tsx";
 
 type Msg = { id: string; from: string; text: string };
 
@@ -32,7 +33,7 @@ export function Purr({ actor }: { actor: string }) {
   };
 
   return (
-    <div data-host="purr" className="flex h-full flex-col bg-bg text-ink">
+    <div className="flex h-full flex-col bg-bg text-ink">
       <header className="flex items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
         <div className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent">
           {NAME[peer]?.[0]}
@@ -42,8 +43,9 @@ export function Purr({ actor }: { actor: string }) {
           <div className="text-xs text-muted">Purr</div>
         </div>
         {/* slot: header.actions (mods contribute here) */}
-        <div data-slot="header.actions" className="flex gap-1" />
+        <div data-slot="header.actions"><HeaderActions /></div>
       </header>
+      <StageBar />
 
       <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto px-3 py-4">
         {msgs.map((m) => {
@@ -68,12 +70,6 @@ export function Purr({ actor }: { actor: string }) {
       <footer className="flex items-center gap-2 border-t border-line bg-surface px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
         {/* slot: composer.actions */}
         <div data-slot="composer.actions" className="flex gap-1" />
-        <button
-          aria-label="Ask MOD for a feature"
-          className="grid h-9 w-9 place-items-center rounded-full bg-surface2 text-accent transition active:scale-95"
-        >
-          <Sparkles size={18} />
-        </button>
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

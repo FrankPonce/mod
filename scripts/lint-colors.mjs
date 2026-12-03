@@ -3,7 +3,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const roots = ["apps/hosts/src", "packages/kit/src", "packages/sdk/src"];
-const allow = [/styles\.css$/]; // token definitions live here
+// Token definitions + the theme engine itself (it computes colours) are allowed.
+const allow = [/styles\.css$/, /sdk[\\/]src[\\/]theme(\.test)?\.ts$/];
 const bad = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
 const problems = [];
 const walk = (dir) => {

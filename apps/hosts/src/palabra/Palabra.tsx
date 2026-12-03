@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Layers, Settings, Sparkles, Volume2 } from "lucide-react";
+import { Layers, Settings, Volume2 } from "lucide-react";
 import { subscribeEvents } from "../events.ts";
+import { HeaderActions, StageBar } from "../mod/ModLayer.tsx";
 import { DECKS, type Deck } from "./decks.ts";
 
 function speak(text: string) {
@@ -51,18 +52,15 @@ export function Palabra({ actor }: { actor: string }) {
   useEffect(() => subscribeEvents(actor, () => { /* mod events wired in the next slice */ }), [actor]);
 
   return (
-    <div data-host="palabra" className="flex h-full flex-col bg-bg text-ink">
+    <div className="flex h-full flex-col bg-bg text-ink">
       <header className="flex items-center justify-between border-b border-line bg-surface px-5 pb-3 pt-[max(14px,env(safe-area-inset-top))]">
         <div>
           <div className="text-lg font-semibold tracking-tight">Palabra</div>
           <div className="text-xs text-muted">{total} words · Spanish</div>
         </div>
-        <div data-slot="header.actions" className="flex gap-1">
-          <button aria-label="Ask MOD for a feature" className="grid h-9 w-9 place-items-center rounded-full bg-surface2 text-accent active:scale-95">
-            <Sparkles size={18} />
-          </button>
-        </div>
+        <div data-slot="header.actions"><HeaderActions /></div>
       </header>
+      <StageBar />
 
       {open ? (
         <DeckView deck={open} onBack={() => setOpen(null)} />

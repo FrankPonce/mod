@@ -4,6 +4,9 @@ import { streamSSE } from "hono/streaming";
 import { env } from "./env.ts";
 import { db, currentEpoch, aiEnabled, setAiEnabled } from "./db.ts";
 import { publish, subscribe, listenerCount } from "./events.ts";
+import { ask, buildFromIntent, inherit } from "./pipeline.ts";
+import { installsFor } from "./registry.ts";
+import { balance } from "./adapters/creem.ts";
 
 const app = new Hono();
 
@@ -47,6 +50,29 @@ app.get("/api/metrics", (c) => {
     builds: count("select count(*) n from builds where state = 'ready'"),
   });
 });
+
+// ---------- MOD flows (slice 1: theme) ----------
+app.post("/api/ask", async (c) => {
+  const { actor, host, text } = (await c.req.json()) as { actor: string; host: string; text: string };
+  return c.json(await ask(actor, host, text));
+});
+app.post("/api/builds", async (c) => {
+  const { intentId } = (await c.req.json()) as { intentId: string };
+  try { return c.json(await buildFromIntent(intentId)); }
+  catch (e) { return c.json({ error: (e as Error).message }, 400); }
+});
+app.post("/api/install", async (c) => {
+  const { actor, host, digest } = (await c.req.json()) as { actor: string; host: string; digest: string };
+  try { return c.json(await inherit(actor, host, digest)); }
+  catch (e) { return c.json({ error: (e as Error).message }, 400); }
+});
+app.get("/api/installs", (c) => c.json(installsFor(c.req.query("actor") ?? "", c.req.query("host") ?? "")));
+app.get("/api/credits/:actor", async (c) => {
+  try { return c.json({ actor: c.req.param("actor"), balance: await balance(c.req.param("actor")) }); }
+  catch (e) { return c.json({ error: (e as Error).message }, 400); }
+});
+app.get("/api/ledger", (c) =>
+  c.json(db.prepare("select actor_id, kind, amount, creem_tx_id, reference, created_at from credit_events where epoch = ? order by created_at desc limit 50").all(currentEpoch())));
 
 // Demo toggles (token-protected once ADMIN_TOKEN is set).
 app.post("/api/admin/ai", async (c) => {

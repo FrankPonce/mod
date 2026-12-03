@@ -41,7 +41,7 @@ export function DemoShell() {
               {/* same-origin phone iframe; mic delegated for speaking practice (§37 R5) */}
               <iframe
                 title={`${p.name} · ${p.host}`}
-                src={`/${p.host}?as=${p.actor}`}
+                src={`/${p.host}?as=${p.actor}&shell=1`}
                 allow="microphone; autoplay; on-device-speech-recognition"
                 className="block h-[760px] w-[352px] bg-bg"
               />

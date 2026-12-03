@@ -20,7 +20,8 @@ export function startShellStream(actors: string[], onEvent: (ev: ModEvent) => vo
 
 /** Inside a phone iframe: listen on the shell's BroadcastChannel; if no shell is present, open our own stream. */
 export function subscribeEvents(actor: string, onEvent: (ev: ModEvent) => void) {
-  const inShell = window.parent !== window;
+  // Explicit flag set by the demo shell's iframe src (window.parent checks misfire inside other frames).
+  const inShell = new URLSearchParams(window.location.search).get("shell") === "1";
   if (inShell) {
     const bc = new BroadcastChannel(CHANNEL);
     bc.onmessage = (m: MessageEvent<ModEvent>) => onEvent(m.data);

@@ -3,7 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@mod/contract": "*" },
-  "peerDependencies": { "react": "^19.0.0" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme": "./src/theme.ts"
+  },
+  "dependencies": {
+    "@mod/contract": "*",
+    "culori": "^4.0.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/culori": "^4.0.1"
+  }
 }
