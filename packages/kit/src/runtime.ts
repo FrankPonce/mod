@@ -58,8 +58,10 @@ addEventListener("error",(e)=>parent.postMessage({mod:1,crash:String(e.message).
 `;
 
 /** Full document for an iframe srcdoc. Module code is placed after the kit; the CSP meta comes first. */
-export function moduleDocument(fragment: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${MODULE_CSP}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${KIT_CSS}</style><script>${KIT_JS}</script></head><body>${fragment}</body></html>`;
+export function moduleDocument(fragment: string, imageOrigin?: string): string {
+  // The host's own origin may serve images (asset packs); scripts still have no network (connect-src 'none').
+  const csp = imageOrigin && /^https?:\/\/[a-z0-9.:-]+$/i.test(imageOrigin) ? MODULE_CSP.replace("img-src data: blob: https:", `img-src data: blob: https: ${imageOrigin}`) : MODULE_CSP;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${KIT_CSS}</style><script>${KIT_JS}</script></head><body>${fragment}</body></html>`;
 }
 
 /** Static verification of a generated fragment (engine side). Returns problems; empty = pass. */

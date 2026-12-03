@@ -1,25 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { BACKGROUNDS, backgroundCss, parseBackground, withAppearanceActions } from "./appearance.ts";
 import type { HostCard } from "@mod/contract";
+import { backgroundCss, safeHex, safeImageUrl, withAppearanceActions } from "./appearance.ts";
+import { accentFromHex, lightAccent } from "./theme.ts";
 
-describe("host background actions", () => {
-  it("supports every advertised preset and an explicit reset", () => {
-    for (const preset of Object.keys(BACKGROUNDS)) {
-      expect(backgroundCss(parseBackground({ preset }))).toBe(BACKGROUNDS[preset as keyof typeof BACKGROUNDS]);
-    }
-    expect(backgroundCss(parseBackground({ preset: "default" }))).toBe("none");
+describe("appearance layer", () => {
+  it("accepts https images and same-origin asset paths, quoting CSS safely", () => {
+    expect(backgroundCss(safeImageUrl('https://example.com/a.jpg?q="x"'))).toBe('url("https://example.com/a.jpg?q=%22x%22")');
+    expect(safeImageUrl("/api/packs/bg-roses-1/background.jpg")).toBe("/api/packs/bg-roses-1/background.jpg");
   });
-  it("accepts HTTPS images, safely quoting CSS", () => {
-    const choice = parseBackground({ imageUrl: 'https://example.com/image.jpg?q="hello"' });
-    expect(backgroundCss(choice)).toBe('url("https://example.com/image.jpg?q=%22hello%22")');
+  it.each(["javascript:alert(1)", "http://example.com/a", "https://u:p@example.com/a", "data:image/svg+xml,x", "/api/packs/../secret", 42])("rejects %j", (bad) => {
+    expect(() => safeImageUrl(bad)).toThrow();
   });
-  it.each([{}, { preset: "__proto__" }, { preset: "invented" }, { imageUrl: "javascript:alert(1)" }, { imageUrl: "http://example.com/a" }, { imageUrl: "https://user:pass@example.com/a" }, { imageUrl: "data:image/svg+xml,test" }])("rejects unsupported inputs %j", (input) => {
-    expect(() => parseBackground(input)).toThrow();
+  it("validates accent colours", () => {
+    expect(safeHex("#FF8800")).toBe("#ff8800");
+    expect(() => safeHex("orange")).toThrow();
   });
-  it("advertises actions without losing existing host actions or adding duplicates", () => {
-    const card = { actions: [{ id: "chat.send", description: "Send", args: "{}" }] } as HostCard;
-    const enriched = withAppearanceActions(withAppearanceActions(card));
-    expect(enriched.actions?.map((a) => a.id)).toEqual(["chat.send", "appearance.background.get", "appearance.background.set"]);
-    expect(card.actions).toHaveLength(1);
+  it("adds the SDK actions once, replacing older appearance actions", () => {
+    const card = { actions: [{ id: "chat.send", description: "Send", args: "{}" }, { id: "appearance.background.set", description: "old", args: "{}" }] } as HostCard;
+    expect(withAppearanceActions(withAppearanceActions(card)).actions?.map((a) => a.id)).toEqual(["chat.send", "appearance.set", "appearance.get"]);
+  });
+  it("maps any hex colour to its hue and keeps accent text readable in light mode", () => {
+    expect(accentFromHex("#ff8800").hue).toBeGreaterThan(40);
+    expect(accentFromHex("#ff8800").hue).toBeLessThan(75);
+    const a = lightAccent(220, 0.15);
+    expect(a.accent).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

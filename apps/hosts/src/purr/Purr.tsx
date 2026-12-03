@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Gift, Send, X } from "lucide-react";
 import type { ChatMessage, ModManifest } from "@mod/contract";
 import { subscribeEvents } from "../events.ts";
-import { HeaderActions, ModScreen, StageBar, inheritMod, useMod, useSlot } from "../mod/ModLayer.tsx";
+import { HeaderActions, ModScreen, StageBar, inheritMod, useMod, useSetting, useSlot } from "../mod/ModLayer.tsx";
+import { RichText } from "./RichText.tsx";
 import { ModIcon } from "../mod/ModFrame.tsx";
 
 // Story context shown above the live conversation (static, same for both phones).
@@ -31,6 +32,7 @@ export function Purr({ actor }: { actor: string }) {
   const { actRef, threadRef, installs, refresh, gift, clearGift, justInstalled, clearJustInstalled, pending, toast, host, setJustInstalled } = useMod();
 
   const trayButtons = useSlot("composer.actions");
+  const formatting = useSetting("messages.formatting");
   const trayFrames = useSlot("composer.tray");
   const openTray = trayFrames.find((t) => t.digest === tray);
 
@@ -114,7 +116,7 @@ export function Purr({ actor }: { actor: string }) {
                 <img src={String(m.payload!.src)} alt={String(m.payload!.label ?? m.text)} className="mod-pop h-32 w-32 drop-shadow-sm" />
               ) : (
                 <div className={`max-w-[78%] rounded-mod px-3.5 py-2 text-[15px] leading-snug ${mine ? "rounded-br-md bg-out text-on-out" : "rounded-bl-md bg-in text-on-in"}`}>
-                  {m.text}
+                  {formatting ? <RichText text={m.text} /> : m.text}
                 </div>
               )}
               {!mine && m.moduleDigest && !hasMod(m.moduleDigest) && (

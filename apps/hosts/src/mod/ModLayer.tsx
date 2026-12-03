@@ -3,8 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Loader2, Moon, Sparkles, Sun, X } from "lucide-react";
 import type { HostCard, IntentDecision, ModManifest, Quote, ThemeRecipe, TokenRole } from "@mod/contract";
-import { darkPalette, ROLE_VARS, type Palette } from "@mod/sdk/theme";
-import { BACKGROUNDS, backgroundCss, parseBackground, withAppearanceActions, type BackgroundChoice } from "@mod/sdk";
+import { accentFromHex, darkPalette, DEFAULT_RECIPE, lightAccent, ROLE_VARS, type Palette } from "@mod/sdk/theme";
+import { backgroundCss, safeHex, safeImageUrl, withAppearanceActions, type Look } from "@mod/sdk";
 import { subscribeEvents } from "../events.ts";
 import { ModFrame, ModIcon, type ActionHandler, type DataProvider } from "./ModFrame.tsx";
 
@@ -51,18 +51,33 @@ function readLightPalette(): Palette {
 export function ModProvider({ actor, card: inputCard, data, children }: { actor: string; card: HostCard; data: DataProvider; children: ReactNode }) {
   const card = useMemo(() => withAppearanceActions(inputCard), [inputCard]);
   const host = card.hostId;
-  const backgroundKey = `mod.background.${actor}.${host}`;
-  const [background, setBackground] = useState<BackgroundChoice | null>(() => {
-    try { const saved = localStorage.getItem(backgroundKey); return saved ? parseBackground(JSON.parse(saved)) : null; }
-    catch { return null; }
+  // Appearance layer (SDK): background + accent are the user's own choices, independent of light/dark mode.
+  const lookKey = `mod.look.${actor}.${host}`;
+  const [look, setLook] = useState<Look>(() => {
+    try { return { background: null, accentHex: null, ...(JSON.parse(localStorage.getItem(lookKey) ?? "{}") as Partial<Look>) }; }
+    catch { return { background: null, accentHex: null }; }
   });
-  const appearanceAct: ActionHandler = (action, args) => {
-    if (action === "appearance.background.get") return { selection: background, presets: Object.keys(BACKGROUNDS) };
-    if (action !== "appearance.background.set") throw new Error("Unknown appearance action");
-    const choice = parseBackground(args);
-    localStorage.setItem(backgroundKey, JSON.stringify(choice));
-    setBackground(choice);
-    return { selection: choice };
+  const saveLook = (next: Look) => { localStorage.setItem(lookKey, JSON.stringify(next)); setLook(next); };
+  const appearanceAct: ActionHandler = (action, args, from) => {
+    if (action === "appearance.get") {
+      // What the user actually sees: their own pick, else the active theme's picture.
+      const themeBg = (themeMod?.manifest.config as { background?: { src: string } | null } | undefined)?.background?.src ?? null;
+      const assets = (from.manifest.config as { assets?: { id: string; src?: string }[] }).assets ?? [];
+      const effective = look.background ?? themeBg;
+      return { background: assets.find((a) => a.src === effective)?.id ?? effective, accentHex: look.accentHex, mode: theme, source: look.background ? "user" : themeBg ? "theme" : "none" };
+    }
+    if (action !== "appearance.set") throw new Error("Unknown appearance action");
+    const next = { ...look };
+    if ("background" in args) {
+      const v = args.background;
+      // An asset id from the calling mod's own pack, or a safe image URL.
+      const asset = typeof v === "string" ? ((from.manifest.config as { assets?: { id: string; src?: string; url: string }[] }).assets ?? []).find((x) => x.id === v) : null;
+      next.background = v === null ? null : asset ? safeImageUrl(asset.src ?? asset.url) : safeImageUrl(v);
+    }
+    if ("accentHex" in args) next.accentHex = args.accentHex === null ? null : safeHex(args.accentHex);
+    saveLook(next);
+    if (args.mode === "light" || args.mode === "dark") { setTheme(args.mode); localStorage.setItem(`mod.theme.${actor}.${host}`, args.mode); }
+    return { ...next, mode: args.mode ?? theme };
   };
   const [toastText, setToastText] = useState<string | null>(null);
   const [justInstalled, setJustInstalled] = useState<string | null>(null);
@@ -104,36 +119,41 @@ export function ModProvider({ actor, card: inputCard, data, children }: { actor:
 
   // The most recently installed theme wins (e.g. a custom "dark + orange + flowers" over a plain dark mode).
   const themeMod = [...installs].reverse().find((i) => i.manifest.kind === "theme");
-  // A theme installed just now switches on, so the user sees what they asked for.
+  // A theme installed just now applies its own mode (only if it asked for one) and clears older user choices it replaces.
   useEffect(() => {
-    if (justInstalled && installs.some((i) => i.digest === justInstalled && i.manifest.kind === "theme")) {
-      setTheme("dark");
-      localStorage.setItem(`mod.theme.${actor}.${host}`, "dark");
-    }
-  }, [justInstalled, installs, actor, host]);
-  // Appearance surface (SDK-level, works for any app): palette tokens + accent + background picture.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (!themeMod || theme === "light" || !light.current) {
-      for (const v of Object.values(ROLE_VARS)) root.style.removeProperty(v);
-      root.style.colorScheme = "light";
-      return;
-    }
-    const cfg = themeMod.manifest.config as { recipe: ThemeRecipe; background?: { src: string } | null };
-    const { dark } = darkPalette(light.current, cfg.recipe);
-    for (const [role, v] of Object.entries(ROLE_VARS) as [TokenRole, string][]) root.style.setProperty(v, dark[role]);
-    root.style.colorScheme = "dark";
-  }, [theme, themeMod]);
+    const m = justInstalled ? installs.find((i) => i.digest === justInstalled && i.manifest.kind === "theme") : null;
+    if (!m) return;
+    const cfg = m.manifest.config as { mode?: "light" | "dark" | null; background?: { src: string } | null; recipe?: ThemeRecipe };
+    if (cfg.mode) { setTheme(cfg.mode); localStorage.setItem(`mod.theme.${actor}.${host}`, cfg.mode); }
+    saveLook({ background: cfg.background?.src ? null : look.background, accentHex: cfg.recipe?.accentHue != null ? null : look.accentHex });
+  }, [justInstalled, installs, actor, host]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // User choices are independent of dark mode and take precedence over a theme's bundled picture.
+  // Palette: dark mode uses the theme recipe (or the default); the accent (user's or theme's) applies in BOTH modes.
   useEffect(() => {
     const root = document.documentElement;
-    const cfg = themeMod?.manifest.config as { background?: { src: string } } | undefined;
-    const css = background ? backgroundCss(background)
-      : theme === "dark" && cfg?.background?.src ? `url(${JSON.stringify(cfg.background.src)})` : "none";
-    if (css === "none") { root.style.removeProperty("--mod-bg-image"); delete root.dataset.modBg; }
-    else { root.style.setProperty("--mod-bg-image", css); root.dataset.modBg = "1"; }
-  }, [background, theme, themeMod]);
+    for (const v of Object.values(ROLE_VARS)) root.style.removeProperty(v);
+    if (!light.current) return;
+    const recipe: ThemeRecipe = (themeMod?.manifest.config as { recipe?: ThemeRecipe } | undefined)?.recipe ?? DEFAULT_RECIPE;
+    const userAccent = look.accentHex ? accentFromHex(look.accentHex) : null;
+    const hue = userAccent?.hue ?? recipe.accentHue;
+    const chroma = userAccent?.chroma ?? recipe.accentChroma ?? 0.16;
+    if (theme === "dark") {
+      const { dark } = darkPalette(light.current, { ...recipe, accentHue: hue ?? null, accentChroma: hue != null ? chroma : recipe.accentChroma });
+      for (const [role, v] of Object.entries(ROLE_VARS) as [TokenRole, string][]) root.style.setProperty(v, dark[role]);
+      root.style.colorScheme = "dark";
+    } else {
+      if (hue != null) for (const [role, val] of Object.entries(lightAccent(hue, chroma)) as [TokenRole, string][]) root.style.setProperty(ROLE_VARS[role], val);
+      root.style.colorScheme = "light";
+    }
+  }, [theme, themeMod, look.accentHex]);
+
+  // Background picture: the user's choice, else the theme's; shown in light AND dark mode.
+  useEffect(() => {
+    const root = document.documentElement;
+    const src = look.background ?? (themeMod?.manifest.config as { background?: { src: string } | null } | undefined)?.background?.src ?? null;
+    if (!src) { root.style.removeProperty("--mod-bg-image"); delete root.dataset.modBg; }
+    else { root.style.setProperty("--mod-bg-image", backgroundCss(src)); root.dataset.modBg = "1"; }
+  }, [look.background, themeMod]);
 
   const toggleTheme = (x: number, y: number) => {
     const next = theme === "light" ? "dark" : "light";
@@ -340,6 +360,12 @@ function AskSheet({ onClose, onSketch, onDone, onInstalled }: { onClose: () => v
 
 type Installed = Install & { contribution: ModManifest["contributions"][number] };
 /** Installed mods contributing to a slot (any app, any slot). */
+/** Native app behaviours switched on by "setting" mods (the app decides what each id does). */
+export function useSetting(id: string): boolean {
+  const { installs } = useMod();
+  return installs.some((i) => i.manifest.kind === "setting" && (i.manifest.config as { settings?: Record<string, boolean> }).settings?.[id] === true);
+}
+
 export function useSlot(slot: string): Installed[] {
   const { installs } = useMod();
   return installs.flatMap((i) => i.manifest.contributions.filter((c) => c.slot === slot).map((contribution) => ({ ...i, contribution })));
@@ -349,7 +375,7 @@ export function useSlot(slot: string): Installed[] {
 export function ModScreen({ install, fill = true }: { install: Install; fill?: boolean }) {
   const { actor, card, data, theme, toast, actRef, appearanceAct } = useMod();
   const act: ActionHandler = (a, args, from) => {
-    if (a.startsWith("appearance.background.")) return appearanceAct(a, args, from);
+    if (a.startsWith("appearance.")) return appearanceAct(a, args, from);
     if (!actRef.current) throw new Error("this app has no actions");
     return actRef.current(a, args, from);
   };

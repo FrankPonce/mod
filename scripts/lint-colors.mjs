@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const roots = ["apps/hosts/src", "packages/kit/src", "packages/sdk/src"];
 // Token definitions + the theme engine itself (it computes colours) are allowed.
-const allow = [/styles\.css$/, /sdk[\\/]src[\\/]theme(\.test)?\.ts$/];
+const allow = [/styles\.css$/, /sdk[\\/]src[\\/]theme(\.test)?\.ts$/, /\.test\.tsx?$/];
 const bad = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
 const problems = [];
 const walk = (dir) => {

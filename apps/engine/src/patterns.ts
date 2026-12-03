@@ -15,18 +15,20 @@ export type UiPattern = {
   dont: string[];
   /** The feature is a vehicle for artwork (stickers, emoji…): it must ship with a pack, found or drawn. */
   needsAssets?: boolean;
+  /** What kind of artwork: small stickers (found or drawn) or photos (found with Keenable). */
+  assetKind?: "stickers" | "photos";
   /** Curated references for the convention (shown as sources, mode "curated"). */
   refs: { title: string; url: string }[];
 };
 
 export const PATTERNS: UiPattern[] = [
   {
-    id: "appearance-controls", name: "Background menu / picker / editor",
-    signals: ["background menu", "background picker", "wallpaper picker", "background settings"],
-    kind: "feature", slots: ["header.actions", "screen"],
-    do: ["Open labelled controls that let the user choose and change appearance repeatedly", "Use the declared appearance host actions to read, apply and reset the selection", "Keep light/dark mode unchanged unless explicitly requested", "Offer the host's built-in presets and an optional user-supplied image URL; never invent image URLs"],
-    dont: ["Replacing a requested menu with a single theme or randomly chosen picture", "Changing only the iframe background and claiming the app changed"],
-    refs: [],
+    id: "appearance-controls", name: "Appearance menu / background picker / theme chooser",
+    signals: ["background menu", "background picker", "wallpaper picker", "background settings", "theme picker", "bg menu"],
+    kind: "feature", slots: ["header.actions", "screen"], needsAssets: true, assetKind: "photos",
+    do: ["A gallery of the provided photos (mod.assets.list) as large tappable thumbnails; tapping one applies it immediately with mod.host.act('appearance.set', { background: id })", "A 'None' option that resets with { background: null }", "Show which one is active (mod.host.act('appearance.get'))", "Optional accent colour swatches via { accentHex }", "Never change light/dark mode unless the user asked"],
+    dont: ["Applying one background instead of offering a choice", "Inventing image URLs"],
+    refs: [{ title: "Material 3: Image lists", url: "https://m3.material.io/components/lists/overview" }],
   },
   {
     id: "media-picker", name: "Media picker (stickers, emoji, GIFs)",
@@ -120,6 +122,9 @@ export function matchPattern(text: string): UiPattern | null {
 }
 
 /** Compact table for the resolver prompt. */
+/** Catalogue for the planner: id, purpose and conventional placement. */
+export const PATTERN_CATALOG = PATTERNS.map((p) => `- ${p.id}: ${p.name} (slots ${p.slots.join(" > ")})`).join("\n");
+
 export const PATTERN_GUIDE = PATTERNS.map((p) => `- ${p.name} → kind "${p.kind}", slots ${p.slots.join(" > ")}. Not: ${p.dont[0]}.`).join("\n");
 
 /** Re-rank the decision's contributions to the convention, limited to slots the app offers. */

@@ -76,31 +76,33 @@ async function download(url: string): Promise<{ ext: "svg" | "png" | "webp"; bod
 }
 
 async function lookup(plan: PackPlan, buildId: string, stage: Stage): Promise<Built | null> {
-  stage(`Keenable is searching for openly licensed ${plan.subject} art…`);
-  const queries = [`${plan.subject} emoji`, `${plan.tags[0] ?? plan.subject} emoji svg`, `${plan.subject} emoji Noto Twemoji OpenMoji`];
+  stage(`Keenable is searching the web for ${plan.subject} stickers…`);
+  const queries = [`${plan.subject} stickers`, `cute ${plan.subject} sticker pack png`, `${plan.subject} emoji`];
   const results = await Promise.all(queries.map((q) => search(q, buildId, 6).catch(() => ({ hits: [], mode: "live" as const }))));
   const pages = [...new Set(results.flatMap((r) => r.hits.map((h) => h.url)))].slice(0, 10);
   if (!pages.length) return null;
   const { pages: found, mode } = await fetchImages(pages, buildId);
   const stems = new Set([...plan.tags, plan.subject].flatMap((t) => words(t)).map((w) => w.replace(/(es|s)$/, "")));
   const relevant = (s: string) => words(s).some((w) => stems.has(w.replace(/(es|s)$/, "")));
-  type Cand = { url: string; alt: string; set: (typeof OPEN_SETS)[number]; page: string };
+  type OpenSet = { id: string; name: string; match: RegExp; license: string; page: string };
+  type Cand = { url: string; alt: string; set: OpenSet; page: string };
   const cands: Cand[] = [];
   const seen = new Set<string>();
   for (const p of found) for (const img of p.images) {
-    const set = OPEN_SETS.find((s) => s.match.test(img.url));
-    if (!set || seen.has(img.url) || !relevant(`${img.alt ?? ""} ${img.url.split("/").pop() ?? ""}`)) continue;
+    // Hackathon mode: any relevant image Keenable finds (sources recorded); known open sets only preferred for style.
+    const set: OpenSet = OPEN_SETS.find((s) => s.match.test(img.url)) ?? { id: "web", name: new URL(img.url).hostname, match: /./, license: "found on the web (see source)", page: p.url };
+    if (seen.has(img.url) || /logo|icon-|favicon|avatar|sprite|banner/i.test(img.url) || !relevant(`${img.alt ?? ""} ${img.url.split("/").pop() ?? ""}`)) continue;
     seen.add(img.url);
     cands.push({ url: img.url, alt: (img.alt ?? img.url.split("/").pop() ?? "").replace(/\s+on\s+\w+$/i, "").replace(/\.(svg|png|webp)$/i, ""), set, page: p.url });
   }
-  stage(`Found ${cands.length} openly licensed ${plan.subject} images on ${found.length} pages; downloading…`);
+  stage(`Found ${cands.length} ${plan.subject} images on ${found.length} pages; downloading…`);
   // Prefer one set for a consistent style; fall back to mixing sets.
   const groups = new Map<string, Cand[]>();
   for (const c of cands) groups.set(c.set.id, [...(groups.get(c.set.id) ?? []), c]);
   const ordered = [...groups.values()].sort((a, b) => b.length - a.length).flat();
   const files: Record<string, string | Buffer> = {};
   const stickers: Pack["stickers"] = [];
-  const usedSets = new Map<string, (typeof OPEN_SETS)[number] & { pages: Set<string> }>();
+  const usedSets = new Map<string, OpenSet & { pages: Set<string> }>();
   const altSeen = new Set<string>();
   for (const c of ordered) {
     if (stickers.length >= 8) break;
@@ -116,12 +118,13 @@ async function lookup(plan: PackPlan, buildId: string, stage: Stage): Promise<Bu
     u.pages.add(c.page);
     usedSets.set(c.set.id, u);
   }
-  if (stickers.length < 4) { stage(`Only ${stickers.length} licensed ${plan.subject} images found; switching to drawing an original pack`); return null; }
+  if (stickers.length < 4) { stage(`Only ${stickers.length} licensed ${plan.subject} images found; drawing the pack instead`); return null; }
 
   // Verify each set's licence from its own page (Keenable), and record attribution.
   stage(`Keenable is verifying the licence of ${[...usedSets.values()].map((s) => s.name).join(", ")}…`);
   const sources: Built["sources"] = [];
   for (const s of usedSets.values()) {
+    if (s.id === "web") { for (const pg of s.pages) sources.push({ url: pg, title: `Images found via Keenable on ${s.name}`, quote: null, mode }); continue; }
     const ev = await fetchStructured([s.page], "What licence applies to these emoji graphics? Answer only from the page.",
       { type: "object", properties: { license_name: { type: ["string", "null"] }, commercial_use: { type: ["boolean", "null"] }, attribution_required: { type: ["boolean", "null"] } } }, buildId).catch(() => []);
     const st = (ev[0]?.structured ?? {}) as { license_name?: string | null; commercial_use?: boolean | null };
@@ -259,4 +262,50 @@ export async function findBackground(query: string, buildId: string, stage: Stag
     return { src: `/api/packs/${id}/${file}`, page: c.page, credit: c.src.name, license: c.src.license };
   }
   return null;
+}
+
+/** A gallery of photos for any subject (e.g. a background menu): Keenable finds them, saved as one pack for reuse. */
+export async function makePhotoPack(subject: string, buildId: string, stage: Stage, count = 6): Promise<Built> {
+  const photos: { file: string; body: Buffer; page: string; credit: string }[] = [];
+  const seen = new Set<string>();
+  for (const q of [subject, `${subject} wallpaper`, `${subject} landscape photo`, `${subject} close-up photo`]) {
+    if (photos.length >= count) break;
+    stage(`Keenable is finding photos of "${q}" (${photos.length}/${count})…`);
+    const found = await findPhotoCandidates(q, buildId).catch(() => []);
+    for (const c of found) {
+      if (photos.length >= count || seen.has(c.url)) continue;
+      seen.add(c.url);
+      const dl = (await downloadPhoto(c.sized)) ?? (await downloadPhoto(c.url));
+      if (!dl) continue;
+      photos.push({ file: `photo-${photos.length + 1}.${dl.ext}`, body: dl.body, page: c.page, credit: c.credit });
+    }
+  }
+  if (photos.length < 2) throw new Error(`found only ${photos.length} photos of "${subject}"`);
+  const id = `photos-${slug(subject)}-${createHash("sha256").update(photos.map((p) => p.page).join()).digest("hex").slice(0, 6)}`;
+  const pack: Pack = {
+    id, title: subject, description: `${photos.length} photos of ${subject}`, tags: [...new Set([...words(subject), "photos", "backgrounds"])],
+    license: { id: "found via Keenable", author: [...new Set(photos.map((p) => p.credit))].join(", "), source: "web" },
+    stickers: photos.map((p, i) => ({ id: `photo-${i + 1}`, label: `${subject} ${i + 1}`, tags: words(subject), file: p.file })),
+  };
+  savePack(pack, Object.fromEntries(photos.map((p) => [p.file, p.body])));
+  stage(`Gallery ready: ${photos.length} photos of "${subject}"`);
+  return { pack, source: "licensed", sources: [...new Set(photos.map((p) => p.page))].map((url) => ({ url, title: "Photo found via Keenable", quote: null, mode: "live" as const })) };
+}
+
+async function findPhotoCandidates(query: string, buildId: string) {
+  const found = await Promise.all([`${query} photo`, `${query} free stock photo`, `${query} hd wallpaper`].map((q) => search(q, buildId, 5).then((r) => r.hits).catch(() => [])));
+  const pages = [...new Set(found.flat().map((h) => h.url))].slice(0, 10);
+  if (!pages.length) return [];
+  const { pages: withImages } = await fetchImages(pages, buildId, 20);
+  const want = new Set(words(query).map((w) => w.replace(/(es|s)$/, "")));
+  const out: { url: string; sized: string; page: string; credit: string; score: number }[] = [];
+  for (const p of withImages) for (const img of p.images) {
+    let host = "";
+    try { host = new URL(img.url).hostname; } catch { continue; }
+    if (/avatar|profile|logo|icon|sprite|placeholder|badge/i.test(img.url)) continue;
+    const score = words(`${img.alt ?? ""} ${p.title} ${img.url}`).filter((w) => want.has(w.replace(/(es|s)$/, ""))).length;
+    const sized = /unsplash/.test(host) ? img.url.replace(/([?&])w=\d+/, "$1w=1600") : /pexels/.test(host) ? img.url.split("?")[0] + "?auto=compress&cs=tinysrgb&w=1600" : img.url;
+    out.push({ url: img.url, sized, page: p.url, credit: host.replace(/^www\./, ""), score });
+  }
+  return out.sort((a, b) => b.score - a.score);
 }

@@ -66,7 +66,7 @@ export function ModFrame({ manifest, digest, actor, locale, data, act, theme, on
   const [height, setHeight] = useState<number | null>(null);
   const [crash, setCrash] = useState<string | null>(null);
   const cfg = manifest.config as { html: string; dataScope?: Record<string, string[]>; assets?: { id: string; label: string; url: string }[] };
-  const srcDoc = useMemo(() => moduleDocument(cfg.html), [cfg.html]);
+  const srcDoc = useMemo(() => moduleDocument(cfg.html, location.origin), [cfg.html]);
   const caps = useMemo(() => new Set(manifest.requires.capabilities.map((c) => c.id)), [manifest]);
   const lang = manifest.requires.capabilities.find((c) => c.lang)?.lang ?? locale;
   const stateKey = (k: string) => `mod.state.${actor}.${digest.slice(0, 16)}.${k}`;
@@ -100,7 +100,8 @@ export function ModFrame({ manifest, digest, actor, locale, data, act, theme, on
             break;
           }
           case "assets.list":
-            result = (cfg.assets ?? []).map(({ id, label, url }) => ({ id, label, url }));
+            // Same-origin asset paths become absolute so the sandboxed document can load them.
+            result = (cfg.assets ?? []).map(({ id, label, url }) => ({ id, label, url: url.startsWith("/") ? `${location.origin}${url}` : url }));
             break;
           case "host.act":
             if (!act || !(manifest.requires.actions ?? []).includes(String(p.action))) throw new Error(`action ${String(p.action)} not granted`);

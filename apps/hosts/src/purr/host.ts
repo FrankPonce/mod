@@ -5,6 +5,8 @@ export const purrCard: HostCard = {
   hostId: "purr",
   name: "Purr",
   summary: "A small messaging app for one-to-one chats.",
+  anatomy: "One chat screen. Header: the other person's avatar and name, then icon buttons on the right (header.actions). Message list: my messages are accent-coloured bubbles on the right, theirs are neutral bubbles on the left, over the app background. Composer at the bottom: icon buttons on the left (composer.actions), a rounded text field, and an accent send button; a tray can slide up above it (composer.tray). Full screens open as sheets (screen). No navigation bar.",
+  settings: [{ id: "messages.formatting", description: "Rich-text formatting in messages: **bold**, _italic_, `code` and ~~strikethrough~~ (markdown-style)." }],
   locale: "en",
   slots: ["header.actions", "screen", "composer.actions", "composer.tray", "message.renderer:mod.sticker", "settings.section", "theme.tokens"],
   dataContracts: ["threads.v1", "messages.v1"],
