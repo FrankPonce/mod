@@ -132,3 +132,10 @@ html[data-mod-grad] .bg-out {
   background-attachment: fixed;
   background-size: 100vw 100vh;
 }
+
+/* Drift (3D racer): HUD brand tokens. */
+html[data-host="race"] {
+  --mod-accent: #0b7fd6;
+  --mod-bubble-out: #0b7fd6;
+  --mod-radius: 14px;
+}

@@ -228,7 +228,7 @@ app.post("/api/admin/reset", async (c) => {
 app.get("/api/market", (c) => c.json(listMarket({ sort: c.req.query("sort") === "new" ? "new" : "popular", app: c.req.query("app") || undefined, kind: c.req.query("kind") || undefined })));
 
 // Phone mode (PWA): a per-app manifest so "Add to Home Screen" opens that app full screen as that person.
-const APP_NAMES: Record<string, string> = { purr: "Messages", palabra: "Flashcards", pet: "Mochi" };
+const APP_NAMES: Record<string, string> = { purr: "Messages", palabra: "Flashcards", pet: "Mochi", race: "Drift" };
 app.get("/api/manifest", (c) => {
   const id = c.req.query("app") ?? "";
   const as = (c.req.query("as") ?? "leo").replace(/[^\w-]/g, "").slice(0, 32);
@@ -265,7 +265,7 @@ if (existsSync(dist)) {
   app.use("/assets/*", serveStatic({ root }));
   app.use("/favicon.svg", serveStatic({ root }));
   app.use("/icon-*", serveStatic({ root }));
-  app.get("*", serveStatic({ root, path: "index.html" })); // client routes: /demo, /purr, /palabra, /pet
+  app.get("*", serveStatic({ root, path: "index.html" })); // client routes: /demo, /purr, /palabra, /pet, /race
 }
 
 await ensureActors().catch((e) => console.error(`[engine] CREEM actors not ready: ${(e as Error).message}`));
