@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --no-audit --no-fund",
+  "buildCommand": "npm run build && node scripts/vercel-assemble.mjs",
+  "outputDirectory": "vercel-out",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://modengine-production.up.railway.app/api/:path*" },
+    { "source": "/(demo|purr|palabra|pet|race|market)", "destination": "/app.html" }
+  ],
+  "headers": [
+    { "source": "/api/:path*", "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }] }
+  ]
+}
